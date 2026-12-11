@@ -10,16 +10,18 @@ type StoredUser = PublicUser & { password_hash: string };
 // Generated from a discarded random value with the same bcrypt cost as registration.
 const dummyPasswordHash = '$2b$10$cE1npfAmfXrcKWkwKWQN9OVOj7ZghDM.h.62sUApq2N6Hk9m9Jk3a';
 
+const accountEmailInput = string()
+  .typeError('Email must be text.')
+  .required('Enter an email address.')
+  .email('Enter a valid email address.')
+  .max(254, 'Use at most 254 characters.');
+
 const registrationInput = object({
   name: string()
     .typeError('Name must be text.')
     .required('Enter a name.')
     .test('name-length', 'Use at most 100 characters.', (value) => [...value].length <= 100),
-  email: string()
-    .typeError('Email must be text.')
-    .required('Enter an email address.')
-    .email('Enter a valid email address.')
-    .max(254, 'Use at most 254 characters.'),
+  email: accountEmailInput,
   password: string()
     .typeError('Password must be text.')
     .required('Enter a password.')
@@ -27,6 +29,14 @@ const registrationInput = object({
       (value) => [...value].length >= 15 && !truncates(value)),
   role: mixed().nullable().test('server-assigned-role', 'The server assigns the account role.',
     (value) => value === undefined),
+}).strict();
+
+const loginInput = object({
+  email: accountEmailInput,
+  password: string()
+    .typeError('Password must be text.')
+    .required('Enter a password.')
+    .test('password-byte-length', 'Use at most 72 UTF-8 bytes.', (value) => !truncates(value)),
 }).strict();
 
 export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () => string | undefined): Router {
@@ -74,18 +84,17 @@ export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () =
   });
 
   router.post('/login', async (request, response) => {
-    const { email, password } = request.body ?? {};
-    if (typeof email !== 'string' || typeof password !== 'string' || !password || truncates(password)) {
-      response.sendStatus(400);
-      return;
-    }
-
     try {
+      const { email, password } = request.body ?? {};
+      const input = await loginInput.validate({
+        email: typeof email === 'string' ? email.trim().toLowerCase() : email,
+        password,
+      }, { abortEarly: false });
       const { rows: [account] } = await getDatabase().query<StoredUser>(
         'SELECT id, name, email, role, password_hash FROM users WHERE email = $1',
-        [email.trim().toLowerCase()],
+        [input.email],
       );
-      const passwordMatches = await compare(password, account?.password_hash ?? dummyPasswordHash);
+      const passwordMatches = await compare(input.password, account?.password_hash ?? dummyPasswordHash);
       if (!account || !passwordMatches) {
         response.status(401).json({
           error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' },
@@ -99,7 +108,14 @@ export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () =
       const { id, name, email: accountEmail, role } = account;
       const token = jwt.sign({}, secret, { algorithm: 'HS256', subject: id, expiresIn: 3600 });
       response.status(200).json({ token, user: { id, name, email: accountEmail, role } });
-    } catch {
+    } catch (error) {
+      if (error instanceof ValidationError) {
+        const fields = Object.fromEntries(error.inner.map(({ path, message }) => [path, message]));
+        response.status(400).json({
+          error: { code: 'VALIDATION_ERROR', message: 'Check your sign-in details.', fields },
+        });
+        return;
+      }
       response.status(500).json({
         error: { code: 'INTERNAL_ERROR', message: 'Unable to sign in' },
       });

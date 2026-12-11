@@ -117,7 +117,7 @@ test.each([
   { scenario: '73-byte password', field: 'password', value: `${'😀'.repeat(18)}a` },
 ])('T011 rejects $scenario before querying the database or comparing passwords', async ({ field, value }) => {
   const pool = new Pool();
-  const query = vi.spyOn(pool, 'query').mockResolvedValue({ command: 'SELECT', rowCount: 0, oid: 0, fields: [], rows: [] });
+  const query = vi.spyOn(pool, 'query').mockImplementation(async () => ({ rows: [] }));
   const compareSpy = vi.mocked(compare);
   compareSpy.mockClear();
 
