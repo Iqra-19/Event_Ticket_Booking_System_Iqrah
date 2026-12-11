@@ -73,7 +73,12 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T004"`. Register twice using equivalent normalized addresses and differing details. Expect `201`, then `409 EMAIL_EXISTS`, with the first account and hash preserved. Concurrently register a separate equivalent pair. Expect one `201`, one `409`, and exactly one saved row for that address.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `954d225` — On the first run, `npm.cmd test -- -t T004` failed both cases. The sequential duplicate returned `500` instead of `409` after the original account and hash were confirmed intact. The concurrent pair returned `[201, 500]` instead of `[201, 409]` after confirming exactly one row.
+- Green `ad7cb1d` — Both focused tests passed against the verified Neon branch using `TEST_DATABASE_URL`. Sequential registration preserved the original account and hash. Concurrent equivalent requests produced one account, with `201` for the winner and `409 EMAIL_EXISTS` for the duplicate. All 24 API tests and API typecheck passed.
 
 ### T005 — Reject a client-supplied registration role
 
