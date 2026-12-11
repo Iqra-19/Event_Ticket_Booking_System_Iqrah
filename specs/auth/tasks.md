@@ -133,7 +133,12 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T008"`. Submit valid details and mock the register API to return `409 EMAIL_EXISTS`. Expect an error displayed with the visitor still on `/register`.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `5be36d6` — The first `npm.cmd test -- -t T008` run failed all three mocked cases because registration displayed no alert after an email conflict, an unexpected HTTP error, or a rejected network request.
+- Green `a841d71` — All three focused cases passed. An email conflict displayed a duplicate-email message. Other HTTP errors and network failures displayed a fallback message. All cases remained on `/register`. `npm.cmd test` passed all 17 web tests, and web typecheck and build passed. No live API or manual setup was needed.
 
 ### T009 — Issue a JWT on successful API sign-in
 
