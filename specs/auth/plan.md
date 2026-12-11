@@ -132,4 +132,4 @@ Sign tokens with HS256 using a dedicated API `JWT_SECRET` and a 60-minute lifeti
 
 Run focused Vitest and Supertest API integration cases against the dedicated Neon test branch, and focused Vitest and React Testing Library cases with mocked API responses in `web/`. For closeout run `npm test` and `npm run typecheck` in both packages and `npm run build` in `web/`. Verify live registration, sign-in, dashboard profile, sign-out, and the signed-out redirect in a browser. Record the backend distinction between 401 and 403 with actual results.
 
-Record AI assistance in commit bodies and use the assessment's Codex co-author trailer. Preserve Story 3 AI session exports under `prompts/` with permitted redactions. Obtain approval before dependency installation, migrations, pushing a milestone, or deployment.
+Follow the repository’s [milestone workflow](../../docs/ai-engineering-workflow.md#story-3-and-later-milestones). Preserve Story 3 AI session exports under `prompts/` with permitted redactions. Obtain approval before dependency installation, migrations, or deployment.
