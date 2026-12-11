@@ -38,9 +38,17 @@ export function createAuthRouter(getDatabase: () => Pool): Router {
       const { rows: [user] } = await getDatabase().query<PublicUser>(
         `INSERT INTO users (name, email, password_hash, role)
          VALUES ($1, $2, $3, 'customer')
+         ON CONFLICT ON CONSTRAINT users_email_key DO NOTHING
          RETURNING id, name, email, role`,
         [input.name, input.email, passwordHash],
       );
+
+      if (!user) {
+        response.status(409).json({
+          error: { code: 'EMAIL_EXISTS', message: 'An account already exists for this email address.' },
+        });
+        return;
+      }
 
       response.status(201).json({ user });
     } catch (error) {
