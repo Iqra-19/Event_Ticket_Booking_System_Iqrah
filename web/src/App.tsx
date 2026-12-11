@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import Registration from './Registration';
 
 function Home() {
@@ -42,6 +42,7 @@ export default function App() {
       <Route path="*" element={<Home />} />
       <Route path="/register" element={<Registration />} />
       <Route path="/login" element={<main><h1>Sign in</h1></main>} />
+      <Route path="/dashboard" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }
