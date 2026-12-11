@@ -12,11 +12,19 @@ async function seedDemoAdmin(env: NodeJS.ProcessEnv) {
   const pool = createDatabasePool(env);
 
   try {
-    await pool.query(
-      `INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, 'admin')`,
+    const insert = await pool.query(
+      `INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, 'admin')
+       ON CONFLICT ON CONSTRAINT users_email_key DO NOTHING`,
       [name, email, passwordHash],
     );
-    console.log('Demo admin created.');
+    if (insert.rowCount === 1) {
+      console.log('Demo admin created.');
+      return;
+    }
+
+    const { rows: [existing] } = await pool.query<{ role: string }>('SELECT role FROM users WHERE email = $1', [email]);
+    if (existing?.role !== 'admin') throw new Error('Email is unavailable for admin provisioning.');
+    console.log('Demo admin already exists.');
   } finally {
     await pool.end();
   }
