@@ -9,3 +9,7 @@ The [WEB-01 task](tasks.md#t003--web-01-show-the-app-heading) records the observ
 ## 2026-12-11 — WEB-02
 
 The [WEB-02 task](tasks.md#t004--web-02-show-a-successful-connection) records the zero-call Red failure and the passing Green checks. Live browser verification is tracked in T007.
+
+## 2026-12-11 — WEB-03
+
+The [WEB-03 task](tasks.md#t005--web-03-show-an-unreachable-api) records the missing-message Red failure and passing Green checks for the mocked network rejection.

@@ -76,7 +76,9 @@ Once the health request exists, stub `fetch` for every app render, including WEB
 
 **Verify:** Mock a rejected `fetch` promise in its own test and run `npm test -- -t WEB-03`. Red fails because **Unable to connect to the API** does not appear. Record any unhandled rejection reported during Red. Green handles the rejection and displays that message. Run `npm test` and confirm it passes without an unhandled rejection.
 
-- [ ] Record the Red and Green checks and commit IDs for network rejection.
+- [x] Record the Red and Green checks and commit IDs for network rejection.
+
+**Evidence:** Red `a78aad9` ran `npm test -- -t WEB-03` and exited 1 because Testing Library could not find **Unable to connect to the API** after the mocked `fetch` rejected. Vitest reported no unhandled rejection. Green `4a88b51` passed the focused check (one test) and full frontend suite (three tests) with Express stopped. `npm run typecheck` exited 0.
 
 ### T006 — WEB-04 Show an HTTP failure
 
