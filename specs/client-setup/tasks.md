@@ -64,7 +64,9 @@ Once the health request exists, stub `fetch` for every app render, including WEB
 
 **Verify:** Stub a `VITE_API_BASE_URL` distinct from the local default and mock an HTTP 200 response containing `{ "status": "ok" }`. Run `npm test -- -t WEB-02`. Red fails because the app has yet to call the configured health URL or show the success message. Green verifies a GET to the full configured `/api/health` URL and displays **API connected**. Run `npm test` with Express stopped and confirm it passes.
 
-- [ ] Record the Red and Green checks and commit IDs for the health request and success message.
+- [x] Record the Red and Green checks and commit IDs for the health request and success message.
+
+**Evidence:** Red `e4d476d` ran `npm test -- -t WEB-02` and exited 1 because the mocked `fetch` recorded zero calls. Green `2cf50f5` passed the focused check (one test) and the full frontend suite (two tests) with Express stopped. `npm run typecheck` exited 0. The success test verified the configured GET URL and **API connected** using a mocked HTTP 200 response.
 
 ### T005 — WEB-03 Show an unreachable API
 
