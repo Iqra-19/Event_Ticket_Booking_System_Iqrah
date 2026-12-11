@@ -254,7 +254,11 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T016"`. Send a JWT with a valid subject and future expiry, signed with a different secret. Expect `401 UNAUTHENTICATED` from `GET /api/auth/me`.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Added coverage `42bba01` — The first `npm.cmd test -- -t T016` run passed. A JWT with a known subject and future expiry signed with a different secret returned `401 UNAUTHENTICATED`. All 49 API tests and typecheck passed using `TEST_DATABASE_URL`.
 
 ### T017 — Deny a customer access to an admin-only route
 
