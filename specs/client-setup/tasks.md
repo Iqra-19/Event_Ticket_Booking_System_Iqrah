@@ -14,6 +14,8 @@ approved-date: 2026-12-11
 
 Work one approved T-ID at a time. For each WEB case, put the case ID in the test name and run the focused check from `web/` with Express stopped. Confirm the expected assertion failure, then commit the failing test as Red before editing production behavior. Make the smallest change that passes the same test, run the focused check and `npm test`, then commit Green. Run the suite again before committing any actual refactor separately. Record the observed outcomes and commit IDs in the story notes. For WEB-04, follow its coverage exception if the first run passes.
 
+Push each completed WEB case to `origin` after its Green commit and any separate refactor commit, before starting the next case. If WEB-04 already passes, push its verified coverage commit at the same checkpoint.
+
 Once the health request exists, stub `fetch` for every app render, including WEB-01. Restore `fetch` and environment stubs between tests and await asynchronous UI assertions with React Testing Library.
 
 ## Tasks
@@ -26,7 +28,9 @@ Once the health request exists, stub `fetch` for every app render, including WEB
 
 **Verify:** After dependency installation is authorized, run `npm run typecheck` and `npm run build` from `web/` and confirm both exit successfully. Run `npm run dev` and open the Vite URL. The React shell loads without the story heading, health text, or health request. Run `npm test` with a temporary test that renders a neutral element using React Testing Library and finds it in the jsdom document. Confirm it passes and Vitest exits. Remove the temporary test before committing. Inspect `git show --stat <scaffold-commit>` to confirm the scaffold and `web/package-lock.json` share the `chore: scaffold React app` commit.
 
-- [ ] Set up Vite, React, TypeScript, Tailwind CSS, Vitest, React Testing Library, and jsdom. Provide `dev`, `test`, `typecheck`, and `build` scripts.
+- [x] Set up Vite, React, TypeScript, Tailwind CSS, Vitest, React Testing Library, and jsdom. Provide `dev`, `test`, `typecheck`, and `build` scripts.
+
+**Evidence:** Typecheck and production build exited successfully. Vitest passed one temporary React Testing Library smoke test in jsdom and exited successfully. The temporary test was removed before committing. Vite served `http://localhost:5173/`. Headless Chrome rendered the empty React `main` element with no story heading, health status, or `/api/health` request.
 
 ### T002 — Configure the local API URL and browser origin
 
