@@ -103,7 +103,12 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T006"`. Open `/register`, fill the form with valid details, and mock the register API to return `201`. Expect a POST to the configured API base with the form payload and navigation to `/login`. Verify the home link opens registration and keep existing home health tests passing.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `7eeffba` — The first `npm.cmd test -- -t "T006"` run failed on the missing home registration link. Before implementing, the separate direct `/register` case failed on the missing registration heading, and the home-link case confirmed the same missing link.
+- Green `4724b97` — Both focused tests passed. The registration test confirmed the JSON payload and configured API URL, then observed `/login` after the mocked `201`. The home link opened `/register`. `npm.cmd test` passed all six web tests, and `npm.cmd run typecheck` and `npm.cmd run build` passed.
 
 ### T007 — Show React registration field errors
 
