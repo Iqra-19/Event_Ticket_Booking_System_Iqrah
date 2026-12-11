@@ -83,7 +83,9 @@ export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () =
         [email.trim().toLowerCase()],
       );
       if (!account || !await compare(password, account.password_hash)) {
-        response.sendStatus(401);
+        response.status(401).json({
+          error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' },
+        });
         return;
       }
 
