@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parse } from 'dotenv';
 import jwt from 'jsonwebtoken';
+import { Pool } from 'pg';
 import request from 'supertest';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { createAuthFixtures } from './support/auth-fixtures.ts';
 
@@ -62,3 +63,22 @@ test.each([
     await fixtures.close();
   }
 }, 20_000);
+
+test('T013 rejects a missing authorization header without looking up an account', async () => {
+  const pool = new Pool();
+  const query = vi.spyOn(pool, 'query').mockImplementation(() => {
+    throw new Error('Unexpected account lookup');
+  });
+
+  try {
+    const response = await request(createApp(pool, randomUUID())).get('/api/auth/me');
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      error: { code: 'UNAUTHENTICATED', message: 'Authentication is required.' },
+    });
+    expect(query).not.toHaveBeenCalled();
+  } finally {
+    await pool.end();
+  }
+});
