@@ -1,0 +1,211 @@
+---
+feature: events
+status: approved
+owner: ~
+approved-by: requester
+approved-date: 2026-12-11
+---
+
+# Story 4 — Events tasks
+
+[Approved spec](spec.md) · [Approved plan](plan.md) · [Story notes](notes.md)
+
+The requester approved this task breakdown in the Story 4 conversation.
+
+## Milestone workflow
+
+- Work one approved T-ID at a time. T001 is setup. T002 begins application behavior with the focused admin-create test. Include each T-ID in test names so the verification command selects the relevant cases.
+- Run API checks with Vitest and Supertest against the verified Neon test branch and browser checks with Vitest and React Testing Library using mocked requests. Use the configured test URL exclusively for automated database tests. Record the expected assertion failure and commit **Red** before changing production behavior. Rerun the focused test and relevant package suite, then commit **Green** separately once they pass. Keep separate cycles for independently testable behavior even when a task groups related cases. Record first-run passes as added coverage. Resolve setup failures before recording Red. Verify and commit any actual refactor separately.
+- Check the Neon target before applying either migration and obtain separate authorization. Use existing ignored local configuration and credentials. Story 4 adds no environment variables. Confirm setup without sharing credentials. Continue independent work within approved scope while waiting on blocked setup.
+- Record verification commands, outcomes, and commit IDs in feature notes. Push each verified Red and Green pair together to `origin/main`, along with verified and approved setup, documentation and closeout milestones as applicable. Use the required Codex co-author trailer and report the T-ID or scope, verification results, commit IDs, push result, and any requester action after each push. Follow the [milestone workflow](../../docs/ai-engineering-workflow.md#story-3-and-later-milestones).
+
+## Tasks
+
+### T001 — Prepare the events schema and test fixtures
+
+**Depends on:** None
+
+**Satisfies:** FR-001, FR-004, FR-005, FR-011
+
+**Verify:** Confirm the requester-authorized Neon test endpoint differs from the development endpoint and already has `001_create_users.sql` applied. Prepare `002_create_events.sql` and apply it in one transaction only after authorization. Inspect the UUID default, required columns, `timestamptz(3)`, integer paise and seats, lower-bound checks, named `lower(event_code)` unique index, and start-time index. Confirm isolated fixtures use `TEST_DATABASE_URL`, generate unique synthetic records, clean up only owned rows, and close pools. From `api/`, run `npm test` and `npm run typecheck` and expect the existing checks to pass.
+
+- [x] Verified the test migration, schema, fixture cleanup, and API checks. [T001 evidence](notes.md#t001--schema-and-isolated-test-fixtures)
+
+### T002 — Create an event and protect the write
+
+**Depends on:** T001
+
+**Satisfies:** FR-001, FR-013, FR-014
+
+**Verify:** From `api/`, run `npm test -- -t T002`. Start with an authenticated admin request asserting `201`, the full `{ event }` contract, and the persisted row. Include trimmed fields, display casing, canonical INR, UTC normalization from an explicit offset, generated UUID, and zero initial seats. In separate cycles as needed, assert missing or invalid sessions return `401` and a customer receives `403`, with the catalog unchanged. Reuse the lazy providers and Story 3 middleware.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T003 — Reject invalid creates and duplicate codes
+
+**Depends on:** T002
+
+**Satisfies:** FR-002, FR-004
+
+**Verify:** From `api/`, run `npm test -- -t T003`. Assert `400 VALIDATION_ERROR` with a clear message and no new row for missing or blank required fields, malformed or offset-free dates, negative or over-precision prices, and negative or fractional seats. Submit equivalent trimmed, case-variant codes, including concurrent requests, and expect `409 EVENT_CODE_EXISTS` for the conflict and exactly one saved row.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T004 — List upcoming events
+
+**Depends on:** T002
+
+**Satisfies:** FR-005, FR-013
+
+**Verify:** From `api/`, run `npm test -- -t T004`. Freeze the clock and seed past, equal-time, future, and sold-out events. Expect `200` with `{ events }`, only strictly future events, start-time ordering with an ID tie-breaker, and `401` without a valid session.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T005 — Display the protected events screen
+
+**Depends on:** T004
+
+**Satisfies:** FR-016
+
+**Verify:** From `web/`, run `npm test -- -t T005`. Follow the dashboard link and expect `/events` to request the list with the current Bearer token and show all seven catalog fields, locally formatted start and INR, and sold-out availability. Verify signed-out access redirects to sign-in and a `401` clears only the matching session.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T006 — Filter upcoming events and handle empty results
+
+**Depends on:** T004
+
+**Satisfies:** FR-006, FR-007, FR-013
+
+**Verify:** From `api/`, run `npm test -- -t T006`. Verify each named filter, literal case-insensitive name and venue substring matching, trimmed exact category, independent inclusive date and price bounds, and AND semantics. Expect upcoming-only results in list order, `200 { events: [] }` on no match, and `401` without a valid session.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T007 — Reject invalid search requests
+
+**Depends on:** T006
+
+**Satisfies:** FR-008
+
+**Verify:** From `api/`, run `npm test -- -t T007`. Exercise malformed, repeated or otherwise invalid query values and independently reversed date and price bounds. Expect `400 VALIDATION_ERROR` with a meaningful message. Equal date or price bounds remain valid.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T008 — Apply and clear browser filters
+
+**Depends on:** T005, T007
+
+**Satisfies:** FR-017, FR-018
+
+**Verify:** From `web/`, run `npm test -- -t T008`. Exercise all filter controls and inspect the search request for approved query names, exact price strings, and explicit offsets at local day boundaries. Cover a day with an offset change. Verify edits to draft inputs leave applied results alone, applying shows search results, and clearing fetches and shows the unfiltered list.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T009 — Show browser request states and ignore stale responses
+
+**Depends on:** T008
+
+**Satisfies:** FR-019
+
+**Verify:** From `web/`, run `npm test -- -t T009`. Use deferred list and search responses to assert loading, empty, and error states, and that an older response cannot overwrite the latest requested results.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T010 — Edit event details
+
+**Depends on:** T003
+
+**Satisfies:** FR-003, FR-004, FR-009, FR-013, FR-014, FR-015
+
+**Verify:** From `api/`, run `npm test -- -t T010`. Expect a valid edit to return `200 { event }`, retain its own code, and preserve seats. Test invalid required fields, date, price, and submitted availability for `400`; another event’s equivalent code for `409`; malformed ID for `400`; absent well-formed UUID for `404`; unauthenticated request for `401`; and customer request for `403`. Assert existing rows remain unchanged on failure.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T011 — Delete an event
+
+**Depends on:** T006
+
+**Satisfies:** FR-010, FR-013, FR-014, FR-015
+
+**Verify:** From `api/`, run `npm test -- -t T011`. Delete an event without bookings as an admin and expect an empty `204`, an absent row, and no event in either list or search. Exercise malformed and missing IDs and unauthenticated and customer access for `400`, `404`, `401`, and `403`, with existing rows preserved on failures.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T012 — Add seats atomically
+
+**Depends on:** T002
+
+**Satisfies:** FR-011, FR-012, FR-013, FR-014, FR-015
+
+**Verify:** From `api/`, run `npm test -- -t T012`. Add 50 seats to 20 and expect `200 { event }` and 70 persisted seats. Parallel successful additions must leave their combined total. Test missing, zero, negative or fractional quantities and overflow for `400` with no count change. Malformed and missing IDs, invalid session, and customer access return `400`, `404`, `401`, and `403` respectively and leave existing rows unchanged.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T013 — Resolve role and hide customer controls
+
+**Depends on:** T005
+
+**Satisfies:** FR-023
+
+**Verify:** From `web/`, run `npm test -- -t T013`. Mock `GET /api/auth/me` and verify it uses the current Bearer token. Check that role resolution grants admin capability only after a successful admin profile response, keeps it disabled while pending or for a customer, and ignores a stale profile response after the session changes. Verify the visibility of individual controls in T014 and T015.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T014 — Create and edit events in the browser
+
+**Depends on:** T003, T009, T010, T013
+
+**Satisfies:** FR-020, FR-021, FR-022, FR-023
+
+**Verify:** From `web/`, run `npm test -- -t T014`. As admin, verify both controls are visible, open the shared form in each mode and assert the correct route, Bearer token, amount text, and offset timestamp. Creation sends initial seats and edit omits availability. Verify client validation, successful refresh with applied filters, and server failures with retained inputs and clear feedback. Check neither control is shown for customers.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T015 — Delete events and add seats in the browser
+
+**Depends on:** T011, T012, T014
+
+**Satisfies:** FR-020, FR-021, FR-022, FR-023
+
+**Verify:** From `web/`, run `npm test -- -t T015`. Verify both controls are visible for an admin. Verify admin delete handles an empty `204` and add-seats sends a positive integer to the correct endpoint. Both refresh the currently applied view after success. Failed actions preserve the last saved state and show an error. A failed refresh following a successful write reports the refresh failure while preserving the completed action outcome. Neither control is shown to customers.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+### T016 — Verify the story and prepare review evidence
+
+**Depends on:** T015
+
+**Satisfies:** FR-001, FR-005, FR-006, FR-009, FR-010, FR-011, FR-014, FR-016, FR-017, FR-020, FR-023
+
+**Verify:** Run `npm test` and `npm run typecheck` from `api/` and `web/`, then `npm run build` from `web/`; expect all checks to pass. Before the live run, confirm the development target with the requester and obtain authorization to apply `002_create_events.sql` after `001_create_users.sql`. Start the existing API and web dev servers, use an existing demo admin or the documented seed process and a customer account. As admin, create an upcoming synthetic event, edit it, and add seats. As customer, find it by filter and confirm admin controls are absent. Re-enter as admin, delete the demo event and confirm it is absent from list and search. Record walkthrough evidence and outcomes by FR in story notes and prepare the review handoff.
+
+- [ ] Complete the scoped work and record verification evidence.
+
+## Dependency graph
+
+Arrows point from a prerequisite to a dependent task.
+
+```mermaid
+flowchart TD
+    T001 --> T002
+    T002 --> T003
+    T002 --> T004
+    T004 --> T005
+    T004 --> T006
+    T006 --> T007
+    T005 --> T008
+    T007 --> T008
+    T008 --> T009
+    T003 --> T010
+    T006 --> T011
+    T002 --> T012
+    T005 --> T013
+    T003 --> T014
+    T009 --> T014
+    T010 --> T014
+    T013 --> T014
+    T011 --> T015
+    T012 --> T015
+    T014 --> T015
+    T015 --> T016
+```
