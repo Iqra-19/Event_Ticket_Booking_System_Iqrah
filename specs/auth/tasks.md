@@ -240,7 +240,11 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T015"`. Sign a JWT with the test secret, a valid fixture subject, and an expiry in the past. Call `GET /api/auth/me` and expect `401 UNAUTHENTICATED`.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Added coverage `f78d707` — The first `npm.cmd test -- -t T015` run passed. A correctly signed JWT for an existing account with past expiry returned `401 UNAUTHENTICATED`. All 48 API tests and typecheck passed using `TEST_DATABASE_URL`.
 
 ### T016 — Reject an incorrectly signed JWT
 
