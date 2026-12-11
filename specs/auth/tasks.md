@@ -58,7 +58,12 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T003"`. Submit table-driven invalid name, email, and password inputs, including non-strings, missing values, overlong name or email, invalid email syntax, a 14-code-point password, and a multibyte password over 72 bytes. Expect `400 VALIDATION_ERROR` with relevant field messages and no row inserted for each case. Confirm registration accepts the approved inclusive password limits, including a 72-byte multibyte password.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `6275620` — `npm.cmd test -- -t T003` returned `500` instead of `400` for all 12 invalid cases after confirming no account was saved. The 15-code-point and 72-byte password boundary cases passed on the first run and were committed as added coverage.
+- Green `147b0db` — All 14 focused cases passed against the verified Neon test branch using `TEST_DATABASE_URL`. Invalid inputs returned `400 VALIDATION_ERROR` with the relevant field message and created no account. `npm.cmd test` passed all 22 API tests and `npm.cmd run typecheck` passed.
 
 ### T004 — Reject duplicate registrations
 
