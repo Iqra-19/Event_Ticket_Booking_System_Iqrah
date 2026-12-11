@@ -373,7 +373,12 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T024"`. Complete a mocked login. Expect `GET /api/auth/me` against the configured API base with `Authorization: Bearer <token>` and the returned current profile on the dashboard.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `9082948` — The first mocked sign-in reached the dashboard but the returned profile was absent.
+- Green `e48fefd` — The dashboard sent a Bearer-authenticated GET to the configured API and displayed the profile returned by `/api/auth/me`. The focused cases, all 27 web tests, typecheck, and build passed with mocked HTTP requests.
 
 ### T025 — Sign out through React
 
