@@ -82,3 +82,39 @@ test('T013 rejects a missing authorization header without looking up an account'
     await pool.end();
   }
 });
+
+test.each([
+  {
+    scenario: 'a non-Bearer scheme',
+    header: (secret: string) => `Basic ${jwt.sign({}, secret, {
+      algorithm: 'HS256', subject: randomUUID(), expiresIn: 3600,
+    })}`,
+  },
+  { scenario: 'an empty Bearer value', header: () => 'Bearer ' },
+  { scenario: 'a malformed JWT', header: () => 'Bearer not-a-jwt' },
+  {
+    scenario: 'a JWT signed with a disallowed algorithm',
+    header: (secret: string) => `Bearer ${jwt.sign({}, secret, {
+      algorithm: 'HS384', subject: randomUUID(), expiresIn: 3600,
+    })}`,
+  },
+])('T014 rejects $scenario without looking up an account', async ({ header }) => {
+  const pool = new Pool();
+  const query = vi.spyOn(pool, 'query').mockImplementation(() => {
+    throw new Error('Unexpected account lookup');
+  });
+  const signingSecret = randomUUID();
+
+  try {
+    const response = await request(createApp(pool, signingSecret)).get('/api/auth/me')
+      .set('Authorization', header(signingSecret));
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      error: { code: 'UNAUTHENTICATED', message: 'Authentication is required.' },
+    });
+    expect(query).not.toHaveBeenCalled();
+  } finally {
+    await pool.end();
+  }
+});
