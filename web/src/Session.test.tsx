@@ -13,6 +13,7 @@ const apiBase = 'http://api.example.test:4100';
 const demoUser = { id: 'demo-id', name: 'Demo Customer', email: 'customer@example.test', role: 'customer' };
 const mockToken = 'synthetic-access-token';
 const validLogin = { email: demoUser.email, password: 'Synthetic sign-in passphrase' };
+const dashboardUser = { ...demoUser, name: 'Current Profile', role: 'admin' };
 
 function submitLogin(details = validLogin) {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: details.email } });
@@ -64,6 +65,20 @@ it('T023 shows rejected credentials and leaves the session signed out', async ()
   fireEvent.click(screen.getByRole('link', { name: 'Visit dashboard' }));
   expect(screen.getByLabelText('Current route').textContent).toBe('/login REPLACE');
   expect(fetchApi).toHaveBeenCalledOnce();
+});
+
+it('T024 sends the current Bearer token and displays the profile returned by the API', async () => {
+  const fetchApi = vi.fn()
+    .mockResolvedValueOnce(Response.json({ token: mockToken, user: demoUser }))
+    .mockResolvedValueOnce(Response.json({ user: dashboardUser }));
+  openApp('/login', fetchApi);
+  submitLogin();
+
+  expect(await screen.findByText(dashboardUser.name)).toBeTruthy();
+  expect(screen.getByText(dashboardUser.email)).toBeTruthy();
+  expect(fetchApi).toHaveBeenNthCalledWith(2, `${apiBase}/api/auth/me`, expect.objectContaining({
+    method: 'GET', headers: { Authorization: `Bearer ${mockToken}` },
+  }));
 });
 
 it('T021 opens sign-in from the home page', async () => {
