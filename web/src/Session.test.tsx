@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Link, MemoryRouter, useLocation, useNavigationType } from 'react-router-dom';
+import { BrowserRouter, Link, MemoryRouter, useLocation, useNavigationType } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from './App';
 
@@ -133,6 +133,32 @@ it('T026 keeps a newer session when a previous protected request returns a late 
   expect(fetchApi).toHaveBeenNthCalledWith(4, `${apiBase}/api/auth/me`, expect.objectContaining({
     headers: { Authorization: `Bearer ${nextToken}` },
   }));
+});
+
+it('T027 requires sign-in when the application remounts at the dashboard URL', async () => {
+  const originalUrl = window.location.href;
+  const fetchApi = vi.fn()
+    .mockResolvedValueOnce(Response.json({ token: mockToken, user: demoUser }))
+    .mockResolvedValueOnce(Response.json({ user: dashboardUser }));
+  vi.stubEnv('VITE_API_BASE_URL', apiBase);
+  vi.stubGlobal('fetch', fetchApi);
+
+  try {
+    window.history.replaceState(null, '', '/login');
+    const firstApp = render(<BrowserRouter><App /></BrowserRouter>);
+    submitLogin();
+    await screen.findByText(dashboardUser.name);
+    expect(window.location.pathname).toBe('/dashboard');
+    firstApp.unmount();
+
+    render(<BrowserRouter><App /></BrowserRouter>);
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/login');
+    expect(fetchApi).toHaveBeenCalledTimes(2);
+  } finally {
+    cleanup();
+    window.history.replaceState(null, '', originalUrl);
+  }
 });
 
 it('T021 opens sign-in from the home page', async () => {
