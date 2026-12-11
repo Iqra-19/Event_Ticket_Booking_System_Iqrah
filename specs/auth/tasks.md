@@ -432,7 +432,13 @@ approved-date: 2026-12-11
 
 **Verify** After approval, apply the migration to the verified development branch. Run `npm test` and `npm run typecheck` in both packages, with API integration tests connected to the isolated test branch. Run `npm run build` in `web/`. Expect each command to pass. Start each app with `npm run dev`, register a synthetic customer, sign in, confirm the live dashboard profile and its `200` Bearer request in the Network tab, then reload and confirm the sign-in redirect. Sign in again, sign out, and visit `/dashboard` directly to confirm redirection. Verify the home health flow still works and cite connected Supertest evidence for `401` when unauthenticated and `403` for a signed-in customer.
 
-- [ ] Record actual commands, results, test versus development branch roles, browser observations, commit evidence, and any verification gaps in notes. Preserve Story 3 AI session exports under `prompts/` with permitted redactions. Submit requirement evidence for review.
+- [x] Record actual commands, results, test versus development branch roles, browser observations, commit evidence, and any verification gaps in notes. Preserve Story 3 AI session exports under `prompts/` with permitted redactions. Submit requirement evidence for review.
+
+**Verification recorded 2026-12-11**
+
+- Applied `001_create_users.sql` transactionally to the approved development endpoint after verifying it differed from the isolated test endpoint. Inspected the `users` schema before committing the transaction.
+- The default API suite passed all 56 tests using only `TEST_DATABASE_URL` for live integration. The web suite passed all 31 tests. Both typechecks and the web build passed.
+- The live Chrome walkthrough passed registration, sign-in, an authenticated dashboard profile request, reload, sign-out, and direct dashboard redirects. See the [closeout evidence](notes.md#t028-closeout) for commands, observations, and the requirement mapping.
 
 ## Dependency graph
 
