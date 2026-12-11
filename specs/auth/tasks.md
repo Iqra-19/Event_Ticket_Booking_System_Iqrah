@@ -29,6 +29,12 @@ approved-date: 2026-12-11
 
 - [ ] Obtain approval before installing dependencies or applying the versioned migration. Prepare the isolated test pool, separate signing secret, unique synthetic fixture ownership, and teardown without adding auth behavior. Keep credential and branch connection details out of evidence.
 
+**Verification recorded 2026-12-11**
+
+- `api/` — `npm.cmd test -- auth-fixtures.test.ts database-config.test.ts health.test.ts` passed all six offline tests. The configuration checks covered absent and blank test URLs, including an application URL supplied alongside the missing test URL. `npm.cmd run typecheck` passed.
+- `web/` — `npm.cmd test` passed all four tests, and `npm.cmd run typecheck` and `npm.cmd run build` passed.
+- Pending independent confirmation of the current Neon test target. The migration, schema inspection, and full connected API suite are pending. T001 remains open.
+
 ### T002 — Register a customer
 
 **Depends on** T001

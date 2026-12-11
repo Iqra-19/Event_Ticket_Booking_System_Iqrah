@@ -10,8 +10,11 @@
     "build": "vite build"
   },
   "dependencies": {
+    "formik": "^2.4.9",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.18.7",
+    "yup": "^1.7.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
