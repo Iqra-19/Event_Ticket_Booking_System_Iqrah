@@ -268,7 +268,12 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T017"`. Mount `GET /test/admin` in the test app with authentication followed by admin authorization. Call it with a valid customer token and expect `403 FORBIDDEN` without running the fixture handler. Call it without credentials and expect `401 UNAUTHENTICATED` without running the handler.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `c98fe2a` — The customer fixture returned `200` instead of `403`; the unauthenticated `401` case passed as added coverage.
+- Green `3c43eaf` — Both focused cases, all 51 API tests, and typecheck passed. The customer and unauthenticated requests never reached the fixture handler. Live tests used only `TEST_DATABASE_URL`.
 
 ### T018 — Allow a current admin through the admin guard
 
