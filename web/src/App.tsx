@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import Registration from './Registration';
 import Login from './Login';
+import Dashboard from './Dashboard';
 
 function Home() {
   const [connectionStatus, setConnectionStatus] = useState<'pending' | 'connected' | 'failed'>('pending');
@@ -46,7 +47,7 @@ export default function App() {
       <Route path="*" element={<Home />} />
       <Route path="/register" element={<Registration />} />
       <Route path="/login" element={<Login onSignIn={setToken} />} />
-      <Route path="/dashboard" element={token ? <main><h1>Dashboard</h1></main> : <Navigate to="/login" replace />} />
+      <Route path="/dashboard" element={token ? <Dashboard token={token} /> : <Navigate to="/login" replace />} />
     </Routes>
   );
 }

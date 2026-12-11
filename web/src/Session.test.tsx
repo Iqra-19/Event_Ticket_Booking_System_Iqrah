@@ -89,7 +89,8 @@ it('T021 opens sign-in from the home page', async () => {
 });
 
 it('T021 starts a session and opens the protected dashboard after successful login', async () => {
-  const fetchApi = vi.fn().mockResolvedValue(Response.json({ token: mockToken, user: demoUser }));
+  const fetchApi = vi.fn().mockResolvedValueOnce(Response.json({ token: mockToken, user: demoUser }))
+    .mockResolvedValueOnce(Response.json({ user: demoUser }));
   openApp('/login', fetchApi);
   submitLogin();
 
