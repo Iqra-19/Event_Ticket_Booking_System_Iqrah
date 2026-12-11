@@ -64,6 +64,25 @@ test.each([
   }
 }, 20_000);
 
+test('T015 rejects an expired JWT for an existing account', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+
+  try {
+    const { id } = await seedCustomer(fixtures);
+    const token = jwt.sign({}, fixtures.signingSecret, { algorithm: 'HS256', subject: id, expiresIn: -60 });
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      error: { code: 'UNAUTHENTICATED', message: 'Authentication is required.' },
+    });
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
+
 test('T013 rejects a missing authorization header without looking up an account', async () => {
   const pool = new Pool();
   const query = vi.spyOn(pool, 'query').mockImplementation(() => {
