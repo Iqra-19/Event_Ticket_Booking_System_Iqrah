@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom';
+import { Link, MemoryRouter, useLocation, useNavigationType } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from './App';
 
@@ -23,7 +23,12 @@ function submitLogin(details = validLogin) {
 function RouteStatus() {
   const { pathname } = useLocation();
   const navigation = useNavigationType();
-  return <output aria-label="Current route">{pathname} {navigation}</output>;
+  return (
+    <>
+      <output aria-label="Current route">{pathname} {navigation}</output>
+      <Link to="/dashboard">Visit dashboard</Link>
+    </>
+  );
 }
 
 function openApp(path: string, fetchApi = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }))) {
@@ -44,6 +49,21 @@ it('T020 replaces a signed-out dashboard visit with sign-in', async () => {
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
   expect(screen.getByLabelText('Current route').textContent).toBe('/login REPLACE');
   expect(fetchApi).not.toHaveBeenCalled();
+});
+
+it('T023 shows rejected credentials and leaves the session signed out', async () => {
+  const fetchApi = vi.fn().mockResolvedValue(Response.json({
+    error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' },
+  }, { status: 401 }));
+  openApp('/login', fetchApi);
+  submitLogin();
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Invalid email or password.');
+  expect(screen.getByLabelText('Current route').textContent).toBe('/login POP');
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('link', { name: 'Visit dashboard' }));
+  expect(screen.getByLabelText('Current route').textContent).toBe('/login REPLACE');
+  expect(fetchApi).toHaveBeenCalledOnce();
 });
 
 it('T021 opens sign-in from the home page', async () => {
