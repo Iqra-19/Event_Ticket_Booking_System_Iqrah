@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 type PublicUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
 
-export default function Dashboard({ token }: { token: string }) {
+export default function Dashboard({ token, onSignOut }: { token: string; onSignOut: () => void }) {
   const [user, setUser] = useState<PublicUser | null>(null);
 
   useEffect(() => {
@@ -32,6 +32,9 @@ export default function Dashboard({ token }: { token: string }) {
           <p>{user.email}</p>
         </div>
       )}
+      <button type="button" onClick={onSignOut} className="mt-6 rounded border border-slate-500 px-4 py-2">
+        Sign out
+      </button>
     </main>
   );
 }

@@ -47,7 +47,9 @@ export default function App() {
       <Route path="*" element={<Home />} />
       <Route path="/register" element={<Registration />} />
       <Route path="/login" element={<Login onSignIn={setToken} />} />
-      <Route path="/dashboard" element={token ? <Dashboard token={token} /> : <Navigate to="/login" replace />} />
+      <Route path="/dashboard" element={token
+        ? <Dashboard token={token} onSignOut={() => setToken(null)} />
+        : <Navigate to="/login" replace />} />
     </Routes>
   );
 }
