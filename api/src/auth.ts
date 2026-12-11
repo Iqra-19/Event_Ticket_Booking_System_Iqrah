@@ -1,9 +1,11 @@
-import { hash, truncates } from 'bcryptjs';
+import { compare, hash, truncates } from 'bcryptjs';
 import { Router } from 'express';
+import jwt from 'jsonwebtoken';
 import type { Pool } from 'pg';
 import { mixed, object, string, ValidationError } from 'yup';
 
-type PublicUser = { id: string; name: string; email: string; role: 'customer' };
+type PublicUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
+type StoredUser = PublicUser & { password_hash: string };
 
 const registrationInput = object({
   name: string()
@@ -24,7 +26,7 @@ const registrationInput = object({
     (value) => value === undefined),
 }).strict();
 
-export function createAuthRouter(getDatabase: () => Pool): Router {
+export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () => string | undefined): Router {
   const router = Router();
 
   router.post('/register', async (request, response) => {
@@ -64,6 +66,36 @@ export function createAuthRouter(getDatabase: () => Pool): Router {
       }
       response.status(500).json({
         error: { code: 'INTERNAL_ERROR', message: 'Unable to register the customer' },
+      });
+    }
+  });
+
+  router.post('/login', async (request, response) => {
+    const { email, password } = request.body ?? {};
+    if (typeof email !== 'string' || typeof password !== 'string' || !password || truncates(password)) {
+      response.sendStatus(400);
+      return;
+    }
+
+    try {
+      const { rows: [account] } = await getDatabase().query<StoredUser>(
+        'SELECT id, name, email, role, password_hash FROM users WHERE email = $1',
+        [email.trim().toLowerCase()],
+      );
+      if (!account || !await compare(password, account.password_hash)) {
+        response.sendStatus(401);
+        return;
+      }
+
+      const secret = getSigningSecret();
+      if (!secret?.trim()) throw new Error('JWT_SECRET is required');
+
+      const { id, name, email: accountEmail, role } = account;
+      const token = jwt.sign({}, secret, { algorithm: 'HS256', subject: id, expiresIn: 3600 });
+      response.status(200).json({ token, user: { id, name, email: accountEmail, role } });
+    } catch {
+      response.status(500).json({
+        error: { code: 'INTERNAL_ERROR', message: 'Unable to sign in' },
       });
     }
   });
