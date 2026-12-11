@@ -1,4 +1,5 @@
 import { Field, Form, Formik } from 'formik';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { object, string } from 'yup';
 
@@ -23,18 +24,33 @@ const registrationFields = [
 
 export default function Registration() {
   const navigate = useNavigate();
+  const [submissionError, setSubmissionError] = useState('');
 
   async function submitRegistration(details: typeof initialValues) {
     const baseUrl = import.meta.env.VITE_API_BASE_URL;
     if (!baseUrl) return;
 
+    setSubmissionError('');
     const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(details),
     }).catch(() => undefined);
 
-    if (response?.status === 201) navigate('/login');
+    if (response?.status === 201) {
+      navigate('/login');
+      return;
+    }
+
+    if (response?.status === 409) {
+      const body = await response.json().catch(() => undefined);
+      if (body?.error?.code === 'EMAIL_EXISTS') {
+        setSubmissionError('An account already exists for this email address.');
+        return;
+      }
+    }
+
+    setSubmissionError('Unable to create your account. Try again.');
   }
 
   return (
@@ -68,6 +84,7 @@ export default function Registration() {
                 </div>
               );
             })}
+            {submissionError && <p role="alert" className="text-sm text-red-700">{submissionError}</p>}
             <button
               type="submit"
               disabled={isSubmitting}
