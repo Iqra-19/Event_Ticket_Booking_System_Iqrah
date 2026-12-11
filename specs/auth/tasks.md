@@ -418,7 +418,11 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T027"`. Finish a mocked sign-in, then remount the real router and a fresh session provider at `/dashboard` to model a reload. Expect redirect to `/login` and no old Bearer token used. Confirm in a real browser during T028.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Added coverage `2e91c8a` — The first `npm.cmd test -- -t T027` run passed. Remounting the app and BrowserRouter at `/dashboard` redirected to `/login` without a request using the old token. All 31 web tests, typecheck, and build passed. Real browser verification remains scheduled for T028.
 
 ### T028 — Verify Story 3 against the running API
 
