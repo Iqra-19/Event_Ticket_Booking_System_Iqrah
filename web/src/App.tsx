@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 export default function App() {
-  const [connected, setConnected] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<'pending' | 'connected' | 'failed'>('pending');
 
   useEffect(() => {
     const baseUrl = import.meta.env.VITE_API_BASE_URL;
@@ -13,18 +13,19 @@ export default function App() {
 
         const health = await response.json();
         if (health?.status === 'ok') {
-          setConnected(true);
+          setConnectionStatus('connected');
         }
       })
       .catch(() => {
-        // Leave the success message hidden if the health check fails.
+        setConnectionStatus('failed');
       });
   }, []);
 
   return (
     <main>
       <h1>Event Ticket Booking</h1>
-      {connected && <p>API connected</p>}
+      {connectionStatus === 'connected' && <p>API connected</p>}
+      {connectionStatus === 'failed' && <p role="alert">Unable to connect to the API</p>}
     </main>
   );
 }
