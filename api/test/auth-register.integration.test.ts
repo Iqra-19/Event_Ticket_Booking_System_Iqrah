@@ -155,3 +155,26 @@ test('T004 saves exactly one account for concurrent equivalent registrations', a
     await fixtures.close();
   }
 }, 20_000);
+
+test.each(['admin', 'customer'])('T005 rejects a client-supplied %s role', async (role) => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  const email = fixtures.uniqueEmail();
+
+  try {
+    const response = await request(createApp(fixtures.pool)).post('/api/auth/register').send({
+      name: 'Registration Customer',
+      email,
+      password: 'Synthetic registration password',
+      role,
+    });
+    const { rows } = await fixtures.pool.query('SELECT 1 FROM users WHERE email = $1', [email]);
+    expect.soft(response.status).toBe(400);
+    expect.soft(rows).toEqual([]);
+    expect(response.body).toMatchObject({
+      error: { code: 'VALIDATION_ERROR', fields: { role: expect.any(String) } },
+    });
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
