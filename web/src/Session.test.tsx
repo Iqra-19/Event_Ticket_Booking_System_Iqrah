@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Link, MemoryRouter, useLocation, useNavigationType } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from './App';
@@ -95,6 +95,44 @@ it('T025 signs out and prevents a later dashboard visit from using the old token
   fireEvent.click(screen.getByRole('link', { name: 'Visit dashboard' }));
   expect(screen.getByLabelText('Current route').textContent).toBe('/login REPLACE');
   expect(fetchApi).toHaveBeenCalledTimes(2);
+});
+
+it('T026 clears the session when the current protected request returns 401', async () => {
+  const fetchApi = vi.fn()
+    .mockResolvedValueOnce(Response.json({ token: mockToken, user: demoUser }))
+    .mockResolvedValueOnce(new Response(null, { status: 401 }));
+  openApp('/login', fetchApi);
+  submitLogin();
+
+  await waitFor(() => expect(screen.getByLabelText('Current route').textContent).toBe('/login REPLACE'));
+  expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('link', { name: 'Visit dashboard' }));
+  expect(screen.getByLabelText('Current route').textContent).toBe('/login REPLACE');
+  expect(fetchApi).toHaveBeenCalledTimes(2);
+});
+
+it('T026 keeps a newer session when a previous protected request returns a late 401', async () => {
+  let finishOldRequest!: (response: Response) => void;
+  const oldRequest = new Promise<Response>((resolve) => { finishOldRequest = resolve; });
+  const nextToken = 'new-synthetic-access-token';
+  const fetchApi = vi.fn()
+    .mockResolvedValueOnce(Response.json({ token: mockToken, user: demoUser }))
+    .mockReturnValueOnce(oldRequest)
+    .mockResolvedValueOnce(Response.json({ token: nextToken, user: demoUser }))
+    .mockResolvedValueOnce(Response.json({ user: dashboardUser }));
+  openApp('/login', fetchApi);
+  submitLogin();
+  await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(2));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  submitLogin();
+  await screen.findByText(dashboardUser.name);
+
+  await act(async () => { finishOldRequest(new Response(null, { status: 401 })); await oldRequest; });
+  expect(screen.getByLabelText('Current route').textContent).toBe('/dashboard PUSH');
+  expect(screen.getByText(dashboardUser.name)).toBeTruthy();
+  expect(fetchApi).toHaveBeenNthCalledWith(4, `${apiBase}/api/auth/me`, expect.objectContaining({
+    headers: { Authorization: `Bearer ${nextToken}` },
+  }));
 });
 
 it('T021 opens sign-in from the home page', async () => {
