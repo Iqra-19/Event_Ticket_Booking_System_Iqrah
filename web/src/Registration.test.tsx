@@ -63,3 +63,77 @@ it('T006 opens registration from the home link', () => {
   expect(screen.getByLabelText('Current path').textContent).toBe('/register');
   expect(screen.getByRole('heading', { name: 'Create an account' })).toBeTruthy();
 });
+
+const validRegistration = {
+  Name: 'Test Customer',
+  Email: 'customer@example.test',
+  Password: 'Synthetic registration password',
+};
+
+function openRegistration() {
+  const fetchApi = vi.fn().mockResolvedValue(new Response(null, { status: 201 }));
+  vi.stubEnv('VITE_API_BASE_URL', 'http://api.example.test:4100');
+  vi.stubGlobal('fetch', fetchApi);
+  render(
+    <MemoryRouter initialEntries={['/register']}>
+      <App />
+      <CurrentPath />
+    </MemoryRouter>,
+  );
+  return fetchApi;
+}
+
+function submitRegistration(values: typeof validRegistration) {
+  for (const [label, value] of Object.entries(values)) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+}
+
+it('T007 shows required errors for all empty fields and stays on registration', async () => {
+  const fetchApi = openRegistration();
+  submitRegistration({ Name: ' ', Email: '', Password: '' });
+
+  expect(await screen.findByText('Enter a name.')).toBeTruthy();
+  expect(screen.getByText('Enter an email address.')).toBeTruthy();
+  expect(screen.getByText('Enter a password.')).toBeTruthy();
+  expect(screen.getByLabelText('Current path').textContent).toBe('/register');
+  expect(fetchApi).not.toHaveBeenCalled();
+});
+
+it.each([
+  { field: 'Name', value: 'é'.repeat(101), message: 'Use at most 100 characters.', scenario: 'overlong name' },
+  { field: 'Email', value: 'invalid-email', message: 'Enter a valid email address.', scenario: 'malformed email' },
+  {
+    field: 'Email', value: `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.test`,
+    message: 'Use at most 254 characters.', scenario: 'overlong email',
+  },
+  {
+    field: 'Password', value: '😀'.repeat(14), message: 'Use at least 15 characters and at most 72 UTF-8 bytes.',
+    scenario: '14-code-point password',
+  },
+  {
+    field: 'Password', value: `${'😀'.repeat(18)}a`, message: 'Use at least 15 characters and at most 72 UTF-8 bytes.',
+    scenario: '73-byte password',
+  },
+])('T007 shows a field error for a $scenario and sends no POST', async ({ field, value, message }) => {
+  const fetchApi = openRegistration();
+  submitRegistration({ ...validRegistration, [field]: value });
+
+  const feedback = await screen.findByText(message);
+  expect(screen.getByLabelText(field).getAttribute('aria-describedby')).toBe(feedback.id);
+  expect(feedback.id).not.toBe('');
+  expect(screen.getByLabelText('Current path').textContent).toBe('/register');
+  expect(fetchApi).not.toHaveBeenCalled();
+});
+
+it.each([
+  { scenario: '15 code points', password: '😀'.repeat(15) },
+  { scenario: '72 UTF-8 bytes', password: '😀'.repeat(18) },
+])('T007 submits valid registration at the $scenario password boundary', async ({ password }) => {
+  const fetchApi = openRegistration();
+  submitRegistration({ ...validRegistration, Name: '😀'.repeat(100), Password: password });
+
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+  expect(fetchApi).toHaveBeenCalledOnce();
+});
