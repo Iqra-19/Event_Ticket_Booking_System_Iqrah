@@ -1,11 +1,13 @@
 import { compare, hash, truncates } from 'bcryptjs';
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
 import type { Pool } from 'pg';
 import { mixed, object, string, ValidationError } from 'yup';
 
 type PublicUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
 type StoredUser = PublicUser & { password_hash: string };
+
+const accountIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 // Generated from a discarded random value with the same bcrypt cost as registration.
 const dummyPasswordHash = '$2b$10$cE1npfAmfXrcKWkwKWQN9OVOj7ZghDM.h.62sUApq2N6Hk9m9Jk3a';
@@ -38,6 +40,48 @@ const loginInput = object({
     .required('Enter a password.')
     .test('password-byte-length', 'Use at most 72 UTF-8 bytes.', (value) => !truncates(value)),
 }).strict();
+
+function readTokenSubject(authorization: string | undefined, secret: string | undefined): string | undefined {
+  const token = authorization?.match(/^Bearer +(\S+)$/i)?.[1];
+  if (!token || !secret?.trim()) return;
+
+  try {
+    const claims = jwt.verify(token, secret, { algorithms: ['HS256'] });
+    if (typeof claims === 'string' || typeof claims.exp !== 'number'
+      || typeof claims.sub !== 'string' || !accountIdPattern.test(claims.sub)) return;
+
+    return claims.sub;
+  } catch {
+    return undefined;
+  }
+}
+
+export function createRequireAuth(getDatabase: () => Pool, getSigningSecret: () => string | undefined): RequestHandler {
+  return async (request, response, next) => {
+    const subject = readTokenSubject(request.get('Authorization'), getSigningSecret());
+
+    try {
+      const user = subject ? (await getDatabase().query<PublicUser>(
+        'SELECT id, name, email, role FROM users WHERE id = $1',
+        [subject],
+      )).rows[0] : undefined;
+
+      if (!user) {
+        response.status(401).json({
+          error: { code: 'UNAUTHENTICATED', message: 'Authentication is required.' },
+        });
+        return;
+      }
+
+      response.locals.user = user;
+      next();
+    } catch {
+      response.status(500).json({
+        error: { code: 'INTERNAL_ERROR', message: 'Unable to resolve the account.' },
+      });
+    }
+  };
+}
 
 export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () => string | undefined): Router {
   const router = Router();
@@ -120,6 +164,10 @@ export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () =
         error: { code: 'INTERNAL_ERROR', message: 'Unable to sign in' },
       });
     }
+  });
+
+  router.get('/me', createRequireAuth(getDatabase, getSigningSecret), (_request, response) => {
+    response.json({ user: response.locals.user });
   });
 
   return router;
