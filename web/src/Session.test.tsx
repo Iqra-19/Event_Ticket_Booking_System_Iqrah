@@ -64,3 +64,25 @@ it('T021 starts a session and opens the protected dashboard after successful log
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(validLogin),
   });
 });
+
+it.each([
+  { scenario: 'missing email', field: 'email', value: '', message: 'Enter an email address.' },
+  { scenario: 'malformed email', field: 'email', value: 'invalid-email', message: 'Enter a valid email address.' },
+  {
+    scenario: 'overlong email', field: 'email', message: 'Use at most 254 characters.',
+    value: `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.test`,
+  },
+  { scenario: 'empty password', field: 'password', value: '', message: 'Enter a password.' },
+  { scenario: '73-byte password', field: 'password', value: `${'😀'.repeat(18)}a`, message: 'Use at most 72 UTF-8 bytes.' },
+])('T022 shows an error for $scenario without submitting', async ({ field, value, message }) => {
+  const fetchApi = vi.fn().mockResolvedValue(Response.json({ token: mockToken, user: demoUser }));
+  openApp('/login', fetchApi);
+  submitLogin({ ...validLogin, [field]: value });
+
+  const feedback = await screen.findByText(message);
+  const input = screen.getByLabelText(field === 'email' ? 'Email' : 'Password');
+  expect(input.getAttribute('aria-describedby')).toBe(feedback.id);
+  expect(feedback.id).not.toBe('');
+  expect(screen.getByLabelText('Current route').textContent).toBe('/login POP');
+  expect(fetchApi).not.toHaveBeenCalled();
+});
