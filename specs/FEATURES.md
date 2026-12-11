@@ -7,4 +7,4 @@ Status follows `Spec` → `Plan` → `Tasks` → `In Progress` → `In Review` �
 | Feature | Owner | Status | Spec | Plan | Tasks | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 
-| server-setup | — | In Progress | [Spec](server-setup/spec.md) | [Plan](server-setup/plan.md) | [Tasks](server-setup/tasks.md) | Awaiting Neon URLs |
+| server-setup | — | Done | [Spec](server-setup/spec.md) | [Plan](server-setup/plan.md) | [Tasks](server-setup/tasks.md) | 5/5 tasks verified |
