@@ -70,8 +70,7 @@ const validRegistration = {
   Password: 'Synthetic registration password',
 };
 
-function openRegistration() {
-  const fetchApi = vi.fn().mockResolvedValue(new Response(null, { status: 201 }));
+function openRegistration(fetchApi = vi.fn().mockResolvedValue(new Response(null, { status: 201 }))) {
   vi.stubEnv('VITE_API_BASE_URL', 'http://api.example.test:4100');
   vi.stubGlobal('fetch', fetchApi);
   render(
@@ -136,4 +135,32 @@ it.each([
 
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
   expect(fetchApi).toHaveBeenCalledOnce();
+});
+
+it.each([
+  {
+    scenario: 'an email conflict',
+    mockFetch: () => vi.fn().mockResolvedValue(Response.json({
+      error: { code: 'EMAIL_EXISTS', message: 'An account already exists for this email address.' },
+    }, { status: 409 })),
+    message: 'An account already exists for this email address.',
+  },
+  {
+    scenario: 'an unexpected HTTP error',
+    mockFetch: () => vi.fn().mockResolvedValue(new Response('Unavailable', { status: 503 })),
+    message: 'Unable to create your account. Try again.',
+  },
+  {
+    scenario: 'a network failure',
+    mockFetch: () => vi.fn().mockRejectedValue(new Error('Network request failed.')),
+    message: 'Unable to create your account. Try again.',
+  },
+])('T008 shows a registration error after $scenario', async ({ mockFetch, message }) => {
+  const fetchApi = openRegistration(mockFetch());
+  submitRegistration(validRegistration);
+
+  expect((await screen.findByRole('alert')).textContent).toBe(message);
+  expect(fetchApi).toHaveBeenCalledOnce();
+  expect(screen.getByLabelText('Current path').textContent).toBe('/register');
+  expect(screen.getByRole('heading', { name: 'Create an account' })).toBeTruthy();
 });
