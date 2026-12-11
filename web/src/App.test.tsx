@@ -27,3 +27,12 @@ it('WEB-02 requests the configured health endpoint and shows API connected', asy
   expect(fetchHealth).toHaveBeenCalledWith(`${baseUrl}/api/health`, { method: 'GET' });
   expect(await screen.findByText('API connected')).toBeTruthy();
 });
+
+it('WEB-03 shows the error message when the health request rejects', async () => {
+  vi.stubEnv('VITE_API_BASE_URL', 'http://api.example.test:4100');
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+
+  render(<App />);
+
+  expect(await screen.findByText('Unable to connect to the API')).toBeTruthy();
+});
