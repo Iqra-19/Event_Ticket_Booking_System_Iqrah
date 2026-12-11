@@ -27,13 +27,13 @@ approved-date: 2026-12-11
 
 **Verify** Run `npm test` and `npm run typecheck` from both `api/` and `web/`, then run `npm run build` from `web/`. Expect the existing checks to pass. Against the independently verified Neon test branch, inspect the applied `users` schema for the UUID key, required columns, unique email, role constraint, and generated timestamp. Confirm the auth test configuration rejects a missing `TEST_DATABASE_URL` and never chooses an application database URL.
 
-- [ ] Obtain approval before installing dependencies or applying the versioned migration. Prepare the isolated test pool, separate signing secret, unique synthetic fixture ownership, and teardown without adding auth behavior. Keep credential and branch connection details out of evidence.
+- [x] Obtain approval before installing dependencies or applying the versioned migration. Prepare the isolated test pool, separate signing secret, unique synthetic fixture ownership, and teardown without adding auth behavior. Keep credential and branch connection details out of evidence.
 
 **Verification recorded 2026-12-11**
 
-- `api/` — `npm.cmd test -- auth-fixtures.test.ts database-config.test.ts health.test.ts` passed all six offline tests. The configuration checks covered absent and blank test URLs, including an application URL supplied alongside the missing test URL. `npm.cmd run typecheck` passed.
+- `api/` — `npm.cmd test` passed all seven tests, including the read-only Neon check. The configuration checks covered absent and blank test URLs, including an application URL supplied alongside the missing test URL. `npm.cmd run typecheck` passed.
 - `web/` — `npm.cmd test` passed all four tests, and `npm.cmd run typecheck` and `npm.cmd run build` passed.
-- Pending independent confirmation of the current Neon test target. The migration, schema inspection, and full connected API suite are pending. T001 remains open.
+- Matched `TEST_DATABASE_URL` to the Neon Console test endpoint and verified its endpoint differs from `DATABASE_URL`. Applied `001_create_users.sql` in a transaction on the dedicated test branch. Schema inspection confirmed the generated UUID primary key, all six required columns, the unique email constraint, the customer/admin role constraint, and the generated creation timestamp before commit.
 
 ### T002 — Register a customer
 
