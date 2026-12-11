@@ -42,3 +42,40 @@ test('T019 provisions an admin from environment-supplied details', async () => {
     await fixtures.close();
   }
 }, 20_000);
+
+test('T019 preserves an existing demo admin on a repeated seed', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  const email = fixtures.uniqueEmail();
+  const original = { name: 'Demo Admin', email, password: 'Synthetic demo admin passphrase' };
+  try {
+    expect((await runSeed(TEST_DATABASE_URL, original)).ok).toBe(true);
+    const rows = () => fixtures.pool.query('SELECT id, name, role, password_hash FROM users WHERE email = $1', [email]);
+    const before = await rows();
+    const repeated = await runSeed(TEST_DATABASE_URL, { ...original, name: 'Different Admin', password: 'Different synthetic passphrase' });
+    expect((await rows()).rows).toEqual(before.rows);
+    expect(repeated).toEqual({ ok: true, message: 'Demo admin already exists.' });
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
+
+test.each(['existing customer', 'invalid input'])('T019 refuses %s without creating an admin', async (scenario) => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  const email = fixtures.uniqueEmail();
+  try {
+    if (scenario === 'existing customer') {
+      await fixtures.pool.query("INSERT INTO users (name, email, password_hash, role) VALUES ('Original Customer', $1, 'fixture-hash', 'customer')", [email]);
+    }
+    const rows = () => fixtures.pool.query('SELECT id, name, role, password_hash FROM users WHERE email = $1', [email]);
+    const before = await rows();
+    const seeded = await runSeed(TEST_DATABASE_URL, {
+      name: 'Demo Admin', email, password: scenario === 'invalid input' ? 'short' : 'Synthetic demo admin passphrase',
+    });
+    expect(seeded).toEqual({ ok: false });
+    expect((await rows()).rows).toEqual(before.rows);
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
