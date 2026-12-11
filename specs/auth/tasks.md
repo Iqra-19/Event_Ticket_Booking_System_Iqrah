@@ -403,7 +403,12 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T026"`. Complete an active mocked session and return `401` from the current token's protected request. Expect sign-in and no active session. Delay a protected request from one login, sign out, and sign in with a new token before resolving the old request with `401`. Expect the newer session to remain active.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `2e3662e` — The current `401` left the dashboard open instead of redirecting. The late response case passed on the first run as added coverage.
+- Green `82ad9af` — A current protected `401` cleared the session and returned to `/login`. A delayed `401` from the previous token left a newer session active. The focused cases, all 30 web tests, typecheck, and build passed with mocked HTTP requests.
 
 ### T027 — Require sign-in after a dashboard reload
 
