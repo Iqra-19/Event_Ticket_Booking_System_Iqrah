@@ -1,7 +1,7 @@
 import { hash, truncates } from 'bcryptjs';
 import { Router } from 'express';
 import type { Pool } from 'pg';
-import { object, string, ValidationError } from 'yup';
+import { mixed, object, string, ValidationError } from 'yup';
 
 type PublicUser = { id: string; name: string; email: string; role: 'customer' };
 
@@ -20,6 +20,8 @@ const registrationInput = object({
     .required('Enter a password.')
     .test('password-length', 'Use at least 15 characters and at most 72 UTF-8 bytes.',
       (value) => [...value].length >= 15 && !truncates(value)),
+  role: mixed().nullable().test('server-assigned-role', 'The server assigns the account role.',
+    (value) => value === undefined),
 }).strict();
 
 export function createAuthRouter(getDatabase: () => Pool): Router {
@@ -27,11 +29,12 @@ export function createAuthRouter(getDatabase: () => Pool): Router {
 
   router.post('/register', async (request, response) => {
     try {
-      const { name, email, password } = request.body ?? {};
+      const { name, email, password, role } = request.body ?? {};
       const input = await registrationInput.validate({
         name: typeof name === 'string' ? name.trim() : name,
         email: typeof email === 'string' ? email.trim().toLowerCase() : email,
         password,
+        role,
       }, { abortEarly: false });
       const passwordHash = await hash(input.password, 10);
 
