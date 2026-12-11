@@ -118,7 +118,12 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T007"`. Submit missing or invalid fields, including equivalent Unicode and UTF-8 boundary cases from T003. Expect messages for the invalid fields, no POST, and the registration form still visible. Exercise approved inclusive boundaries with a mocked valid submission.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `062b5dc` — The first `npm.cmd test -- -t T007` run failed all six invalid-input cases because the registration field messages were missing. Both mocked submissions at the inclusive password boundaries passed on the first run and were recorded as added coverage.
+- Green `c6dda1d` — All eight focused cases passed. Missing or invalid values showed field messages and stayed on `/register` without sending a POST. Both valid password boundaries reached mocked submission. The full web suite passed all 14 tests, and web typecheck and build passed. No live API or manual setup was needed.
 
 ### T008 — Show React registration API errors
 
