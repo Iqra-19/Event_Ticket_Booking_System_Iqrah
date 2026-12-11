@@ -9,7 +9,10 @@ export default function App() {
 
     fetch(`${baseUrl.replace(/\/+$/, '')}/api/health`, { method: 'GET' })
       .then(async (response) => {
-        if (!response.ok) return;
+        if (!response.ok) {
+          setConnectionStatus('failed');
+          return;
+        }
 
         const health = await response.json();
         if (health?.status === 'ok') {
