@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parse } from 'dotenv';
+import express, { type RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { expect, test, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
+import * as auth from '../src/auth.ts';
 import { createAuthFixtures } from './support/auth-fixtures.ts';
 
 async function seedCustomer(fixtures: ReturnType<typeof createAuthFixtures>) {
@@ -18,6 +20,45 @@ async function seedCustomer(fixtures: ReturnType<typeof createAuthFixtures>) {
   );
   return { id, name, email, role: 'customer' };
 }
+
+function createAdminFixture(fixtures: ReturnType<typeof createAuthFixtures>) {
+  const app = express();
+  const handler = vi.fn<RequestHandler>((_request, response) => { response.json({ ok: true }); });
+  const pendingAdminGuard: RequestHandler = (_request, _response, next) => next();
+  app.get('/test/admin', auth.createRequireAuth(() => fixtures.pool, () => fixtures.signingSecret),
+    auth.requireAdmin ?? pendingAdminGuard, handler);
+  return { client: request(app), handler };
+}
+
+test('T017 denies an authenticated customer access to the admin handler', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  try {
+    const { id } = await seedCustomer(fixtures);
+    const token = jwt.sign({}, fixtures.signingSecret, { subject: id, expiresIn: 3600 });
+    const { client, handler } = createAdminFixture(fixtures);
+    const response = await client.get('/test/admin').set('Authorization', `Bearer ${token}`);
+    expect(response.status).toBe(403);
+    expect(response.body).toMatchObject({ error: { code: 'FORBIDDEN' } });
+    expect(handler).not.toHaveBeenCalled();
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
+
+test('T017 rejects missing credentials before the admin handler runs', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  try {
+    const { client, handler } = createAdminFixture(fixtures);
+    const response = await client.get('/test/admin');
+    expect(response.status).toBe(401);
+    expect(response.body).toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
+    expect(handler).not.toHaveBeenCalled();
+  } finally {
+    await fixtures.close();
+  }
+});
 
 test('T012 returns the public profile and resolves the current role for the same token', async () => {
   const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
