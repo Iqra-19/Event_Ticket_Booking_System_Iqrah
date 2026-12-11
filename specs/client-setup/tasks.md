@@ -40,7 +40,9 @@ Once the health request exists, stub `fetch` for every app render, including WEB
 
 **Verify:** Confirm `web/.env.example` contains `VITE_API_BASE_URL=http://localhost:3000`. Use that setting in local frontend configuration. Run `npm run dev` from `web/` and compare the displayed URL's origin with `CLIENT_ORIGIN` in local `api/.env`. Scheme, hostname, and port must match. Restart Express if it was running when the origin changed. From the repository root, run `git check-ignore api/.env` and confirm it reports the local file.
 
-- [ ] Track the frontend example and align the local origin. Keep database credentials in `api/.env`.
+- [x] Track the frontend example and align the local origin. Keep database credentials in `api/.env`.
+
+**Evidence:** `web/.env.example` and the ignored `web/.env.local` use `VITE_API_BASE_URL=http://localhost:3000`. Vite reported `http://localhost:5173/`, matching `CLIENT_ORIGIN=http://localhost:5173` in the ignored `api/.env`. Express was stopped, so no restart was needed. `git check-ignore` confirmed that both local env files are ignored, and `git ls-files` confirmed they are untracked. The frontend suite passed one test.
 
 ### T003 — WEB-01 Show the app heading
 
