@@ -44,17 +44,19 @@ Once the health request exists, stub `fetch` for every app render, including WEB
 
 ### T003 — WEB-01 Show the app heading
 
-**Depends on:** T002
+**Depends on:** T001
 
 **Satisfies:** [FR-001](spec.md#fr-001--web-01-show-the-app-heading).
 
 **Verify:** Run `npm test -- -t WEB-01`. Red fails because the app has no level-one heading named **Event Ticket Booking**. Green finds that heading after it is added to the `main` landmark, and `npm test` passes.
 
-- [ ] Record the Red and Green checks and commit IDs for the semantic heading.
+- [x] Record the Red and Green checks and commit IDs for the semantic heading.
+
+**Evidence:** Red `85acad9` ran `npm test -- -t WEB-01` and exited 1 with one failed test. Testing Library could not find an accessible heading named `Event Ticket Booking` in the empty scaffold. Green `415b694` passed the focused test and full frontend suite (one test each), and `npm run typecheck` exited 0.
 
 ### T004 — WEB-02 Show a successful connection
 
-**Depends on:** T003
+**Depends on:** T002 and T003
 
 **Satisfies:** [FR-002](spec.md#fr-002--web-02-show-a-successful-connection).
 
@@ -105,7 +107,8 @@ Once the health request exists, stub `fetch` for every app render, including WEB
 ## Dependency tree
 
 ```text
-T001 → T002 → T003 → T004 → T005 → T006 → T007 → T008
+T001 → T002 ┐
+     → T003 ┴→ T004 → T005 → T006 → T007 → T008
 ```
 
 ## Definition of done

@@ -23,7 +23,7 @@ Create a private npm package in `web/`. Vite serves and bundles the app with its
 | FR-004 / WEB-04 | A resolved response with a non-success HTTP status updates the app to render **Unable to connect to the API**. The status check takes precedence over the JSON body. |
 
 1. Scaffold the npm package, Vite entry point, React shell, TypeScript, Tailwind wiring, and the jsdom test runner. Provide `dev`, `test`, `typecheck`, and `build` scripts. Commit the scaffold and lockfile together as `chore: scaffold React app`. The heading and health status first appear in their respective TDD cases.
-2. Add `web/.env.example` and prepare the local API and frontend settings described below.
+2. Add `web/.env.example` and prepare the local API and frontend settings described below before WEB-02. WEB-01 can run after the scaffold because the heading requires no API configuration.
 3. Implement WEB-01 through WEB-04 in order with one approved task per case. Add the focused test, run `npm test -- -t WEB-0N` from `web/` using the case ID in its test name, and confirm the expected assertion failure before committing Red. Add the smallest production change that passes, run `npm test`, and commit Green. Run the suite and commit separately for any actual refactor.
 4. Perform the live browser checks and closeout after the case suite passes.
 
