@@ -180,7 +180,12 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T011"`. Submit missing and non-string credentials, malformed or overlong email, and a password over 72 UTF-8 bytes. Expect `400 VALIDATION_ERROR` with field errors and no token. Check with injected or spied collaborators that validation precedes database and bcrypt calls.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `724ac18` — The first `npm.cmd test -- -t T011` run failed all nine cases. Six returned `400` without field errors. Blank, malformed, and overlong email values reached the database and bcrypt spies and returned `401` instead of `400`.
+- Green `7516b51` — All nine focused tests passed. Invalid credentials returned `400 VALIDATION_ERROR` with field messages and no token. Neither the query spy nor bcrypt comparison was called. The default `npm.cmd test` run passed all 38 API tests, including the T009 and T010 regressions, and `npm.cmd run typecheck` passed. Live regression tests used `TEST_DATABASE_URL` on the verified Neon test branch. The development migration and live walkthrough remain in T028.
 
 ### T012 — Resolve the current account on a protected API request
 
