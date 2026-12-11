@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import Registration from './Registration';
+import Login from './Login';
 
 function Home() {
   const [connectionStatus, setConnectionStatus] = useState<'pending' | 'connected' | 'failed'>('pending');
@@ -32,17 +33,20 @@ function Home() {
       {connectionStatus === 'connected' && <p>API connected</p>}
       {connectionStatus === 'failed' && <p role="alert">Unable to connect to the API</p>}
       <Link className="underline" to="/register">Create an account</Link>
+      <Link className="ml-4 underline" to="/login">Sign in</Link>
     </main>
   );
 }
 
 export default function App() {
+  const [token, setToken] = useState<string | null>(null);
+
   return (
     <Routes>
       <Route path="*" element={<Home />} />
       <Route path="/register" element={<Registration />} />
-      <Route path="/login" element={<main><h1>Sign in</h1></main>} />
-      <Route path="/dashboard" element={<Navigate to="/login" replace />} />
+      <Route path="/login" element={<Login onSignIn={setToken} />} />
+      <Route path="/dashboard" element={token ? <main><h1>Dashboard</h1></main> : <Navigate to="/login" replace />} />
     </Routes>
   );
 }
