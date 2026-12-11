@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { compare, getRounds, hash } from 'bcryptjs';
 import { parse } from 'dotenv';
 import jwt from 'jsonwebtoken';
+import { Pool } from 'pg';
 import request from 'supertest';
 import { expect, test, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
@@ -100,3 +101,39 @@ test('T010 compares against a dummy bcrypt hash when there is no matching accoun
     await fixtures.close();
   }
 }, 20_000);
+
+test.each([
+  { scenario: 'missing email', field: 'email', value: undefined },
+  { scenario: 'missing password', field: 'password', value: undefined },
+  { scenario: 'non-string email', field: 'email', value: 123 },
+  { scenario: 'non-string password', field: 'password', value: { secret: 'synthetic-value' } },
+  { scenario: 'blank email', field: 'email', value: '  ' },
+  { scenario: 'empty password', field: 'password', value: '' },
+  { scenario: 'malformed email', field: 'email', value: 'invalid-email' },
+  {
+    scenario: 'overlong email', field: 'email',
+    value: `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.test`,
+  },
+  { scenario: '73-byte password', field: 'password', value: `${'😀'.repeat(18)}a` },
+])('T011 rejects $scenario before querying the database or comparing passwords', async ({ field, value }) => {
+  const pool = new Pool();
+  const query = vi.spyOn(pool, 'query').mockResolvedValue({ command: 'SELECT', rowCount: 0, oid: 0, fields: [], rows: [] });
+  const compareSpy = vi.mocked(compare);
+  compareSpy.mockClear();
+
+  try {
+    const response = await request(createApp(pool)).post('/api/auth/login').send({
+      email: 'customer@example.test', password: 'Synthetic sign-in password', [field]: value,
+    });
+
+    expect.soft(response.status).toBe(400);
+    expect.soft(query).not.toHaveBeenCalled();
+    expect.soft(compareSpy).not.toHaveBeenCalled();
+    expect(response.body).toEqual({
+      error: { code: 'VALIDATION_ERROR', message: 'Check your sign-in details.', fields: { [field]: expect.any(String) } },
+    });
+    expect(response.text).not.toContain('synthetic-value');
+  } finally {
+    await pool.end();
+  }
+});
