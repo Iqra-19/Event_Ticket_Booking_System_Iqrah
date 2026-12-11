@@ -24,9 +24,8 @@ async function seedCustomer(fixtures: ReturnType<typeof createAuthFixtures>) {
 function createAdminFixture(fixtures: ReturnType<typeof createAuthFixtures>) {
   const app = express();
   const handler = vi.fn<RequestHandler>((_request, response) => { response.json({ ok: true }); });
-  const pendingAdminGuard: RequestHandler = (_request, _response, next) => next();
   app.get('/test/admin', auth.createRequireAuth(() => fixtures.pool, () => fixtures.signingSecret),
-    auth.requireAdmin ?? pendingAdminGuard, handler);
+    auth.requireAdmin, handler);
   return { client: request(app), handler };
 }
 

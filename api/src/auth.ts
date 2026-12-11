@@ -83,6 +83,14 @@ export function createRequireAuth(getDatabase: () => Pool, getSigningSecret: () 
   };
 }
 
+export const requireAdmin: RequestHandler = (_request, response, next) => {
+  if (response.locals.user?.role !== 'admin') {
+    response.status(403).json({ error: { code: 'FORBIDDEN', message: 'Admin access is required.' } });
+    return;
+  }
+  next();
+};
+
 export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () => string | undefined): Router {
   const router = Router();
 
