@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs';
+import { hash } from 'bcryptjs';
+import { parse } from 'dotenv';
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import { expect, test } from 'vitest';
+import { createApp } from '../src/app.ts';
+import { createAuthFixtures } from './support/auth-fixtures.ts';
+
+test('T009 signs in with the normalized email and returns a one-hour JWT', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  const email = fixtures.uniqueEmail();
+  const name = 'Sign-in Customer';
+  const password = 'Synthetic sign-in password';
+
+  try {
+    const passwordHash = await hash(password, 10);
+    const { rows: [{ id }] } = await fixtures.pool.query<{ id: string }>(
+      `INSERT INTO users (name, email, password_hash, role)
+       VALUES ($1, $2, $3, 'customer') RETURNING id`,
+      [name, email, passwordHash],
+    );
+
+    const earliestIssueTime = Math.floor(Date.now() / 1000);
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post('/api/auth/login')
+      .send({ email: `  ${email.toUpperCase()}  `, password });
+    const latestIssueTime = Math.floor(Date.now() / 1000);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ token: expect.any(String), user: { id, name, email, role: 'customer' } });
+    expect(response.text).not.toContain(password);
+    expect(response.text).not.toContain(passwordHash);
+
+    const { header, payload } = jwt.verify(response.body.token, fixtures.signingSecret, {
+      algorithms: ['HS256'],
+      complete: true,
+    });
+    expect(header.alg).toBe('HS256');
+    if (typeof payload === 'string' || payload.iat === undefined) throw new Error('JWT is missing its issuance time');
+    expect(payload.sub).toBe(id);
+    expect(payload.iat).toBeGreaterThanOrEqual(earliestIssueTime);
+    expect(payload.iat).toBeLessThanOrEqual(latestIssueTime);
+    expect(payload.exp).toBe(payload.iat + 3600);
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
