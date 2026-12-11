@@ -102,3 +102,56 @@ test.each([
     await fixtures.close();
   }
 }, 20_000);
+
+test('T004 rejects a duplicate normalized email and preserves the original account', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  const email = fixtures.uniqueEmail();
+  const client = request(createApp(fixtures.pool));
+
+  try {
+    const original = await client.post('/api/auth/register').send({
+      name: 'Original Customer', email, password: 'Original synthetic password',
+    });
+    expect(original.status).toBe(201);
+    const { rows: before } = await fixtures.pool.query('SELECT * FROM users WHERE email = $1', [email]);
+    expect(before).toHaveLength(1);
+
+    const duplicate = await client.post('/api/auth/register').send({
+      name: 'Different Customer', email: `  ${email.toUpperCase()}  `, password: 'Different synthetic password',
+    });
+    const { rows: after } = await fixtures.pool.query('SELECT * FROM users WHERE email = $1', [email]);
+    expect(after).toEqual(before);
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body).toMatchObject({ error: { code: 'EMAIL_EXISTS' } });
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
+
+test('T004 saves exactly one account for concurrent equivalent registrations', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  const email = fixtures.uniqueEmail();
+  const client = request(createApp(fixtures.pool));
+
+  try {
+    const responses = await Promise.all([
+      client.post('/api/auth/register').send({
+        name: 'First Customer', email, password: 'First synthetic password',
+      }),
+      client.post('/api/auth/register').send({
+        name: 'Second Customer', email: `  ${email.toUpperCase()}  `, password: 'Second synthetic password',
+      }),
+    ]);
+    const { rows } = await fixtures.pool.query('SELECT id, name, email, role FROM users WHERE email = $1', [email]);
+    expect(rows).toHaveLength(1);
+    responses.sort((first, second) => first.status - second.status);
+    const [created, duplicate] = responses;
+    expect([created.status, duplicate.status]).toEqual([201, 409]);
+    expect(created.body).toEqual({ user: rows[0] });
+    expect(duplicate.body).toMatchObject({ error: { code: 'EMAIL_EXISTS' } });
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
