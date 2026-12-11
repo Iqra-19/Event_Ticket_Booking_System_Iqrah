@@ -358,7 +358,12 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T023"`. Submit validly formatted credentials and mock `401 INVALID_CREDENTIALS`. Expect an error, the login form still visible, and a later visit to `/dashboard` to redirect to sign-in.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `4a1f704` — The login form displayed no alert after a mocked `401 INVALID_CREDENTIALS`.
+- Green `db5c8bc` — A mocked `401` displayed the error, kept the sign-in form open, and left the dashboard guarded. The focused cases, all 26 web tests, typecheck, and build passed with mocked HTTP requests.
 
 ### T024 — Send a Bearer token with the dashboard profile request
 
