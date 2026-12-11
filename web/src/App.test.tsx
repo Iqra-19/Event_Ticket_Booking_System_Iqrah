@@ -36,3 +36,13 @@ it('WEB-03 shows the error message when the health request rejects', async () =>
 
   expect(await screen.findByText('Unable to connect to the API')).toBeTruthy();
 });
+
+it('WEB-04 shows the error message when the health request resolves with HTTP 500', async () => {
+  const response = Response.json({ status: 'ok' }, { status: 500 });
+  vi.stubEnv('VITE_API_BASE_URL', 'http://api.example.test:4100');
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+
+  render(<App />);
+
+  expect(await screen.findByText('Unable to connect to the API')).toBeTruthy();
+});
