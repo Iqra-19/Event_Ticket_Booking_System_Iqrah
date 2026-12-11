@@ -59,6 +59,30 @@ test('T017 rejects missing credentials before the admin handler runs', async () 
   }
 });
 
+test('T018 allows a stored admin and denies the same token after demotion', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  try {
+    const { id } = await seedCustomer(fixtures);
+    await fixtures.pool.query('UPDATE users SET role = $1 WHERE id = $2', ['admin', id]);
+    const token = jwt.sign({}, fixtures.signingSecret, { subject: id, expiresIn: 3600 });
+    const { client, handler } = createAdminFixture(fixtures);
+    const call = () => client.get('/test/admin').set('Authorization', `Bearer ${token}`);
+    const allowed = await call();
+    expect(allowed.status).toBe(200);
+    expect(allowed.body).toEqual({ ok: true });
+    expect(handler).toHaveBeenCalledOnce();
+
+    await fixtures.pool.query('UPDATE users SET role = $1 WHERE id = $2', ['customer', id]);
+    const forbidden = await call();
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.body).toMatchObject({ error: { code: 'FORBIDDEN' } });
+    expect(handler).toHaveBeenCalledOnce();
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
+
 test('T012 returns the public profile and resolves the current role for the same token', async () => {
   const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
   const fixtures = createAuthFixtures(TEST_DATABASE_URL);
