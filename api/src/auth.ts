@@ -18,7 +18,7 @@ const accountEmailInput = string()
   .email('Enter a valid email address.')
   .max(254, 'Use at most 254 characters.');
 
-const registrationInput = object({
+export const registrationInput = object({
   name: string()
     .typeError('Name must be text.')
     .required('Enter a name.')

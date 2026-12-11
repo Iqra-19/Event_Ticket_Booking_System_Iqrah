@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "seed:demo-admin": "tsx --env-file=.env src/seed-demo-admin.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
