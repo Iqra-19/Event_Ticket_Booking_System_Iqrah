@@ -39,3 +39,66 @@ test('T002 registers a customer and stores a matching password hash', async () =
     await fixtures.close();
   }
 }, 20_000);
+
+const invalidRegistrationCases = [
+  { field: 'name', label: 'missing name', value: undefined },
+  { field: 'name', label: 'non-string name', value: 123 },
+  { field: 'name', label: 'blank name', value: '  ' },
+  { field: 'name', label: 'overlong name', value: 'a'.repeat(101) },
+  { field: 'email', label: 'missing email', value: undefined },
+  { field: 'email', label: 'non-string email', value: 123 },
+  { field: 'email', label: 'malformed email', value: 'invalid-email' },
+  { field: 'email', label: 'overlong email', value: `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.test` },
+  { field: 'password', label: 'missing password', value: undefined },
+  { field: 'password', label: 'non-string password', value: { secret: 'synthetic-value' } },
+  { field: 'password', label: '14-code-point password', value: '😀'.repeat(14) },
+  { field: 'password', label: '73-byte password', value: `${'😀'.repeat(18)}a` },
+];
+
+test.each(invalidRegistrationCases)('T003 rejects $label without creating an account', async ({ field, value }) => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  const email = fixtures.uniqueEmail();
+  const name = `Registration ${email}`;
+
+  try {
+    const response = await request(createApp(fixtures.pool)).post('/api/auth/register').send({
+      name,
+      email,
+      password: 'Synthetic registration password',
+      [field]: value,
+    });
+    const saved = await fixtures.pool.query('SELECT 1 FROM users WHERE email = $1 OR name = $2', [email, name]);
+    expect(saved.rows).toEqual([]);
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: { code: 'VALIDATION_ERROR', fields: { [field]: expect.any(String) } },
+    });
+    expect(response.text).not.toContain('synthetic-value');
+  } finally {
+    try {
+      await fixtures.pool.query('DELETE FROM users WHERE name = $1', [name]);
+    } finally {
+      await fixtures.close();
+    }
+  }
+}, 20_000);
+
+test.each([
+  { label: '15 code points', password: '😀'.repeat(15) },
+  { label: '72 UTF-8 bytes', password: '😀'.repeat(18) },
+])('T003 accepts the inclusive password boundary of $label', async ({ password }) => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+
+  try {
+    const response = await request(createApp(fixtures.pool)).post('/api/auth/register').send({
+      name: 'Boundary Customer',
+      email: fixtures.uniqueEmail(),
+      password,
+    });
+    expect(response.status).toBe(201);
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
