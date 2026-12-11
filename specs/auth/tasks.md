@@ -195,7 +195,12 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T012"`. Send a correctly signed token for an existing account to `GET /api/auth/me`. Expect `200` and the public account shape. Change only the role of the synthetic fixture, reuse the token, and expect the updated stored role. With an unknown subject UUID or missing subject or expiry, expect `401 UNAUTHENTICATED`.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `8b3fe37` — The first `npm.cmd test -- -t T012` run returned `404` for all four cases because `/api/auth/me` did not exist. The expected statuses were `200` for the known account and `401` for each invalid account or claim case.
+- Green `adf321c` — All four focused tests passed using `TEST_DATABASE_URL` on the verified Neon test branch. The endpoint returned the exact public profile, reflected a stored role change when the same JWT was reused, and returned `401 UNAUTHENTICATED` for an unknown account, missing subject, or missing expiry. All 42 API tests and API typecheck passed. No manual setup was needed.
 
 ### T013 — Reject a missing authorization header
 
