@@ -164,7 +164,13 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T010"`. Compare sign-in responses for an unknown email and an existing email with the wrong password, including a short nonempty password. Expect identical `401 INVALID_CREDENTIALS` bodies with no token. Verify the unknown-account path performs the dummy bcrypt comparison using a focused check.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Credential response Red `0895910` — The first `npm.cmd test -- -t T010` run received `401` without the expected JSON body. Green `73ce0d1` — Unknown emails and wrong passwords returned the same `401 INVALID_CREDENTIALS` body with no token, including for a short nonempty password. The focused test, all 28 API tests, and typecheck passed.
+- Dummy comparison Red `b265005` — The first run of the new check observed zero bcrypt comparisons for an unknown email. Green `8af9e91` — The unknown-account path performed one real bcrypt comparison with a cost-10 dummy hash before returning `401`. Both focused tests, all 29 API tests in the default suite, and typecheck passed.
+- Connected automated tests used only `TEST_DATABASE_URL` on the verified Neon test branch.
 
 ### T011 — Reject invalid API sign-in input
 
