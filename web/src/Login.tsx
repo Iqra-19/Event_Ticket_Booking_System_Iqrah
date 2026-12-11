@@ -1,4 +1,5 @@
 import { Field, Form, Formik } from 'formik';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { object, string } from 'yup';
 
@@ -17,16 +18,22 @@ const loginFields = [
 
 export default function Login({ onSignIn }: { onSignIn: (token: string) => void }) {
   const navigate = useNavigate();
+  const [submissionError, setSubmissionError] = useState('');
 
   async function submitLogin(details: typeof initialValues) {
     const baseUrl = import.meta.env.VITE_API_BASE_URL;
     if (!baseUrl) return;
 
+    setSubmissionError('');
     const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(details),
     }).catch(() => undefined);
+    if (response?.status === 401) {
+      setSubmissionError('Invalid email or password.');
+      return;
+    }
     if (response?.status !== 200) return;
 
     const data = await response.json().catch(() => undefined);
@@ -57,6 +64,7 @@ export default function Login({ onSignIn }: { onSignIn: (token: string) => void 
                 </div>
               );
             })}
+            {submissionError && <p role="alert" className="text-sm text-red-700">{submissionError}</p>}
             <button type="submit" disabled={isSubmitting}
               className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-60">
               Sign in
