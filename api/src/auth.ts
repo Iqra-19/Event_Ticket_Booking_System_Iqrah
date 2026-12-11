@@ -1,14 +1,25 @@
 import { hash, truncates } from 'bcryptjs';
 import { Router } from 'express';
 import type { Pool } from 'pg';
-import { object, string } from 'yup';
+import { object, string, ValidationError } from 'yup';
 
 type PublicUser = { id: string; name: string; email: string; role: 'customer' };
 
 const registrationInput = object({
-  name: string().required().test((value) => [...value].length <= 100),
-  email: string().required().email().max(254),
-  password: string().required().test((value) => [...value].length >= 15 && !truncates(value)),
+  name: string()
+    .typeError('Name must be text.')
+    .required('Enter a name.')
+    .test('name-length', 'Use at most 100 characters.', (value) => [...value].length <= 100),
+  email: string()
+    .typeError('Email must be text.')
+    .required('Enter an email address.')
+    .email('Enter a valid email address.')
+    .max(254, 'Use at most 254 characters.'),
+  password: string()
+    .typeError('Password must be text.')
+    .required('Enter a password.')
+    .test('password-length', 'Use at least 15 characters and at most 72 UTF-8 bytes.',
+      (value) => [...value].length >= 15 && !truncates(value)),
 }).strict();
 
 export function createAuthRouter(getDatabase: () => Pool): Router {
@@ -21,7 +32,7 @@ export function createAuthRouter(getDatabase: () => Pool): Router {
         name: typeof name === 'string' ? name.trim() : name,
         email: typeof email === 'string' ? email.trim().toLowerCase() : email,
         password,
-      });
+      }, { abortEarly: false });
       const passwordHash = await hash(input.password, 10);
 
       const { rows: [user] } = await getDatabase().query<PublicUser>(
@@ -32,7 +43,14 @@ export function createAuthRouter(getDatabase: () => Pool): Router {
       );
 
       response.status(201).json({ user });
-    } catch {
+    } catch (error) {
+      if (error instanceof ValidationError) {
+        const fields = Object.fromEntries(error.inner.map(({ path, message }) => [path, message]));
+        response.status(400).json({
+          error: { code: 'VALIDATION_ERROR', message: 'Check your registration details.', fields },
+        });
+        return;
+      }
       response.status(500).json({
         error: { code: 'INTERNAL_ERROR', message: 'Unable to register the customer' },
       });
