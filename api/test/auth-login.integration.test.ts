@@ -47,3 +47,31 @@ test('T009 signs in with the normalized email and returns a one-hour JWT', async
     await fixtures.close();
   }
 }, 20_000);
+
+test('T010 rejects unknown emails and wrong passwords with the same response', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  const email = fixtures.uniqueEmail();
+  const unknownEmail = fixtures.uniqueEmail();
+
+  try {
+    const passwordHash = await hash('Synthetic account password', 10);
+    await fixtures.pool.query(
+      `INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, 'customer')`,
+      ['Sign-in Customer', email, passwordHash],
+    );
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const responses = await Promise.all([email, unknownEmail].map((address) =>
+      client.post('/api/auth/login').send({ email: address, password: 'wrong' }),
+    ));
+
+    for (const response of responses) {
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({
+        error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' },
+      });
+    }
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
