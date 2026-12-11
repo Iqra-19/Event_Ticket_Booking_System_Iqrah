@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link, Route, Routes } from 'react-router-dom';
+import Registration from './Registration';
 
-export default function App() {
+function Home() {
   const [connectionStatus, setConnectionStatus] = useState<'pending' | 'connected' | 'failed'>('pending');
 
   useEffect(() => {
@@ -29,6 +31,17 @@ export default function App() {
       <h1>Event Ticket Booking</h1>
       {connectionStatus === 'connected' && <p>API connected</p>}
       {connectionStatus === 'failed' && <p role="alert">Unable to connect to the API</p>}
+      <Link className="underline" to="/register">Create an account</Link>
     </main>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="*" element={<Home />} />
+      <Route path="/register" element={<Registration />} />
+      <Route path="/login" element={<main><h1>Sign in</h1></main>} />
+    </Routes>
   );
 }
