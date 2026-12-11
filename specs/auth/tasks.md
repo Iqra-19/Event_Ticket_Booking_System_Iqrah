@@ -225,7 +225,12 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T014"`. Call `GET /api/auth/me` with a non-Bearer scheme, an empty Bearer value, an invalid JWT, and a signed JWT outside the allowed algorithm. Expect `401 UNAUTHENTICATED` in each case.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Added coverage `144a899` — All four cases in `npm.cmd test -- -t T014` passed on the first run. A non-Bearer scheme, empty Bearer value, malformed JWT, and JWT signed with HS384 each returned `401 UNAUTHENTICATED` without querying the database. The existing middleware already handled all four cases.
+- The default `npm.cmd test` run passed all 47 API tests, and `npm.cmd run typecheck` passed. Live regression checks used only `TEST_DATABASE_URL` on the verified Neon test branch. No manual setup was needed for T014.
 
 ### T015 — Reject an expired JWT
 
