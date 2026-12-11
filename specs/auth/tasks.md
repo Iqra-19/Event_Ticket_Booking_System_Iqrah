@@ -297,7 +297,13 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T019"`. Against the verified test branch, run the seed with synthetic, environment-supplied credentials. Confirm it saves a normalized admin with a verifiable hash. Repeat and confirm credentials are preserved. Run it with an existing customer's email and expect failure with that customer unchanged. Invalid input creates no admin.
 
-- [ ] Keep seeding independent of server startup. Use an opt-in command and confirm authorization and target before any real demo seed.
+- [x] Keep seeding independent of server startup. Use an opt-in command and confirm authorization and target before any real demo seed.
+
+**Verification recorded 2026-12-11**
+
+- Creation Red `c18fdf6` — `npm.cmd test -- -t T019` failed because the seed entry point did not exist. Green `cfd4c6e` created a normalized admin with a verifiable hash. The focused test, all 53 API tests, and typecheck passed.
+- Repeat Red `ee8cb31` — Repeating the seed preserved the account but returned failure. Customer conflicts and invalid input passed as added coverage. Green `fe39522` — All four focused cases, all 56 API tests, and typecheck passed. The seed preserved existing credentials and never promoted a customer.
+- The integration tests ran the seed with synthetic environment values and only `TEST_DATABASE_URL`. No real demo seed ran and no manual setup was needed for this milestone. For a separately authorized real seed, set the demo name, email, and a generated passphrase in the ignored `api/.env` using the placeholders in `api/.env.example`, verify the target, then run `npm run seed:demo-admin` from `api/`.
 
 ### T020 — Redirect a signed-out dashboard visit
 
