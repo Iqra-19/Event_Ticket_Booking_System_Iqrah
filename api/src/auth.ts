@@ -7,6 +7,9 @@ import { mixed, object, string, ValidationError } from 'yup';
 type PublicUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
 type StoredUser = PublicUser & { password_hash: string };
 
+// Generated from a discarded random value with the same bcrypt cost as registration.
+const dummyPasswordHash = '$2b$10$cE1npfAmfXrcKWkwKWQN9OVOj7ZghDM.h.62sUApq2N6Hk9m9Jk3a';
+
 const registrationInput = object({
   name: string()
     .typeError('Name must be text.')
@@ -82,7 +85,8 @@ export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () =
         'SELECT id, name, email, role, password_hash FROM users WHERE email = $1',
         [email.trim().toLowerCase()],
       );
-      if (!account || !await compare(password, account.password_hash)) {
+      const passwordMatches = await compare(password, account?.password_hash ?? dummyPasswordHash);
+      if (!account || !passwordMatches) {
         response.status(401).json({
           error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' },
         });
