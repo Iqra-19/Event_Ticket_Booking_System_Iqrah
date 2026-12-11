@@ -3,7 +3,7 @@ import { compare } from 'bcryptjs';
 import { parse } from 'dotenv';
 import request from 'supertest';
 import { expect, test } from 'vitest';
-import { app } from '../src/app.ts';
+import { createApp } from '../src/app.ts';
 import { createAuthFixtures } from './support/auth-fixtures.ts';
 
 test('T002 registers a customer and stores a matching password hash', async () => {
@@ -14,7 +14,7 @@ test('T002 registers a customer and stores a matching password hash', async () =
   const password = 'Synthetic registration password';
 
   try {
-    const response = await request(app).post('/api/auth/register').send({
+    const response = await request(createApp(fixtures.pool)).post('/api/auth/register').send({
       name: `  ${name}  `,
       email: `  ${email.toUpperCase()}  `,
       password,
