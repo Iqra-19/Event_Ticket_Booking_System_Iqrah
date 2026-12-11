@@ -88,7 +88,12 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T005"`. Submit otherwise valid registration JSON with role `admin`, then with role `customer`, using fresh addresses. Expect `400 VALIDATION_ERROR` and no new account for either input.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `5b3ddb7` — The first `npm.cmd test -- -t T005` run returned `201` and inserted a customer account for each supplied role instead of returning `400`. Test teardown removed the synthetic rows.
+- Green `e297058` — Both focused cases passed using only `TEST_DATABASE_URL` on the verified Neon test branch. Each request returned `400 VALIDATION_ERROR` with a role field message and created no account. API typecheck passed. After two default full-suite runs reported test timeouts, `npm.cmd test -- --no-file-parallelism` passed all 26 tests with the same assertions and timeouts.
 
 ### T006 — Navigate to sign-in after React registration
 
