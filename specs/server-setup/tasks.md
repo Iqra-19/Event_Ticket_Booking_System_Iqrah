@@ -49,7 +49,28 @@ For each behavior, run the new test and confirm the expected failure, then commi
 
 ## Definition of done
 
-- [ ] All task evidence and matching Red and Green commit IDs are recorded.
-- [ ] Run `npm test` against the dedicated Neon test database and `npm run typecheck` successfully.
-- [ ] Run `npm run dev` and open /api/health on the configured port to confirm the response.
-- [ ] Review evidence against API-01 through API-03 and update the tracker.
+- [x] All task evidence and matching Red and Green commit IDs are recorded.
+- [x] Run `npm test` against the dedicated Neon test database and `npm run typecheck` successfully.
+- [x] Run `npm run dev` and open /api/health on the configured port to confirm the response.
+- [x] Review evidence against API-01 through API-03 and update the tracker.
+
+## Acceptance review
+
+| Acceptance criterion | Red commit and observed failure | Green commit and verified result | Verdict |
+| --- | --- | --- | --- |
+| API-01 / FR-001 | `5b5ff86` — 1 failed. Expected HTTP 200, received 404. | `9144fd1` — Supertest received HTTP 200 and exact JSON `{"status":"ok"}`. The dev listener returned the same response with the configured CORS origin. | PASS |
+| API-02 / FR-002 | `6332d50` — 1 failed suite, 0 tests collected. Vitest reported `Cannot find module '../src/database.ts'`. | `e2ae691` — 1 live test passed. `SELECT 1 AS ok` returned numeric 1 in a read-only transaction against the dedicated Neon test branch. The test supplied only TEST_DATABASE_URL and closed the pool. | PASS |
+| API-03 / FR-003 | `a42a665` — 2 failed. The missing and blank test URLs did not raise the expected error. | `0ad0fdc` — 2 passed. With a development URL present, both missing and blank test URLs raise `TEST_DATABASE_URL is required`. The pool factory resolves configuration before constructing the pool. | PASS |
+
+## Closeout verification
+
+- `npm ci --no-audit --no-fund` installed 176 packages from the committed lockfile.
+- `npm test -- database.integration.test.ts` passed 1 test in 1 file on Green.
+- `npm test` passed 4 tests in 3 files at closeout. Database configuration passed 2, health passed 1, and the live Neon query passed 1.
+- `npm run typecheck` exited successfully.
+- The `tsx watch src/server.ts` dev entry point returned HTTP 200 and `{"status":"ok"}`. The response included the expected CORS header for the configured origin.
+- Both Neon URLs passed read-only connection checks against distinct endpoints. The requester confirmed database verification was complete before the live case. `git check-ignore api/.env` confirmed local credentials are ignored. The tracked example has four placeholder settings.
+
+### PostgreSQL SSL warning
+
+The driver reported that it currently treats SSL modes `prefer`, `require`, and `verify-ca` as aliases for `verify-full`. It warned that pg-connection-string 3 and pg 9 will adopt standard libpq semantics for those modes, with weaker guarantees. The live test passed with the current driver. No connection settings were changed during closeout.
