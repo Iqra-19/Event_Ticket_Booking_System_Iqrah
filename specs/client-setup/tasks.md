@@ -100,7 +100,9 @@ Once the health request exists, stub `fetch` for every app render, including WEB
 
 **Verify:** Run `npm run dev` from `api/` and `npm run dev` from `web/` in separate terminals. Open the Vite URL and confirm **Event Ticket Booking** and **API connected**. In the Network tab, confirm the GET to the configured `/api/health` URL returned HTTP 200 and `{ "status": "ok" }`. Stop Express, reload, and confirm the request fails and **Unable to connect to the API** appears.
 
-- [ ] Record the browser observations with Express running and stopped.
+- [x] Record the browser observations with Express running and stopped.
+
+**Evidence:** Headless Chrome opened `http://localhost:5173/` and rendered **Event Ticket Booking** and **API connected** with Express running. Chrome DevTools Protocol Network events showed `GET http://localhost:3000/api/health` returning HTTP 200 with `{"status":"ok"}`. After Express stopped, Vite remained running and Chrome reloaded the page. Chrome reported `net::ERR_CONNECTION_REFUSED` for the same request, and the app displayed **Unable to connect to the API**.
 
 ### T008 — Close out and prepare the handover
 
