@@ -388,7 +388,12 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T025"`. Complete a mocked login with a successful profile response, click sign out, and expect redirect to `/login`. Reopen `/dashboard` and confirm it redirects without sending another protected request using the old token.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `3c7be0c` — The first run found no `Sign out` button on the dashboard.
+- Green `a0ce58e` — Signing out immediately cleared the token and redirected to `/login`. Reopening `/dashboard` sent no request with the old token. The focused cases, all 28 web tests, typecheck, and build passed with mocked HTTP requests.
 
 ### T026 — Clear the current session after a protected 401
 
