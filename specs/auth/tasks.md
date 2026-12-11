@@ -210,7 +210,12 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T013"`. Call `GET /api/auth/me` without the authorization header. Expect `401 UNAUTHENTICATED` and no public profile.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Added coverage `fcc9e34` — `npm.cmd test -- -t T013` passed on the first run. A request without an `Authorization` header returned `401 UNAUTHENTICATED` without a public profile or a database query. The T012 middleware already handled this case, so no production change was needed.
+- The default `npm.cmd test` run passed all 43 API tests, and `npm.cmd run typecheck` passed. Live regression checks used only `TEST_DATABASE_URL` on the verified Neon test branch. No manual setup was needed.
 
 ### T014 — Reject a malformed authorization header or token
 
