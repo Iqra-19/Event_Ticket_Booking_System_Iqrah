@@ -81,6 +81,22 @@ it('T024 sends the current Bearer token and displays the profile returned by the
   }));
 });
 
+it('T025 signs out and prevents a later dashboard visit from using the old token', async () => {
+  const fetchApi = vi.fn()
+    .mockResolvedValueOnce(Response.json({ token: mockToken, user: demoUser }))
+    .mockResolvedValueOnce(Response.json({ user: dashboardUser }));
+  openApp('/login', fetchApi);
+  submitLogin();
+  await screen.findByText(dashboardUser.name);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+  expect(screen.getByLabelText('Current route').textContent).toBe('/login REPLACE');
+  fireEvent.click(screen.getByRole('link', { name: 'Visit dashboard' }));
+  expect(screen.getByLabelText('Current route').textContent).toBe('/login REPLACE');
+  expect(fetchApi).toHaveBeenCalledTimes(2);
+});
+
 it('T021 opens sign-in from the home page', async () => {
   openApp('/');
   fireEvent.click(screen.getByRole('link', { name: 'Sign in' }));
