@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
-import { hash } from 'bcryptjs';
+import { compare, getRounds, hash } from 'bcryptjs';
 import { parse } from 'dotenv';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { createAuthFixtures } from './support/auth-fixtures.ts';
+
+vi.mock('bcryptjs', async (importOriginal) => {
+  const bcrypt = await importOriginal<typeof import('bcryptjs')>();
+  return { ...bcrypt, compare: vi.fn(bcrypt.compare) };
+});
 
 test('T009 signs in with the normalized email and returns a one-hour JWT', async () => {
   const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
@@ -71,6 +76,26 @@ test('T010 rejects unknown emails and wrong passwords with the same response', a
         error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' },
       });
     }
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
+
+test('T010 compares against a dummy bcrypt hash when there is no matching account', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+  const email = fixtures.uniqueEmail();
+  const compareSpy = vi.mocked(compare);
+  compareSpy.mockClear();
+
+  try {
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post('/api/auth/login')
+      .send({ email, password: 'wrong' });
+
+    expect(response.status).toBe(401);
+    expect(compareSpy).toHaveBeenCalledExactlyOnceWith('wrong', expect.any(String));
+    expect(getRounds(compareSpy.mock.calls[0][1])).toBe(10);
   } finally {
     await fixtures.close();
   }
