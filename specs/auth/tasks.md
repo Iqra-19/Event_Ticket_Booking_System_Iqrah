@@ -283,7 +283,11 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T018"`. Use a valid token for a stored admin against the same test fixture. Expect `200` and its handler response. Change only the test account's role to customer and reuse the token. Expect `403 FORBIDDEN` and no handler execution.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Added coverage `75a08fa` — The first `npm.cmd test -- -t T018` run passed. The stored admin reached the handler with `200`; after demotion the same JWT returned `403` without running the handler again. All 52 API tests and typecheck passed using `TEST_DATABASE_URL`.
 
 ### T019 — Provision a demo admin explicitly
 
