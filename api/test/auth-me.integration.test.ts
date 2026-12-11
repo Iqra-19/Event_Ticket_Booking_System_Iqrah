@@ -1,0 +1,64 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { parse } from 'dotenv';
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import { expect, test } from 'vitest';
+import { createApp } from '../src/app.ts';
+import { createAuthFixtures } from './support/auth-fixtures.ts';
+
+async function seedCustomer(fixtures: ReturnType<typeof createAuthFixtures>) {
+  const email = fixtures.uniqueEmail();
+  const name = 'Protected Profile Customer';
+  const { rows: [{ id }] } = await fixtures.pool.query<{ id: string }>(
+    `INSERT INTO users (name, email, password_hash, role)
+     VALUES ($1, $2, $3, 'customer') RETURNING id`,
+    [name, email, 'fixture-not-used-for-password-authentication'],
+  );
+  return { id, name, email, role: 'customer' };
+}
+
+test('T012 returns the public profile and resolves the current role for the same token', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+
+  try {
+    const user = await seedCustomer(fixtures);
+    const token = jwt.sign({}, fixtures.signingSecret, { algorithm: 'HS256', subject: user.id, expiresIn: 3600 });
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const profile = () => client.get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+
+    const before = await profile();
+    expect(before.status).toBe(200);
+    expect(before.body).toEqual({ user });
+
+    await fixtures.pool.query('UPDATE users SET role = $1 WHERE id = $2', ['admin', user.id]);
+    const after = await profile();
+    expect(after.status).toBe(200);
+    expect(after.body).toEqual({ user: { ...user, role: 'admin' } });
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
+
+test.each([
+  { scenario: 'unknown account', claims: () => ({ sub: randomUUID(), exp: Math.floor(Date.now() / 1000) + 3600 }) },
+  { scenario: 'missing subject', claims: () => ({ exp: Math.floor(Date.now() / 1000) + 3600 }) },
+  { scenario: 'missing expiry', claims: (id: string) => ({ sub: id }) },
+])('T012 rejects a signed token with $scenario', async ({ claims }) => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createAuthFixtures(TEST_DATABASE_URL);
+
+  try {
+    const { id } = await seedCustomer(fixtures);
+    const token = jwt.sign(claims(id), fixtures.signingSecret, { algorithm: 'HS256' });
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body).toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
+    expect(response.body).not.toHaveProperty('user');
+  } finally {
+    await fixtures.close();
+  }
+}, 20_000);
