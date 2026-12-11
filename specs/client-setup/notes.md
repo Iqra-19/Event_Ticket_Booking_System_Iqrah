@@ -13,3 +13,7 @@ The [WEB-02 task](tasks.md#t004--web-02-show-a-successful-connection) records th
 ## 2026-12-11 — WEB-03
 
 The [WEB-03 task](tasks.md#t005--web-03-show-an-unreachable-api) records the missing-message Red failure and passing Green checks for the mocked network rejection.
+
+## 2026-12-11 — WEB-04
+
+The [WEB-04 task](tasks.md#t006--web-04-show-an-http-failure) records the first-run failure and passing Green checks. The response mock resolved with HTTP 500 and a valid success-shaped JSON body. The existing HTTP status check returned early at Red. Green sets the failure state before that return.

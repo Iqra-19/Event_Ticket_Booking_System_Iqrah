@@ -88,7 +88,9 @@ Once the health request exists, stub `fetch` for every app render, including WEB
 
 **Verify:** In a separate test, mock `fetch` resolving to HTTP 500 with `{ "status": "ok" }` and run `npm test -- -t WEB-04`. Red fails because the failure message is absent if the app treats the response body as success. Green checks the HTTP status and displays **Unable to connect to the API** despite the body. If the first run already passes, record the actual result in the story notes and commit the test as additional coverage. In either case, `npm test` passes.
 
-- [ ] Record the check results and either the Red and Green commits or the coverage commit for the already-passing test.
+- [x] Record the check results and either the Red and Green commits or the coverage commit for the already-passing test.
+
+**Evidence:** The first run of `npm test -- -t WEB-04` exited 1. Testing Library could not find **Unable to connect to the API** after the mocked request resolved with HTTP 500 and a valid `{"status":"ok"}` body. Red was committed as `112dccd`. Green `e47c09a` passed the focused check (one test) and full frontend suite (four tests) with Express stopped. `npm run typecheck` exited 0.
 
 ### T007 — Verify both states in the browser
 
