@@ -9,4 +9,4 @@ Status follows `Spec` → `Plan` → `Tasks` → `In Progress` → `In Review` �
 
 | server-setup | — | Done | [Spec](server-setup/spec.md) | [Plan](server-setup/plan.md) | [Tasks](server-setup/tasks.md) | 5/5 tasks verified |
 | client-setup | — | Done | [Spec](client-setup/spec.md) | [Plan](client-setup/plan.md) | [Tasks](client-setup/tasks.md) | 8/8 tasks verified · 2026-12-11 |
-| auth | — | In Progress | [Spec](auth/spec.md) | [Plan](auth/plan.md) | [Tasks](auth/tasks.md) | 8/28 tasks verified |
+| auth | — | In Progress | [Spec](auth/spec.md) | [Plan](auth/plan.md) | [Tasks](auth/tasks.md) | 9/28 tasks verified |

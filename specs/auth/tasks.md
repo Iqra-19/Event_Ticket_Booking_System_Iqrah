@@ -148,7 +148,13 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T009"`. Sign in through Supertest with correct credentials and equivalent email case or whitespace. Expect `200`, the exact public user shape, and an HS256 token independently verified with the test secret. Assert `sub` matches the user UUID and expiry is 60 minutes from issuance. Check absence of password fields.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `0a4b6c3` — The first `npm.cmd test -- -t T009` run failed with `404` instead of `200` because the login route was missing. The test used `TEST_DATABASE_URL` on the verified Neon test branch and supplied a generated test signing secret.
+- Green `fd5dff5` — The focused test passed. Sign-in accepted case and whitespace variations of the stored email, returned the exact public profile without password data, and produced an independently verified HS256 JWT with the user ID as `sub` and a 60-minute expiry. Default `npm.cmd test` passed all 27 API tests across six files. `npm.cmd run typecheck` passed.
+- Local sign-in requires setting `JWT_SECRET` in the ignored `api/.env` using the generation command in [api/.env.example](../../api/.env.example), then restarting Express. The test generates its own signing secret, so this setup did not block T009.
 
 ### T010 — Reject incorrect API credentials consistently
 
