@@ -313,7 +313,12 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T020"`. Render the router directly at `/dashboard` with no session. Expect the sign-in screen and no protected request. Verify the redirect replaces the protected route.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `e5e0fd0` — The first focused run showed the home fallback with no sign-in heading.
+- Green `667d931` — A signed-out dashboard visit replaced its history entry with `/login` and sent no protected request. The focused cases, all 18 web tests, typecheck, and build passed with mocked HTTP requests.
 
 ### T021 — Start a React session on sign-in
 
