@@ -43,7 +43,12 @@ approved-date: 2026-12-11
 
 **Verify** From `api/`, run `npm test -- -t "T002"`. Submit a valid trimmed name and mixed-case, padded unused email via Supertest. Expect `201`, the exact `{ user: { id, name, email, role } }` shape, normalized persisted values, the customer role, and a stored bcrypt hash that verifies the submitted password. Check that neither plaintext nor hash appears in the response.
 
-- [ ] Start behavior work here. Run the test against the migrated test branch and confirm the missing registration behavior fails its acceptance assertion before implementing the endpoint.
+- [x] Start behavior work here. Run the test against the migrated test branch and confirm the missing registration behavior fails its acceptance assertion before implementing the endpoint.
+
+**Verification recorded 2026-12-11**
+
+- Red `5d96030` — `npm.cmd test -- -t "T002"` failed at the status assertion because the missing route returned `404` instead of `201`.
+- Green `f908e40` — The same focused command passed on the verified Neon test branch. The test confirmed the exact public response, normalized persisted values, and a matching bcrypt hash absent from the response. `npm.cmd test` passed all eight API tests, and `npm.cmd run typecheck` passed.
 
 ### T003 — Reject invalid API registration
 
