@@ -343,7 +343,12 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T022"`. Submit malformed email and empty or over-limit passwords, including a multibyte over-limit case. Expect field messages, no login request, and no navigation. Cover the shared email format and byte rules.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `a2daf97` — All five first-run cases lacked the required field feedback.
+- Green `410d716` — Each invalid form stayed on `/login`, announced the relevant field error, and sent no request. The focused cases, all 25 web tests, typecheck, and build passed with mocked HTTP requests.
 
 ### T023 — Show rejected React credentials
 
