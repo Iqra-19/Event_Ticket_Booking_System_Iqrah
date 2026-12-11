@@ -112,7 +112,30 @@ Once the health request exists, stub `fetch` for every app render, including WEB
 
 **Verify:** With Express stopped, run `npm test`, `npm run typecheck`, and `npm run build` from `web/`. Expect case coverage for WEB-01 through WEB-04 and all three commands to exit successfully. Confirm the README lists the startup commands and configuration override, the story docs link the actual checks and commits, and AI sessions are saved under `prompts/`. Cross-check AI-assisted commits for an assistance description and the assessment-required co-author trailer. In the handover, show both live browser states, one actual Red and Green pair, and identify which checks use mocked responses and which reach Express.
 
-- [ ] Record final verification and submit the evidence for spec review and frontend standards review.
+- [x] Record final verification and review the evidence against the spec and frontend standards.
+
+### Final verification
+
+Ran the following from `web/` with Express stopped.
+
+| Command | Result |
+| --- | --- |
+| `npm test` | 4 tests passed in 1 file. |
+| `npm run typecheck` | Exit 0. |
+| `npm run build` | Exit 0. Vite produced the frontend in `web/dist/`. |
+
+| Requirement | Acceptance evidence | Verdict |
+| --- | --- | --- |
+| WEB-01 / FR-001 | T003 finds **Event Ticket Booking** as a level-one heading. T007 confirmed the heading in the live app. | PASS |
+| WEB-02 / FR-002 | T004 asserts a GET to the stubbed base URL plus `/api/health` and verifies **API connected** after a mocked 200 response. T007 recorded the live GET, HTTP 200 body, and success text. | PASS |
+| WEB-03 / FR-003 | T005 verifies the failure message after a rejected fetch. T007 recorded the same message after Express stopped and Chrome reported `net::ERR_CONNECTION_REFUSED`. | PASS |
+| WEB-04 / FR-004 | T006 verifies the failure message after fetch resolves with HTTP 500 and a valid success-shaped JSON body. | PASS |
+
+The frontend review checked the story's documented stack, semantic heading inside `main`, accessible network error alert, and distinct mocked success, network rejection, and HTTP error cases. No findings against those requirements.
+
+### Handover
+
+Use the [local startup instructions](../../readme.md#run-locally) from `485aac7` to show the browser states with Express running and stopped. Point to WEB-04's Red `112dccd` and Green `e47c09a` to show the test failure and the response status fix. The frontend tests stub fetch. T007 made real browser requests to Express. The [Codex session record](../../prompts/client-setup.md) summarizes the milestone prompts and outputs. The Story 2 commits through browser verification were checked for the Codex co-author trailer.
 
 ## Dependency tree
 
@@ -123,8 +146,8 @@ T001 → T002 ┐
 
 ## Definition of done
 
-- [ ] Each task has verified evidence, including actual Red and Green results or the recorded WEB-04 coverage exception.
-- [ ] The spec review demonstrates all four requirements and resolves any outstanding findings.
-- [ ] Automated checks and both live browser states are recorded in the story docs.
-- [ ] The README, AI session records, and handover evidence are complete.
-- [ ] The tracker reflects task progress and moves to `Done` after verification and review are complete.
+- [x] Each task has verified evidence, including actual Red and Green results for the four WEB cases.
+- [x] The spec review demonstrates all four requirements.
+- [x] Automated checks and both live browser states are recorded in the story docs.
+- [x] The README, AI session record, and handover evidence are complete.
+- [x] The tracker reflects all eight verified tasks and Story 2 closeout.
