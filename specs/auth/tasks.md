@@ -328,7 +328,12 @@ approved-date: 2026-12-11
 
 **Verify** From `web/`, run `npm test -- -t "T021"`. Open `/login` via the home link, submit valid credentials, and mock the API returning `200` with token and public profile. Expect the request to go to the configured API base and the protected dashboard to render.
 
-- [ ] Complete the focused verification and record the result.
+- [x] Complete the focused verification and record the result.
+
+**Verification recorded 2026-12-11**
+
+- Red `4acc26d` — Both first-run cases failed because the home sign-in link and sign-in fields were absent.
+- Green `f28c78f` — The home link opened `/login`, and submitting valid credentials posted to the configured API and opened `/dashboard` with an in-memory session. The focused cases, all 20 web tests, typecheck, and build passed with mocked HTTP requests.
 
 ### T022 — Show React sign-in field errors
 
