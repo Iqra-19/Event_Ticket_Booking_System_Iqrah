@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import Registration from './Registration';
 import Login from './Login';
@@ -41,6 +41,9 @@ function Home() {
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
+  const clearUnauthorizedSession = useCallback((rejectedToken: string) => {
+    setToken((currentToken) => currentToken === rejectedToken ? null : currentToken);
+  }, []);
 
   return (
     <Routes>
@@ -48,7 +51,7 @@ export default function App() {
       <Route path="/register" element={<Registration />} />
       <Route path="/login" element={<Login onSignIn={setToken} />} />
       <Route path="/dashboard" element={token
-        ? <Dashboard token={token} onSignOut={() => setToken(null)} />
+        ? <Dashboard token={token} onSignOut={() => setToken(null)} onUnauthorized={clearUnauthorizedSession} />
         : <Navigate to="/login" replace />} />
     </Routes>
   );

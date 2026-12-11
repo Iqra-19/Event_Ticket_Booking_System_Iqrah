@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 
 type PublicUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
 
-export default function Dashboard({ token, onSignOut }: { token: string; onSignOut: () => void }) {
+type DashboardProps = { token: string; onSignOut: () => void; onUnauthorized: (token: string) => void };
+
+export default function Dashboard({ token, onSignOut, onUnauthorized }: DashboardProps) {
   const [user, setUser] = useState<PublicUser | null>(null);
 
   useEffect(() => {
@@ -15,13 +17,18 @@ export default function Dashboard({ token, onSignOut }: { token: string; onSignO
       headers: { Authorization: `Bearer ${token}` },
       signal: request.signal,
     }).then(async (response) => {
+      if (request.signal.aborted) return;
+      if (response.status === 401) {
+        onUnauthorized(token);
+        return;
+      }
       if (!response.ok) return;
       const { user } = await response.json() as { user: PublicUser };
       if (!request.signal.aborted) setUser(user);
     }).catch(() => undefined);
 
     return () => request.abort();
-  }, [token]);
+  }, [token, onUnauthorized]);
 
   return (
     <main className="mx-auto max-w-md px-4 py-8">
