@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from 'express';
+import { Router, type RequestHandler, type Response } from 'express';
 import { DatabaseError, type Pool } from 'pg';
 import { number, object, string, ValidationError } from 'yup';
 
@@ -23,15 +23,44 @@ const priceInput = string().test(
     value === undefined || (/^\d+(?:\.\d{1,2})?$/.test(value) && priceInPaise(value) <= maxInteger),
 );
 
-const createInput = object({
+const editInput = object({
   eventCode: string().required(),
   name: string().required(),
   venue: string().required(),
   category: string().required(),
   startsAt: timestampInput.required(),
   ticketPrice: priceInput.required(),
-  availableSeats: number().required().integer().min(0).max(maxInteger),
 }).required().strict();
+const createInput = editInput.shape({
+  availableSeats: number().required().integer().min(0).max(maxInteger),
+});
+const eventIdInput = string().required().matches(
+  /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i, 'Enter a valid event ID.',
+).strict();
+
+function normalizeEventDetails({ eventCode, name, venue, category, startsAt, ticketPrice }: Record<string, unknown>) {
+  return {
+    eventCode: typeof eventCode === 'string' ? eventCode.trim() : eventCode,
+    name: typeof name === 'string' ? name.trim() : name,
+    venue: typeof venue === 'string' ? venue.trim() : venue,
+    category: typeof category === 'string' ? category.trim() : category,
+    startsAt, ticketPrice,
+  };
+}
+
+function sendEventWriteError(response: Response, error: unknown, fallback: string) {
+  if (error instanceof ValidationError) {
+    response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: error.message } });
+    return;
+  }
+  if (error instanceof DatabaseError && error.code === '23505' && error.constraint === 'events_event_code_key') {
+    response.status(409).json({
+      error: { code: 'EVENT_CODE_EXISTS', message: 'That event code is already in use.' },
+    });
+    return;
+  }
+  response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: fallback } });
+}
 
 const searchText = string()
   .test('nonblank', 'Enter a nonblank search filter.', (value) => value === undefined || value.trim() !== '')
@@ -124,13 +153,10 @@ export function createEventsRouter(
 
   router.post('/', requireAdmin, async (request, response) => {
     try {
-      const { eventCode, name, venue, category, startsAt, ticketPrice, availableSeats } = request.body ?? {};
+      const body = request.body ?? {};
       const input = await createInput.validate({
-        eventCode: typeof eventCode === 'string' ? eventCode.trim() : eventCode,
-        name: typeof name === 'string' ? name.trim() : name,
-        venue: typeof venue === 'string' ? venue.trim() : venue,
-        category: typeof category === 'string' ? category.trim() : category,
-        startsAt, ticketPrice, availableSeats,
+        ...normalizeEventDetails(body),
+        availableSeats: body.availableSeats,
       });
       const { rows: [event] } = await getDatabase().query<EventRow>(
         `INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price_paise, available_seats)
@@ -141,17 +167,34 @@ export function createEventsRouter(
       );
       response.status(201).json({ event: serializeEvent(event) });
     } catch (error) {
-      if (error instanceof ValidationError) {
-        response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: error.message } });
-        return;
+      sendEventWriteError(response, error, 'Unable to create the event.');
+    }
+  });
+
+  router.put('/:id', requireAdmin, async (request, response) => {
+    try {
+      const id = await eventIdInput.validate(request.params.id);
+      const body = request.body ?? {};
+      if (Object.hasOwn(body, 'availableSeats')) {
+        throw new ValidationError('Seat availability cannot be changed through event details.');
       }
-      if (error instanceof DatabaseError && error.code === '23505' && error.constraint === 'events_event_code_key') {
-        response.status(409).json({
-          error: { code: 'EVENT_CODE_EXISTS', message: 'That event code is already in use.' },
+      const input = await editInput.validate(normalizeEventDetails(body));
+      const { rows: [event] } = await getDatabase().query<EventRow>(
+        `UPDATE events
+         SET event_code = $2, name = $3, venue = $4, category = $5, starts_at = $6, ticket_price_paise = $7
+         WHERE id = $1
+         RETURNING id, event_code, name, venue, category, starts_at, ticket_price_paise, available_seats`,
+        [id, input.eventCode, input.name, input.venue, input.category, input.startsAt, priceInPaise(input.ticketPrice)],
+      );
+      if (!event) {
+        response.status(404).json({
+          error: { code: 'EVENT_NOT_FOUND', message: 'The event was not found.' },
         });
         return;
       }
-      response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Unable to create the event.' } });
+      response.status(200).json({ event: serializeEvent(event) });
+    } catch (error) {
+      sendEventWriteError(response, error, 'Unable to update the event.');
     }
   });
 
