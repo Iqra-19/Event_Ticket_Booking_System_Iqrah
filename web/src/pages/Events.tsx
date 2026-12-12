@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { CatalogNavigation } from './EventCreatePage';
 import EventAccessDenied from './EventAccessDenied';
@@ -75,6 +75,20 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
   );
   const [action, setAction] = useState<EventAction | null>(null);
   const [actionNotice, setActionNotice] = useState(created ? 'Event created.' : '');
+  const pendingBookings = useRef(new Set<string>());
+  const [pendingBookingIds, setPendingBookingIds] = useState<string[]>([]);
+
+  function beginBooking(eventId: string) {
+    if (pendingBookings.current.has(eventId)) return false;
+    pendingBookings.current.add(eventId);
+    setPendingBookingIds([...pendingBookings.current]);
+    return true;
+  }
+
+  function finishBooking(eventId: string) {
+    pendingBookings.current.delete(eventId);
+    setPendingBookingIds([...pendingBookings.current]);
+  }
 
   function openAction(nextAction: EventAction) {
     setActionNotice('');
@@ -251,6 +265,7 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
                   <dd>{event.availableSeats === 0 ? 'Sold out' : `${event.availableSeats} available`}</dd>
                 </dl>
                 <EventBooking event={event} upcoming={Date.parse(event.startsAt) > now} token={token} onUnauthorized={onUnauthorized}
+                  pending={pendingBookingIds.includes(event.id)} beginBooking={beginBooking} finishBooking={finishBooking}
                   onBooked={(availableSeats) => setCatalog((current) => current.status === 'ready'
                     ? {
                       status: 'ready',
