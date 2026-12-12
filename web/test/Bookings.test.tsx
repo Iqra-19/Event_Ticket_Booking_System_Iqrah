@@ -41,6 +41,12 @@ function openApp(path: string, fetchApi: typeof fetch) {
   </MemoryRouter>);
 }
 
+function deferResponse() {
+  let resolve!: (response: Response) => void;
+  const promise = new Promise<Response>((complete) => { resolve = complete; });
+  return { promise, resolve };
+}
+
 it('Story 5 T013 displays the signed-in customer’s booking details and stored total', async () => {
   window.sessionStorage.setItem(sessionKey, 'current-token');
   const { fetchApi, history } = historyFetch();
@@ -72,4 +78,53 @@ it('Story 5 T013 opens My Bookings from the signed-in dashboard', async () => {
   fireEvent.click(link);
   expect(await screen.findByRole('heading', { name: 'My Bookings' })).toBeTruthy();
   expect(await screen.findByText('You have no bookings yet.')).toBeTruthy();
+});
+
+it('Story 5 T013 redirects signed-out direct visits without loading history', async () => {
+  const { fetchApi, history } = historyFetch();
+  openApp('/bookings', fetchApi);
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+  expect(history).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['empty', () => Response.json({ bookings: [] }), 'You have no bookings yet.', 'status'],
+  ['error', () => new Response(null, { status: 503 }), 'Unable to load bookings.', 'alert'],
+] as const)('Story 5 T013 renders loading and the %s history state', async (_state, respond, message, role) => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history } = historyFetch();
+  const pending = deferResponse();
+  history.mockReturnValueOnce(pending.promise);
+  openApp('/bookings', fetchApi);
+  expect(screen.getByText('Loading bookings…').getAttribute('role')).toBe('status');
+  await act(async () => { pending.resolve(respond()); await pending.promise; });
+  expect(screen.getByText(message).getAttribute('role')).toBe(role);
+  expect(screen.queryByText('Loading bookings…')).toBeNull();
+});
+
+it.each(['current', 'superseded'] as const)('Story 5 T013 handles a 401 for the %s history session', async (session) => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history } = historyFetch();
+  const pending = deferResponse();
+  history.mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce(Response.json({ bookings: [booking] }));
+  openApp('/bookings', fetchApi);
+  if (session === 'superseded') {
+    fireEvent.click(screen.getByRole('link', { name: 'Back to dashboard' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: user.email } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Synthetic booking password' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'My Bookings' }));
+    expect(await screen.findByRole('heading', { name: booking.eventName })).toBeTruthy();
+  }
+  await act(async () => { pending.resolve(new Response(null, { status: 401 })); await pending.promise; });
+  if (session === 'current') {
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(window.sessionStorage.getItem(sessionKey)).toBeNull();
+  } else {
+    expect(screen.getByRole('heading', { name: booking.eventName })).toBeTruthy();
+    expect(history.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    expect(window.sessionStorage.getItem(sessionKey)).toBe('new-token');
+  }
 });
