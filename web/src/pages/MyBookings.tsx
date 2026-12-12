@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatBookingPrice } from './bookingPrice';
 import type { EventSession } from './eventWrite';
+import { useUpcomingBoundary } from './useUpcomingBoundary';
 
 type Booking = {
   id: string;
@@ -15,6 +16,7 @@ type Booking = {
 };
 
 type History = { status: 'loading' } | { status: 'error' } | { status: 'ready'; bookings: Booking[] };
+const emptyBookings: Booking[] = [];
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 function canCancel(booking: Booking, now: number) {
@@ -23,6 +25,7 @@ function canCancel(booking: Booking, now: number) {
 
 export default function MyBookings({ token, onUnauthorized }: EventSession) {
   const [history, setHistory] = useState<History>({ status: 'loading' });
+  const now = useUpcomingBoundary(history.status === 'ready' ? history.bookings : emptyBookings);
   const requests = useRef(new Set<string>());
   const [pendingBookings, setPendingBookings] = useState<string[]>([]);
   const [cancellationErrors, setCancellationErrors] = useState<Record<string, string>>({});
@@ -116,7 +119,7 @@ export default function MyBookings({ token, onUnauthorized }: EventSession) {
                   <dd><time dateTime={booking.bookedAt}>{dateFormat.format(new Date(booking.bookedAt))}</time></dd>
                   <dt>Status</dt><dd>{booking.status === 'confirmed' ? 'Confirmed' : 'Cancelled'}</dd>
                 </dl>
-                {canCancel(booking, Date.now()) && (
+                {canCancel(booking, now) && (
                   <button type="button" aria-label={`Cancel ${booking.eventName}`}
                     disabled={pendingBookings.includes(booking.id)} onClick={() => void cancel(booking)}
                     className="mt-4 rounded border border-red-800 px-3 py-2 text-sm font-medium text-red-800 disabled:opacity-50">
