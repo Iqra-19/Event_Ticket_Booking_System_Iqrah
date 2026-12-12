@@ -54,7 +54,7 @@ export async function bookTickets(database: Pool, eventId: string, userId: strin
     }
     const bookedAt = now();
     if (event.starts_at <= bookedAt) {
-      throw new Error('Booking is unavailable.');
+      throw new BookingError(409, 'EVENT_STARTED', 'The event has already started.');
     }
     if (event.available_seats < tickets) {
       throw new BookingError(409, 'INSUFFICIENT_SEATS', 'The event does not have enough available seats.');
