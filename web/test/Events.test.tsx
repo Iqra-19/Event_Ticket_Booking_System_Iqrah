@@ -254,6 +254,29 @@ it('Story 5 T010 ignores a catalog response superseded by a successful booking',
   expect(screen.queryByText('5 available')).toBeNull();
 });
 
+it('Story 5 T010 confirms a booking when the current filter hides its card', async () => {
+  const booking = deferResponse();
+  const { fetchApi, catalog, write } = sessionFetch();
+  catalog
+    .mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }))
+    .mockResolvedValueOnce(Response.json({ events: [] }));
+  write.mockReturnValueOnce(booking.promise);
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  fireEvent.click(screen.getByRole('button', { name: `Book ${event.name}` }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  submitSearch('Something else');
+  expect(await screen.findByText('No events match your filters.')).toBeTruthy();
+  await act(async () => {
+    booking.resolve(Response.json({ booking: { totalPrice: '125.50' }, availableSeats: 4 }, { status: 201 }));
+    await booking.promise;
+  });
+  expect(screen.getByText(/Booking confirmed/)).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: event.name })).toBeNull();
+});
+
 it.each(['current', 'superseded'] as const)('Story 5 T010 handles a 401 for the %s booking session', async (session) => {
   const booking = deferResponse();
   const { fetchApi, catalog, write } = sessionFetch();
