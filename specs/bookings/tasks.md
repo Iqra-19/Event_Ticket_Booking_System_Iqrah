@@ -114,6 +114,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `web/`, run `npm test -- -t T009`. Start frontend work with FR-014. Mock five available seats, select two, and verify the authorized POST body is { "tickets": 2 }. Return three seats and an API total different from the estimate. Verify the card shows three and the confirmation uses the returned amount.
 
+- [x] Verified the authorized booking request, confirmation total, and updated card availability. [T009 evidence](notes.md#t009--complete-the-booking-browser-success-flow)
+
 #### T010 — Guard booking controls and refresh stale inventory
 
 **Depends on:** T009

@@ -11,4 +11,4 @@ Status follows `Spec` → `Plan` → `Tasks` → `In Progress` → `In Review` �
 | client-setup | — | Done | [Spec](client-setup/spec.md) | [Plan](client-setup/plan.md) | [Tasks](client-setup/tasks.md) | 8/8 tasks verified · 2026-12-11 |
 | auth | — | In Review | [Spec](auth/spec.md) | [Plan](auth/plan.md) | [Tasks](auth/tasks.md#session-refresh-follow-up) | 29/29 tasks verified · [Session refresh evidence](auth/notes.md#session-refresh-follow-up) |
 | events | — | In Review | [Spec](events/spec.md) | [Plan](events/plan.md) | [Tasks](events/tasks.md#admin-access-and-start-time-follow-up) | 21/21 tasks verified · [Admin access and picker evidence](events/notes.md#admin-access-and-start-time-follow-up) |
-| bookings | — | In Progress | [Spec](bookings/spec.md) | [Plan](bookings/plan.md) | [Tasks](bookings/tasks.md) | 8/18 tasks verified · [T008 evidence](bookings/notes.md#t008--keep-capacity-available-for-restoration) |
+| bookings | — | In Progress | [Spec](bookings/spec.md) | [Plan](bookings/plan.md) | [Tasks](bookings/tasks.md) | 9/18 tasks verified · [T009 evidence](bookings/notes.md#t009--complete-the-booking-browser-success-flow) |

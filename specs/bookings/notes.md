@@ -53,3 +53,9 @@
 - Red `13108e2` observed `200` for two over-limit seat additions. Green `14afb21` locks the event and then sums only confirmed reservations in a fresh statement before evaluating capacity.
 - Verified that additions at the limit succeed, cancelled bookings do not reserve capacity, requests above the limit return the existing `400 VALIDATION_ERROR`, and waiting additions see bookings committed by the previous lock owner. The existing unbooked-event and concurrent add-seat outcomes also passed.
 - The exact Green API snapshot passed type checking and all 110 tests across 19 files on isolated Neon.
+
+## T009 — Complete the booking browser success flow
+
+- Red `1c0d562` captured the missing Book action. Green `f64b1a3` adds the event-card booking control and posts the selected quantity with the current Bearer token.
+- The focused React test verified that selecting two from five seats sends `{ "tickets": 2 }`, displays the returned booking total even when it differs from the displayed price, and updates the card to three available seats.
+- The exact Green snapshot passed type checking, all 72 web tests across four files, and the production web build.
