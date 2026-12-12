@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
+import { EventPermissionsProvider, useCanManageEvents } from '../src/pages/EventPermissions';
 
 const apiBase = 'http://api.example.test:4100';
 const user = { id: 'fixture-user', name: 'Catalog Customer', email: 'customer@example.test', role: 'customer' };
@@ -45,20 +46,32 @@ function openCatalog() {
 }
 
 function sessionFetch() {
-  return vi.fn()
+  const login = vi.fn()
     .mockResolvedValueOnce(Response.json({ token: 'first-token', user }))
-    .mockResolvedValueOnce(Response.json({ user }));
+    .mockResolvedValueOnce(Response.json({ token: 'new-token', user }));
+  const profile = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve(Response.json({ user })));
+  const catalog = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+  const fetchApi = (url: RequestInfo | URL, init?: RequestInit) => {
+    const address = String(url);
+    switch (new URL(address).pathname) {
+      case '/api/auth/login': return login();
+      case '/api/auth/me': return profile(address, init);
+      default: return catalog(address, init);
+    }
+  };
+  return { fetchApi, profile, catalog };
 }
 
 it('T005 renders all catalog fields from the authenticated event list', async () => {
-  const fetchApi = sessionFetch().mockResolvedValueOnce(Response.json({ events: [event] }));
+  const { fetchApi, catalog } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
   openApp('/login', fetchApi);
   await signIn();
   openCatalog();
 
   expect(await screen.findByRole('heading', { name: event.name })).toBeTruthy();
   expect(screen.getByLabelText('Current route').textContent).toBe('/events');
-  expect(fetchApi).toHaveBeenLastCalledWith(`${apiBase}/api/events`, expect.objectContaining({
+  expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events`, expect.objectContaining({
     method: 'GET', headers: { Authorization: 'Bearer first-token' },
   }));
   const localStart = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -80,7 +93,8 @@ it('T005 redirects a signed-out events visit to sign-in without requesting the c
 });
 
 it('T005 clears the current session when its events request returns 401', async () => {
-  const fetchApi = sessionFetch().mockResolvedValueOnce(new Response(null, { status: 401 }));
+  const { fetchApi, catalog } = sessionFetch();
+  catalog.mockResolvedValueOnce(new Response(null, { status: 401 }));
   openApp('/login', fetchApi);
   await signIn();
   openCatalog();
@@ -88,17 +102,15 @@ it('T005 clears the current session when its events request returns 401', async 
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
   fireEvent.click(screen.getByRole('link', { name: 'Visit dashboard' }));
   expect(screen.getByLabelText('Current route').textContent).toBe('/login');
-  expect(fetchApi).toHaveBeenCalledTimes(3);
+  expect(catalog).toHaveBeenCalledOnce();
 });
 
 it('T005 preserves the latest session when an old events request returns 401', async () => {
   let respond!: (response: Response) => void;
   const oldCatalog = new Promise<Response>((resolve) => { respond = resolve; });
-  const fetchApi = sessionFetch()
+  const { fetchApi, catalog } = sessionFetch();
+  catalog
     .mockReturnValueOnce(oldCatalog)
-    .mockResolvedValueOnce(Response.json({ user }))
-    .mockResolvedValueOnce(Response.json({ token: 'new-token', user }))
-    .mockResolvedValueOnce(Response.json({ user }))
     .mockResolvedValueOnce(Response.json({ events: [event] }));
   openApp('/login', fetchApi);
   await signIn();
@@ -113,7 +125,7 @@ it('T005 preserves the latest session when an old events request returns 401', a
   await act(async () => { respond(new Response(null, { status: 401 })); await oldCatalog; });
   expect(screen.getByLabelText('Current route').textContent).toBe('/events');
   expect(screen.getByRole('heading', { name: event.name })).toBeTruthy();
-  expect(fetchApi).toHaveBeenLastCalledWith(`${apiBase}/api/events`, expect.objectContaining({
+  expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events`, expect.objectContaining({
     headers: { Authorization: 'Bearer new-token' },
   }));
 });
@@ -121,7 +133,8 @@ it('T005 preserves the latest session when an old events request returns 401', a
 it('T008 applies all filters with local date boundaries and keeps edits in the draft', async () => {
   vi.stubEnv('TZ', 'America/New_York');
   const match = { ...event, id: 'matching-event', name: 'Evening Jazz' };
-  const fetchApi = sessionFetch()
+  const { fetchApi, catalog } = sessionFetch();
+  catalog
     .mockResolvedValueOnce(Response.json({ events: [event] }))
     .mockResolvedValueOnce(Response.json({ events: [match] }));
   openApp('/login', fetchApi);
@@ -137,12 +150,12 @@ it('T008 applies all filters with local date boundaries and keeps edits in the d
   for (const [label, value] of inputs) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
-  expect(fetchApi).toHaveBeenCalledTimes(3);
+  expect(catalog).toHaveBeenCalledOnce();
   expect(screen.getByRole('heading', { name: event.name })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
   await screen.findByRole('heading', { name: match.name });
   expect(screen.queryByRole('heading', { name: event.name })).toBeNull();
-  const [url, init] = fetchApi.mock.lastCall!;
+  const [url, init] = catalog.mock.lastCall!;
   const searchUrl = new URL(url);
   expect(searchUrl.pathname).toBe('/api/events/search');
   expect(Object.fromEntries(searchUrl.searchParams)).toEqual({
@@ -153,13 +166,14 @@ it('T008 applies all filters with local date boundaries and keeps edits in the d
   expect(init).toMatchObject({ headers: { Authorization: 'Bearer first-token' } });
 
   fireEvent.change(screen.getByLabelText('Event name'), { target: { value: 'Different draft' } });
-  expect(fetchApi).toHaveBeenCalledTimes(4);
+  expect(catalog).toHaveBeenCalledTimes(2);
   expect(screen.getByRole('heading', { name: match.name })).toBeTruthy();
 });
 
 it('T008 clears draft filters and fetches the unfiltered catalog again', async () => {
   const match = { ...event, id: 'matching-event', name: 'Filtered event' };
-  const fetchApi = sessionFetch()
+  const { fetchApi, catalog } = sessionFetch();
+  catalog
     .mockResolvedValueOnce(Response.json({ events: [event] }))
     .mockResolvedValueOnce(Response.json({ events: [match] }))
     .mockResolvedValueOnce(Response.json({ events: [event] }));
@@ -171,13 +185,13 @@ it('T008 clears draft filters and fetches the unfiltered catalog again', async (
   fireEvent.change(name, { target: { value: 'Filtered' } });
   fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
   await screen.findByRole('heading', { name: match.name });
-  expect(new URL(fetchApi.mock.lastCall![0]).search).toBe('?name=Filtered');
+  expect(new URL(catalog.mock.lastCall![0]).search).toBe('?name=Filtered');
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
   await screen.findByRole('heading', { name: event.name });
   expect(name.value).toBe('');
   expect(screen.queryByRole('heading', { name: match.name })).toBeNull();
-  expect(fetchApi).toHaveBeenLastCalledWith(`${apiBase}/api/events`, expect.objectContaining({
+  expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events`, expect.objectContaining({
     method: 'GET', headers: { Authorization: 'Bearer first-token' },
   }));
 });
@@ -198,7 +212,8 @@ it.each([
   ['error', () => new Response(null, { status: 500 }), 'Unable to load events.'],
 ] as const)('T009 shows loading and the %s state for the list', async (_state, response, message) => {
   const pending = deferResponse();
-  const fetchApi = sessionFetch().mockReturnValueOnce(pending.promise);
+  const { fetchApi, catalog } = sessionFetch();
+  catalog.mockReturnValueOnce(pending.promise);
   openApp('/login', fetchApi);
   await signIn();
   openCatalog();
@@ -216,7 +231,8 @@ it.each([
   ['error', () => new Response(null, { status: 500 }), 'Unable to search events.'],
 ] as const)('T009 shows loading and the %s state for a filtered search', async (state, response, message) => {
   const pending = deferResponse();
-  const fetchApi = sessionFetch()
+  const { fetchApi, catalog } = sessionFetch();
+  catalog
     .mockResolvedValueOnce(Response.json({ events: [event] }))
     .mockReturnValueOnce(pending.promise);
   openApp('/login', fetchApi);
@@ -236,7 +252,8 @@ it('T009 keeps the newest search results when an older list or search settles la
   const oldList = deferResponse();
   const oldSearch = deferResponse();
   const latest = deferResponse();
-  const fetchApi = sessionFetch()
+  const { fetchApi, catalog } = sessionFetch();
+  catalog
     .mockReturnValueOnce(oldList.promise)
     .mockReturnValueOnce(oldSearch.promise)
     .mockReturnValueOnce(latest.promise);
@@ -246,8 +263,8 @@ it('T009 keeps the newest search results when an older list or search settles la
   submitSearch('Old search');
   submitSearch('Latest search');
 
-  expect(fetchApi.mock.calls[2][1].signal.aborted).toBe(true);
-  expect(fetchApi.mock.calls[3][1].signal.aborted).toBe(true);
+  expect(catalog.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  expect(catalog.mock.calls[1][1]?.signal?.aborted).toBe(true);
   const current = { ...event, name: 'Latest event' };
   await act(async () => { latest.resolve(Response.json({ events: [current] })); await latest.promise; });
   await act(async () => {
@@ -258,4 +275,74 @@ it('T009 keeps the newest search results when an older list or search settles la
   expect(screen.getByRole('heading', { name: current.name })).toBeTruthy();
   expect(screen.queryByRole('heading', { name: event.name })).toBeNull();
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('T013 requests the current profile when the events screen mounts', async () => {
+  const { fetchApi, profile, catalog } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  expect(profile).toHaveBeenCalledOnce();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  expect(profile).toHaveBeenCalledTimes(2);
+  expect(profile).toHaveBeenLastCalledWith(`${apiBase}/api/auth/me`, expect.objectContaining({
+    method: 'GET', headers: { Authorization: 'Bearer first-token' },
+  }));
+});
+
+function PermissionProbe() {
+  return <output aria-label="Event admin capability">{String(useCanManageEvents())}</output>;
+}
+
+it.each(['admin', 'customer'] as const)('T013 stays disabled while pending and resolves the %s profile', async (role) => {
+  const pending = deferResponse();
+  const fetchApi = vi.fn().mockReturnValue(pending.promise);
+  vi.stubEnv('VITE_API_BASE_URL', apiBase);
+  vi.stubGlobal('fetch', fetchApi);
+  render(<EventPermissionsProvider token="profile-token" onUnauthorized={vi.fn()}><PermissionProbe /></EventPermissionsProvider>);
+  const capability = screen.getByLabelText('Event admin capability');
+  expect(capability.textContent).toBe('false');
+
+  await act(async () => { pending.resolve(Response.json({ user: { ...user, role } })); await pending.promise; });
+  expect(capability.textContent).toBe(String(role === 'admin'));
+});
+
+it.each([200, 401])('T013 ignores a superseded profile response with status %s after the token changes', async (status) => {
+  const oldProfile = deferResponse();
+  const currentProfile = deferResponse();
+  const onUnauthorized = vi.fn();
+  const fetchApi = vi.fn().mockReturnValueOnce(oldProfile.promise).mockReturnValueOnce(currentProfile.promise);
+  vi.stubEnv('VITE_API_BASE_URL', apiBase);
+  vi.stubGlobal('fetch', fetchApi);
+  const permissions = (token: string) => (
+    <EventPermissionsProvider token={token} onUnauthorized={onUnauthorized}><PermissionProbe /></EventPermissionsProvider>
+  );
+  const { rerender } = render(permissions('old-token'));
+  rerender(permissions('new-token'));
+  await act(async () => {
+    currentProfile.resolve(Response.json({ user }));
+    await currentProfile.promise;
+    oldProfile.resolve(status === 200 ? Response.json({ user: { ...user, role: 'admin' } }) : new Response(null, { status }));
+    await oldProfile.promise;
+  });
+
+  expect(screen.getByLabelText('Event admin capability').textContent).toBe('false');
+  expect(onUnauthorized).not.toHaveBeenCalled();
+  expect(fetchApi).toHaveBeenCalledTimes(2);
+  expect(fetchApi.mock.calls[0][1].signal.aborted).toBe(true);
+  expect(fetchApi).toHaveBeenLastCalledWith(`${apiBase}/api/auth/me`, expect.objectContaining({
+    headers: { Authorization: 'Bearer new-token' },
+  }));
+});
+
+it('T013 reports a current unauthorized profile and leaves admin capability disabled', async () => {
+  const onUnauthorized = vi.fn();
+  vi.stubEnv('VITE_API_BASE_URL', apiBase);
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+  await act(async () => {
+    render(<EventPermissionsProvider token="current-token" onUnauthorized={onUnauthorized}><PermissionProbe /></EventPermissionsProvider>);
+  });
+  expect(onUnauthorized).toHaveBeenCalledExactlyOnceWith('current-token');
+  expect(screen.getByLabelText('Event admin capability').textContent).toBe('false');
 });
