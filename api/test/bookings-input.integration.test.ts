@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'dotenv';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
-import { createBookingFixtures } from './support/booking-fixtures.ts';
+import { createBookingFixtures, waitForBlockedTransaction } from './support/booking-fixtures.ts';
 
 function bookingFixtures() {
   const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
@@ -20,11 +20,16 @@ async function signIn(fixtures: ReturnType<typeof bookingFixtures>) {
   return jwt.sign({}, fixtures.signingSecret, { algorithm: 'HS256', subject: id, expiresIn: 3600 });
 }
 
-async function createEvent(fixtures: ReturnType<typeof bookingFixtures>, seats: number, priceInPaise = 50000) {
+async function createEvent(
+  fixtures: ReturnType<typeof bookingFixtures>,
+  seats: number,
+  priceInPaise = 50000,
+  startsAt = new Date(Date.now() + 3_600_000),
+) {
   const { rows: [{ id }] } = await fixtures.pool.query<{ id: string }>(
     `INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price_paise, available_seats)
      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [fixtures.uniqueEventCode(), 'Booking test event', 'Hall', 'Music', new Date(Date.now() + 3_600_000), priceInPaise, seats],
+    [fixtures.uniqueEventCode(), 'Booking test event', 'Hall', 'Music', startsAt, priceInPaise, seats],
   );
   return id;
 }
@@ -177,6 +182,78 @@ test('Story 5 T004 authenticates before validating booking input', async () => {
     );
     expect(rows).toEqual([{ available_seats: 5, booked: false }]);
   } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T005 closes booking exactly at the event start', async () => {
+  const fixtures = bookingFixtures();
+  const startsAt = new Date(Date.now() + 60_000);
+  try {
+    const eventId = await createEvent(fixtures, 5, 50000, startsAt);
+    const token = await signIn(fixtures);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const book = (tickets: number) => client.post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${token}`).send({ tickets });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(startsAt.getTime() - 1);
+    expect((await book(1)).status).toBe(201);
+
+    for (const [offset, tickets] of [[0, 1], [0, 5], [1, 1]]) {
+      vi.setSystemTime(startsAt.getTime() + offset);
+      const response = await book(tickets);
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ error: { code: 'EVENT_STARTED' } });
+    }
+    const { rows } = await fixtures.pool.query(
+      `SELECT available_seats, (SELECT COUNT(*)::int FROM bookings WHERE event_id = events.id) AS bookings
+       FROM events WHERE id = $1`,
+      [eventId],
+    );
+    expect(rows).toEqual([{ available_seats: 4, bookings: 1 }]);
+  } finally {
+    vi.useRealTimers();
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T005 checks the time again after waiting for the event lock', async () => {
+  const fixtures = bookingFixtures();
+  const startsAt = new Date(Date.now() + 60_000);
+  try {
+    const eventId = await createEvent(fixtures, 5, 50000, startsAt);
+    const token = await signIn(fixtures);
+    const locker = await fixtures.pool.connect();
+    let response;
+    try {
+      await locker.query('BEGIN');
+      await locker.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [eventId]);
+      const { rows: [{ pid }] } = await locker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(startsAt.getTime() - 1);
+      response = request(createApp(fixtures.pool, fixtures.signingSecret))
+        .post(`/api/events/${eventId}/book`).set('Authorization', `Bearer ${token}`)
+        .send({ tickets: 1 }).then((result) => result);
+      await waitForBlockedTransaction(fixtures.pool, pid);
+      vi.setSystemTime(startsAt);
+    } finally {
+      try {
+        await locker.query('ROLLBACK');
+      } finally {
+        locker.release();
+        await response;
+      }
+    }
+    expect((await response).status).toBe(409);
+    expect((await response).body).toMatchObject({ error: { code: 'EVENT_STARTED' } });
+    const { rows } = await fixtures.pool.query(
+      `SELECT available_seats, EXISTS (SELECT 1 FROM bookings WHERE event_id = events.id) AS booked
+       FROM events WHERE id = $1`,
+      [eventId],
+    );
+    expect(rows).toEqual([{ available_seats: 5, booked: false }]);
+  } finally {
+    vi.useRealTimers();
     await fixtures.close();
   }
 }, 60_000);
