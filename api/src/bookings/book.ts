@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 
 export class BookingError extends Error {
-  constructor(readonly status: 404 | 409, readonly code: string, message: string) {
+  constructor(readonly status: 403 | 404 | 409, readonly code: string, message: string) {
     super(message);
   }
 }

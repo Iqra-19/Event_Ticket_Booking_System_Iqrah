@@ -9,7 +9,9 @@ export function cancelBooking(pool: Pool, bookingId: string, userId: string, now
       [bookingId],
     );
     if (!reference) throw new BookingError(404, 'BOOKING_NOT_FOUND', 'The booking was not found.');
-    if (reference.user_id !== userId) throw new Error('Booking is unavailable.');
+    if (reference.user_id !== userId) {
+      throw new BookingError(403, 'FORBIDDEN', 'Only the booking owner can cancel this booking.');
+    }
 
     const { rows: [event] } = await client.query<{ starts_at: Date }>(
       'SELECT starts_at FROM events WHERE id = $1 FOR UPDATE', [reference.event_id],
