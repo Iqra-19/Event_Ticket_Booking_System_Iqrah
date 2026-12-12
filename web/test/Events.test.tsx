@@ -181,3 +181,81 @@ it('T008 clears draft filters and fetches the unfiltered catalog again', async (
     method: 'GET', headers: { Authorization: 'Bearer first-token' },
   }));
 });
+
+function deferResponse() {
+  let resolve!: (value: Response) => void;
+  const promise = new Promise<Response>((finish) => { resolve = finish; });
+  return { promise, resolve };
+}
+
+function submitSearch(name: string) {
+  fireEvent.change(screen.getByLabelText('Event name'), { target: { value: name } });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+}
+
+it.each([
+  ['empty', () => Response.json({ events: [] }), 'No upcoming events.'],
+  ['error', () => new Response(null, { status: 500 }), 'Unable to load events.'],
+] as const)('T009 shows loading and the %s state for the list', async (_state, response, message) => {
+  const pending = deferResponse();
+  const fetchApi = sessionFetch().mockReturnValueOnce(pending.promise);
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  expect(screen.getByText('Loading events…').getAttribute('role')).toBe('status');
+  expect(screen.queryByText(message)).toBeNull();
+
+  await act(async () => { pending.resolve(response()); await pending.promise; });
+  expect(screen.queryByText('Loading events…')).toBeNull();
+  expect(screen.getByText(message)).toBeTruthy();
+  if (_state === 'error') expect(screen.getByRole('alert').textContent).toBe(message);
+});
+
+it.each([
+  ['empty', () => Response.json({ events: [] }), 'No events match your filters.'],
+  ['error', () => new Response(null, { status: 500 }), 'Unable to search events.'],
+] as const)('T009 shows loading and the %s state for a filtered search', async (state, response, message) => {
+  const pending = deferResponse();
+  const fetchApi = sessionFetch()
+    .mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockReturnValueOnce(pending.promise);
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  submitSearch('Jazz');
+  expect(screen.getByText('Loading events…').getAttribute('role')).toBe('status');
+  expect(screen.queryByRole('heading', { name: event.name })).toBeNull();
+
+  await act(async () => { pending.resolve(response()); await pending.promise; });
+  expect(screen.queryByText('Loading events…')).toBeNull();
+  expect(screen.getByText(message).getAttribute('role')).toBe(state === 'error' ? 'alert' : 'status');
+});
+
+it('T009 keeps the newest search results when an older list or search settles late', async () => {
+  const oldList = deferResponse();
+  const oldSearch = deferResponse();
+  const latest = deferResponse();
+  const fetchApi = sessionFetch()
+    .mockReturnValueOnce(oldList.promise)
+    .mockReturnValueOnce(oldSearch.promise)
+    .mockReturnValueOnce(latest.promise);
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  submitSearch('Old search');
+  submitSearch('Latest search');
+
+  expect(fetchApi.mock.calls[2][1].signal.aborted).toBe(true);
+  expect(fetchApi.mock.calls[3][1].signal.aborted).toBe(true);
+  const current = { ...event, name: 'Latest event' };
+  await act(async () => { latest.resolve(Response.json({ events: [current] })); await latest.promise; });
+  await act(async () => {
+    oldList.resolve(Response.json({ events: [event] }));
+    oldSearch.resolve(new Response(null, { status: 500 }));
+    await Promise.all([oldList.promise, oldSearch.promise]);
+  });
+  expect(screen.getByRole('heading', { name: current.name })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: event.name })).toBeNull();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
