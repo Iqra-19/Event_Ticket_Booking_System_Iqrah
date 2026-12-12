@@ -119,6 +119,27 @@ it('Story 5 T009 confirms a booking with the API total and updates event availab
   }));
 });
 
+it('Story 5 T010 disables Book for sold-out events and when a start is reached', async () => {
+  const { fetchApi, catalog } = sessionFetch();
+  const start = new Date(event.startsAt).getTime();
+  catalog.mockResolvedValueOnce(Response.json({ events: [
+    { ...event, availableSeats: 5 },
+    { ...event, id: 'sold-out', name: 'Sold-out Jazz', availableSeats: 0 },
+    { ...event, id: 'started', name: 'Past Jazz', startsAt: new Date(start - 100).toISOString(), availableSeats: 5 },
+  ] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  vi.useFakeTimers();
+  vi.setSystemTime(start - 50);
+  await act(async () => { openCatalog(); });
+  const book = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name: `Book ${name}` });
+  expect(book('Sold-out Jazz').disabled).toBe(true);
+  expect(book('Past Jazz').disabled).toBe(true);
+  expect(book(event.name).disabled).toBe(false);
+  await act(async () => { vi.advanceTimersByTime(50); });
+  expect(book(event.name).disabled).toBe(true);
+});
+
 it('T005 redirects a signed-out events visit to sign-in without requesting the catalog', async () => {
   const fetchApi = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }));
   openApp('/events', fetchApi);
