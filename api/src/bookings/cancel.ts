@@ -1,0 +1,36 @@
+import type { Pool } from 'pg';
+import { withTransaction } from '../database/transaction.ts';
+import { serializeBooking, type BookingRow } from './book.ts';
+
+export function cancelBooking(pool: Pool, bookingId: string, userId: string, now: () => Date) {
+  return withTransaction(pool, async (client) => {
+    const { rows: [reference] } = await client.query<Pick<BookingRow, 'event_id' | 'user_id'>>(
+      'SELECT event_id, user_id FROM bookings WHERE id = $1',
+      [bookingId],
+    );
+    if (!reference || reference.user_id !== userId) throw new Error('Booking is unavailable.');
+
+    const { rows: [event] } = await client.query<{ starts_at: Date }>(
+      'SELECT starts_at FROM events WHERE id = $1 FOR UPDATE', [reference.event_id],
+    );
+    const { rows: [current] } = await client.query<Pick<BookingRow, 'tickets' | 'status'>>(
+      'SELECT tickets, status FROM bookings WHERE id = $1 FOR UPDATE', [bookingId],
+    );
+    if (!event || !current || current.status !== 'confirmed' || event.starts_at <= now()) {
+      throw new Error('Booking cannot be cancelled.');
+    }
+
+    const { rows: [booking] } = await client.query<BookingRow>(
+      `UPDATE bookings SET status = 'cancelled' WHERE id = $1
+       RETURNING id, user_id, event_id, tickets, unit_price_paise,
+                 total_price_paise::text, booked_at, status`,
+      [bookingId],
+    );
+    const { rows: [{ available_seats }] } = await client.query<{ available_seats: number }>(
+      `UPDATE events SET available_seats = available_seats + $2::int WHERE id = $1
+       RETURNING available_seats`,
+      [reference.event_id, current.tickets],
+    );
+    return { booking: serializeBooking(booking), availableSeats: available_seats };
+  });
+}

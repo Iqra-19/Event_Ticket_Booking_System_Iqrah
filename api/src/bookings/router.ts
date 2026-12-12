@@ -1,10 +1,14 @@
 import { Router, type RequestHandler } from 'express';
 import type { Pool } from 'pg';
+import { string, ValidationError } from 'yup';
 import { serializeBooking, type BookingRow } from './book.ts';
+import { cancelBooking } from './cancel.ts';
 
 type BookingHistoryRow = BookingRow & { event_name: string; venue: string; starts_at: Date };
 
-export function createBookingsRouter(getDatabase: () => Pool, requireAuth: RequestHandler) {
+const bookingIdInput = string().required().uuid('Enter a valid booking ID.').strict();
+
+export function createBookingsRouter(getDatabase: () => Pool, requireAuth: RequestHandler, now: () => Date = () => new Date()) {
   const router = Router();
   router.use(requireAuth);
 
@@ -25,6 +29,20 @@ export function createBookingsRouter(getDatabase: () => Pool, requireAuth: Reque
       })) });
     } catch {
       response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Unable to load bookings.' } });
+    }
+  });
+
+  router.post('/:id/cancel', async (request, response) => {
+    try {
+      const bookingId = await bookingIdInput.validate(request.params.id);
+      const result = await cancelBooking(getDatabase(), bookingId, response.locals.user.id, now);
+      response.status(200).json(result);
+    } catch (error) {
+      if (error instanceof ValidationError) {
+        response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: error.message } });
+        return;
+      }
+      response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Unable to cancel booking.' } });
     }
   });
 
