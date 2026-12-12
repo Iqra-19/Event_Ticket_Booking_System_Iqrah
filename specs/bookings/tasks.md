@@ -74,6 +74,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T005`. Use a fixed clock just before, exactly at, and after the booking start. Hold the event lock using a separate client, queue a booking request, move the clock to the start, then release the lock and expect 409 EVENT_STARTED. Verify the started case takes precedence over insufficient seats and makes no data changes.
 
+- [x] Verified the exact start boundary, error precedence, and eligibility after a row-lock wait. [T005 evidence](notes.md#t005--enforce-the-booking-start-boundary)
+
 #### T006 — Verify booking concurrency and rollback
 
 **Depends on:** T005

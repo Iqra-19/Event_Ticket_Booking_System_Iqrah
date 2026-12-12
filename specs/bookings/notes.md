@@ -29,3 +29,9 @@
 
 - Coverage commit `6fc8a09` passed on the first run. The existing authentication middleware returns `401 UNAUTHENTICATED` for missing and invalid tokens before evaluating valid or malformed booking input. No booking or inventory data changed.
 - The exact coverage snapshot passed API type checking and all 100 tests across 19 files on the isolated Neon test branch.
+
+## T005 — Enforce the booking start boundary
+
+- Red `f8e8c76` captured `500` instead of `409` at event start and after a real PostgreSQL row-lock wait. Green `ad72892` returns `EVENT_STARTED` from the post-lock clock check.
+- Verified booking one millisecond before the start, rejection at and after the start, precedence over insufficient seats, and unchanged data when a waiting request reaches the boundary.
+- The exact Green snapshot passed API type checking and all 102 tests across 19 files on the isolated Neon test branch.
