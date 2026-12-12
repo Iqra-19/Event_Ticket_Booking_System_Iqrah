@@ -65,3 +65,9 @@
 - Time guard `b2d67c4` / `d76c148`, exact quantity and estimate `c3c6bb2` / `c855254`, and pending guard `719bcb1` / `1d035cb` recorded Red and Green separately. Verified sold-out and past events, the exact browser start boundary, invalid quantities, the displayed price estimate, and duplicate submission prevention through a catalog remount.
 - Seat conflict recovery `061c173` / `1f76d08`, stale catalog rejection `05f36ce` / `324bc18`, and hidden-card confirmation `dac877f` / `e1daaf8` recorded separate Red and Green. Verified the API error and same-filter refresh, rejection of superseded responses, and confirmation even when the filter hides the event.
 - First-run coverage `9b769d5` verified `401` handling for the current and a superseded booking session. The exact final web snapshot passed type checking, all 80 tests across four files, and the production build.
+
+## T011 — Read the signed-in customer history
+
+- Fixture refactor `4545bb2` reused the existing isolated builders across test suites. Type checking and all 18 booking and input tests passed.
+- Red `0f5d284` observed `404` for the missing history route. Green `7e77f59` added the authenticated endpoint and verified account-only results, joined event details, newest-first order, and an ascending ID tie-break.
+- First-run coverage `0cfcae2` verified empty history and privacy for missing and invalid tokens. The exact API snapshot passed type checking and all 113 tests across 20 files on isolated Neon.

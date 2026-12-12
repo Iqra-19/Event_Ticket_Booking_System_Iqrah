@@ -136,6 +136,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T011`. Use owned and unowned bookings with distinct timestamps and a tie. Verify the full joined response, descending booking timestamp with deterministic ID tie-break, account isolation and 200 with an empty bookings array. Expect the existing 401 for missing and invalid authentication, with no booking data returned.
 
+- [x] Verified account isolation, joined details, order, empty history, and authentication. [T011 evidence](notes.md#t011--read-the-signed-in-customer-history)
+
 #### T012 — Preserve history across event changes
 
 **Depends on:** T011
