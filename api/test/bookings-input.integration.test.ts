@@ -12,12 +12,17 @@ function bookingFixtures() {
   return createBookingFixtures(TEST_DATABASE_URL);
 }
 
-async function signIn(fixtures: ReturnType<typeof bookingFixtures>) {
+async function createAccount(fixtures: ReturnType<typeof bookingFixtures>, role: 'customer' | 'admin' = 'customer') {
   const { rows: [{ id }] } = await fixtures.pool.query<{ id: string }>(
     'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id',
-    ['Booking test customer', fixtures.uniqueEmail(), 'fixture-not-used-for-password-authentication', 'customer'],
+    ['Booking test account', fixtures.uniqueEmail(), 'fixture-not-used-for-password-authentication', role],
   );
-  return jwt.sign({}, fixtures.signingSecret, { algorithm: 'HS256', subject: id, expiresIn: 3600 });
+  const token = jwt.sign({}, fixtures.signingSecret, { algorithm: 'HS256', subject: id, expiresIn: 3600 });
+  return { id, token };
+}
+
+async function signIn(fixtures: ReturnType<typeof bookingFixtures>) {
+  return (await createAccount(fixtures)).token;
 }
 
 async function createEvent(
@@ -254,6 +259,93 @@ test('Story 5 T005 checks the time again after waiting for the event lock', asyn
     expect(rows).toEqual([{ available_seats: 5, booked: false }]);
   } finally {
     vi.useRealTimers();
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T006 confirms only one concurrent booking for the last seat', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const eventId = await createEvent(fixtures, 1);
+    const customers = await Promise.all([createAccount(fixtures), createAccount(fixtures)]);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const locker = await fixtures.pool.connect();
+    let competing;
+    try {
+      await locker.query('BEGIN');
+      await locker.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [eventId]);
+      const { rows: [{ pid }] } = await locker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      competing = Promise.all(customers.map(({ token }) =>
+        client.post(`/api/events/${eventId}/book`).set('Authorization', `Bearer ${token}`).send({ tickets: 1 }),
+      ));
+      await waitForBlockedTransaction(fixtures.pool, pid);
+    } finally {
+      try {
+        await locker.query('ROLLBACK');
+      } finally {
+        locker.release();
+        await competing;
+      }
+    }
+    const responses = await competing;
+    expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
+    expect(responses.find(({ status }) => status === 409)?.body).toMatchObject({
+      error: { code: 'INSUFFICIENT_SEATS' },
+    });
+    const winner = customers[responses.findIndex(({ status }) => status === 201)];
+    expect(responses.find(({ status }) => status === 201)?.body).toMatchObject({
+      booking: { userId: winner.id, status: 'confirmed', tickets: 1 }, availableSeats: 0,
+    });
+    const { rows } = await fixtures.pool.query(
+      `SELECT events.available_seats, bookings.user_id, bookings.tickets
+       FROM events JOIN bookings ON bookings.event_id = events.id WHERE events.id = $1`,
+      [eventId],
+    );
+    expect(rows).toEqual([{ available_seats: 0, user_id: winner.id, tickets: 1 }]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T006 rolls back the decrement when the booking insert fails', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const eventId = await createEvent(fixtures, 5);
+    const { id: userId, token } = await createAccount(fixtures);
+    const locker = await fixtures.pool.connect();
+    let pending;
+    let committed = false;
+    try {
+      await locker.query('BEGIN');
+      await locker.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [eventId]);
+      const { rows: [{ pid }] } = await locker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      pending = request(createApp(fixtures.pool, fixtures.signingSecret))
+        .post(`/api/events/${eventId}/book`).set('Authorization', `Bearer ${token}`)
+        .send({ tickets: 2 }).then((response) => response);
+      await waitForBlockedTransaction(fixtures.pool, pid);
+      // The request has authenticated and is waiting on our event lock. Removing this
+      // fixture account forces the later booking insert to fail its foreign-key check.
+      await locker.query('DELETE FROM users WHERE id = $1', [userId]);
+      await locker.query('COMMIT');
+      committed = true;
+    } finally {
+      try {
+        if (!committed) await locker.query('ROLLBACK');
+      } finally {
+        locker.release();
+        await pending;
+      }
+    }
+    const response = await pending;
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({ error: { code: 'INTERNAL_ERROR', message: 'Unable to book tickets.' } });
+    const { rows } = await fixtures.pool.query(
+      `SELECT available_seats, EXISTS (SELECT 1 FROM bookings WHERE event_id = events.id) AS booked
+       FROM events WHERE id = $1`,
+      [eventId],
+    );
+    expect(rows).toEqual([{ available_seats: 5, booked: false }]);
+  } finally {
     await fixtures.close();
   }
 }, 60_000);
