@@ -58,6 +58,79 @@ test('Story 4 T002 an admin creates an event', async () => {
   }
 }, 60_000);
 
+test('Story 4 T003 rejects invalid creation details without storing an event', async () => {
+  const fixtures = eventFixtures();
+  try {
+    const token = await signIn(fixtures, 'admin');
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const eventCode = fixtures.uniqueEventCode();
+    const details = eventDetails(eventCode);
+    const cases: Array<[string, Partial<Record<keyof typeof details, unknown>>]> = [
+      ...Object.keys(details).map((field): [string, Partial<Record<keyof typeof details, unknown>>] =>
+        [`missing ${field}`, { [field]: undefined }]),
+      ['blank code', { eventCode: '  ' }],
+      ['blank name', { name: '  ' }],
+      ['blank venue', { venue: '  ' }],
+      ['blank category', { category: '  ' }],
+      ['malformed date', { startsAt: 'next Tuesday' }],
+      ['impossible calendar date', { startsAt: '2030-02-30T18:30:00+05:30' }],
+      ['missing date offset', { startsAt: '2030-06-20T18:30:00' }],
+      ['negative price', { ticketPrice: '-1.00' }],
+      ['over-precision price', { ticketPrice: '1.001' }],
+      ['out-of-range price', { ticketPrice: '21474836.48' }],
+      ['negative seat count', { availableSeats: -1 }],
+      ['fractional seat count', { availableSeats: 1.5 }],
+    ];
+
+    for (const [scenario, changes] of cases) {
+      const response = await client.post('/api/events').set('Authorization', `Bearer ${token}`)
+        .send({ ...details, ...changes });
+      expect(response.status, scenario).toBe(400);
+      expect(response.body.error, scenario).toEqual({
+        code: 'VALIDATION_ERROR',
+        message: expect.stringMatching(/\S/),
+      });
+    }
+    const { rows } = await fixtures.pool.query('SELECT id FROM events WHERE event_code = $1', [eventCode]);
+    expect(rows).toEqual([]);
+  } finally {
+    await fixtures.close();
+  }
+}, 90_000);
+
+test.each(['sequential', 'concurrent'] as const)(
+  'Story 4 T003 rejects equivalent codes on %s creation requests',
+  async (mode) => {
+    const fixtures = eventFixtures();
+    try {
+      const token = await signIn(fixtures, 'admin');
+      const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+      const eventCode = fixtures.uniqueEventCode();
+      const create = (code: string, name: string) => client.post('/api/events')
+        .set('Authorization', `Bearer ${token}`).send({ ...eventDetails(code), name });
+
+      const first = () => create(`  ${eventCode.toUpperCase()}  `, 'First event');
+      const second = () => create(eventCode, 'Second event');
+      const responses = mode === 'concurrent' ? await Promise.all([first(), second()]) : [await first(), await second()];
+      expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
+      if (mode === 'sequential') expect(responses[0].status).toBe(201);
+      const created = responses.find(({ status }) => status === 201)!.body.event;
+      const conflict = responses.find(({ status }) => status === 409)!;
+      expect(conflict.body.error).toEqual({
+        code: 'EVENT_CODE_EXISTS',
+        message: expect.stringMatching(/\S/),
+      });
+      const { rows } = await fixtures.pool.query(
+        'SELECT id, event_code, name FROM events WHERE lower(event_code) = $1', [eventCode],
+      );
+      expect(rows).toEqual([{ id: created.id, event_code: created.eventCode, name: created.name }]);
+    } finally {
+      await fixtures.close();
+    }
+  },
+  60_000,
+);
+
 test.each([
   { scenario: 'missing credentials', status: 401, errorCode: 'UNAUTHENTICATED' },
   { scenario: 'invalid credentials', status: 401, errorCode: 'UNAUTHENTICATED' },
