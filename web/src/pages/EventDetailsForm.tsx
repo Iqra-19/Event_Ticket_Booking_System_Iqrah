@@ -12,7 +12,7 @@ export type EventDetails = {
   ticketPrice: string;
 };
 
-const detailsSchema = object({
+const detailFields = {
   eventCode: string().trim().required('Enter an event code.'),
   name: string().trim().required('Enter an event name.'),
   venue: string().trim().required('Enter a venue.'),
@@ -28,9 +28,20 @@ const detailsSchema = object({
     .matches(/^\d+(?:\.\d{1,2})?$/, 'Enter an INR amount with up to two decimal places.')
     .test('price-limit', 'Enter a ticket price no greater than ₹21,474,836.47.', (value) =>
       !value || Number.isNaN(Number(value)) || Number(value) <= 21_474_836.47),
-});
+};
+const detailsSchema = object(detailFields);
 
 const createSchema = detailsSchema.shape({
+  eventCode: detailFields.eventCode.max(50, 'Use at most 50 characters.'),
+  name: detailFields.name.max(150, 'Use at most 150 characters.'),
+  venue: detailFields.venue.max(200, 'Use at most 200 characters.'),
+  category: detailFields.category.max(80, 'Use at most 80 characters.'),
+  startsAt: detailFields.startsAt.test(
+    'future-start', 'Enter a start date and time in the future.', (value) => {
+      const instant = Date.parse(value);
+      return !Number.isFinite(instant) || instant > Date.now();
+    },
+  ),
   availableSeats: string().trim().required('Enter the initial seat count.')
     .matches(/^\d+$/, 'Enter a nonnegative whole seat count.')
     .test('seat-limit', 'Enter at most 2,147,483,647 initial seats.', (value) =>
@@ -101,6 +112,7 @@ export default function EventDetailsForm({ event, onSave, onCancel }: {
                     name={field.name}
                     type={'type' in field ? field.type : 'text'}
                     step={'step' in field ? field.step : undefined}
+                    min={!event && field.name === 'startsAt' ? localDateTime(new Date(Date.now() + 1)) : undefined}
                     inputMode={'inputMode' in field ? field.inputMode : undefined}
                     autoFocus={field.name === 'name'}
                     required
