@@ -1,6 +1,7 @@
 import { Router, type RequestHandler, type Response } from 'express';
 import { DatabaseError, type Pool } from 'pg';
 import { number, object, string, ValidationError } from 'yup';
+import { bookTickets } from '../bookings/book.ts';
 
 const maxInteger = 2_147_483_647;
 const offsetTimestamp = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
@@ -47,6 +48,9 @@ const eventIdInput = string().required().matches(
 ).strict();
 const addSeatsInput = object({
   seats: number().required().integer().min(1).max(maxInteger),
+}).required().strict();
+const bookInput = object({
+  tickets: number().required().integer().min(1),
 }).required().strict();
 
 function normalizeEventDetails({ eventCode, name, venue, category, startsAt, ticketPrice }: Record<string, unknown>) {
@@ -183,6 +187,17 @@ export function createEventsRouter(
       response.status(201).json({ event: serializeEvent(event) });
     } catch (error) {
       sendEventWriteError(response, error, 'Unable to create the event.');
+    }
+  });
+
+  router.post('/:id/book', async (request, response) => {
+    try {
+      const eventId = await eventIdInput.validate(request.params.id);
+      const { tickets } = await bookInput.validate(request.body);
+      const result = await bookTickets(getDatabase(), eventId, response.locals.user.id, tickets, now);
+      response.status(201).json(result);
+    } catch (error) {
+      sendEventWriteError(response, error, 'Unable to book tickets.');
     }
   });
 
