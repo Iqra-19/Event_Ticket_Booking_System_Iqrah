@@ -131,4 +131,10 @@
 - Applied `003_create_bookings.sql` to development in one transaction. Before committing, verified the eight required columns, defaults, primary key, four check constraints, restrictive user and event foreign keys, both lookup indexes, and an empty bookings table. The existing user and event relations were preserved. The migration performed no writes to existing rows.
 - A real headless Chrome walkthrough used the exact tracked `0f3f7a8` snapshot with loopback Express and Vite connected only to development. A disposable customer booked two of five seats at ₹500 each. The catalog showed three seats, the database showed exactly one confirmed booking and three seats, and My Bookings showed the stored ₹1,000 total.
 - Cancellation retained the same row as Cancelled, kept the ₹1,000 total, and removed its Cancel action. The catalog and database showed five restored seats and the persisted booking remained cancelled. Cleanup removed only the generated booking, event, and customer and verified their absence by exact IDs before committing cleanup.
-- The isolated integration suite remains the evidence for concurrent requests and rollback. Development verification passed. Formal sign-off is pending.
+- The isolated integration suite remains the evidence for concurrent requests and rollback. Development verification passed.
+
+## Final review and formal sign-off
+
+- The spec reviewer approved the technical review of `origin/main` revision `d8926ac`. All 40 acceptance criteria passed review, all 18 tasks have supporting evidence, and no blocking findings remain. The review confirmed the verified development migration and smoke test, explicit `READ COMMITTED` isolation, and transactional seat and booking consistency.
+- The frontend reviewer passed the change with one nonblocking observation. The plan describes merging the returned booking fields after cancellation. The UI merges the returned status and preserves the existing booking details because the API changes only status. FR-036 is satisfied.
+- The requester formally approved Story 5 in the Story 5 conversation on 2026-12-12 based on the implementation, verification evidence, and technical reviews. Story 5 is complete.
