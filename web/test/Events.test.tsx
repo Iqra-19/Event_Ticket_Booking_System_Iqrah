@@ -254,6 +254,42 @@ it('Story 5 T010 ignores a catalog response superseded by a successful booking',
   expect(screen.queryByText('5 available')).toBeNull();
 });
 
+it.each(['current', 'superseded'] as const)('Story 5 T010 handles a 401 for the %s booking session', async (session) => {
+  const booking = deferResponse();
+  const { fetchApi, catalog, write } = sessionFetch();
+  catalog.mockImplementation(() => Promise.resolve(Response.json({ events: [{ ...event, availableSeats: 5 }] })));
+  write.mockReturnValueOnce(booking.promise);
+
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  fireEvent.click(screen.getByRole('button', { name: `Book ${event.name}` }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  if (session === 'superseded') {
+    fireEvent.click(screen.getByRole('link', { name: 'Visit dashboard' }));
+    await screen.findByText(user.name);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await signIn();
+    openCatalog();
+    await screen.findByRole('heading', { name: event.name });
+  }
+  await act(async () => {
+    booking.resolve(new Response(null, { status: 401 }));
+    await booking.promise;
+  });
+  if (session === 'current') {
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByLabelText('Current route').textContent).toBe('/login');
+  } else {
+    expect(screen.getByLabelText('Current route').textContent).toBe('/events');
+    expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events`, expect.objectContaining({
+      headers: { Authorization: 'Bearer new-token' },
+    }));
+    expect(screen.getByText('5 available')).toBeTruthy();
+  }
+});
+
 it('T005 redirects a signed-out events visit to sign-in without requesting the catalog', async () => {
   const fetchApi = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }));
   openApp('/events', fetchApi);
