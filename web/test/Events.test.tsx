@@ -492,7 +492,7 @@ it('T018 returns to the filtered catalog on cancel without saving', async () => 
   expect(write).not.toHaveBeenCalled();
 });
 
-it('T018 sends signed-out direct visits to sign-in', async () => {
+it('T018 T020 sends signed-out direct visits to sign-in', async () => {
   const { fetchApi, profile, write } = sessionFetch();
   openApp('/events/new', fetchApi);
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
@@ -500,7 +500,7 @@ it('T018 sends signed-out direct visits to sign-in', async () => {
   expect(write).not.toHaveBeenCalled();
 });
 
-it.each(['admin', 'customer', 'profile error'])('T018 gates direct and refreshed creation visits for %s', async (role) => {
+it.each(['admin', 'customer', 'profile error'])('T018 T020 gates direct and refreshed creation visits for %s', async (role) => {
   const { fetchApi, profile, catalog, write } = sessionFetch();
   const app = openApp('/login', fetchApi);
   await signIn();
@@ -517,11 +517,49 @@ it.each(['admin', 'customer', 'profile error'])('T018 gates direct and refreshed
     openApp('/events/new', fetchApi);
     expect(await screen.findByRole('form', { name: 'Create event' })).toBeTruthy();
   } else {
-    if (role === 'customer') await screen.findByRole('heading', { name: 'Upcoming events' });
-    else expect((await screen.findByRole('alert')).textContent).toBe('Unable to verify event permissions.');
+    if (role === 'customer') {
+      expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeTruthy();
+      expect(screen.getByRole('alert').textContent).toBe('Admin access is required.');
+      fireEvent.click(screen.getByRole('link', { name: 'Back to events' }));
+      expect(await screen.findByRole('heading', { name: 'Upcoming events' })).toBeTruthy();
+    } else expect((await screen.findByRole('alert')).textContent).toBe('Unable to verify event permissions.');
     expect(screen.queryByRole('form', { name: 'Create event' })).toBeNull();
   }
   expect(write).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['Create event', 'Save event'],
+  ['Edit event', 'Save event'],
+  ['Delete event', 'Delete event'],
+  ['Add seats', 'Add seats'],
+])('T020 shows access denial after a forbidden %s write and keeps the session', async (formName, submitName) => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockImplementation(async () => Response.json({ events: [event] }));
+  write.mockResolvedValueOnce(Response.json({
+    error: { code: 'FORBIDDEN', message: 'Admin access is required.' },
+  }, { status: 403 }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  if (formName === 'Create event') {
+    fireEvent.click(await screen.findByRole('link', { name: 'Add event' }));
+  } else {
+    const action = formName === 'Add seats' ? 'Add seats to' : formName.split(' ')[0];
+    fireEvent.click(await screen.findByRole('button', { name: `${action} ${event.name}` }));
+  }
+  const form = within(await screen.findByRole('form', { name: formName }));
+  if (formName === 'Create event') fillNewEvent(form);
+  if (formName === 'Add seats') fireEvent.change(form.getByLabelText('Seats to add'), { target: { value: '12' } });
+  fireEvent.click(form.getByRole('button', { name: submitName }));
+
+  expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeTruthy();
+  expect(screen.getByRole('alert').textContent).toBe('Admin access is required.');
+  expect(screen.queryByRole('form', { name: formName })).toBeNull();
+  fireEvent.click(screen.getByRole('link', { name: 'Back to events' }));
+  expect(await screen.findByRole('heading', { name: event.name })).toBeTruthy();
+  expect(screen.getByText('Sold out')).toBeTruthy();
+  expect(write).toHaveBeenCalledOnce();
 });
 
 it('T019 restricts the picker and rejects past and equal start times', async () => {
@@ -647,8 +685,8 @@ it.each([
   const { fetchApi, catalog, write } = eventAdminFetch();
   catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
   write.mockResolvedValueOnce(Response.json({
-    error: { code: 'FORBIDDEN', message: 'Admin access is required.' },
-  }, { status: 403 }));
+    error: { code: 'VALIDATION_ERROR', message: 'Unable to complete this change.' },
+  }, { status: 400 }));
   openApp('/login', fetchApi);
   await signIn();
   openCatalog();
@@ -657,7 +695,7 @@ it.each([
   if (formName === 'Add seats') fireEvent.change(form.getByLabelText('Seats to add'), { target: { value: '12' } });
   fireEvent.click(form.getByRole('button', { name: formName }));
 
-  expect((await form.findByRole('alert')).textContent).toBe('Admin access is required.');
+  expect((await form.findByRole('alert')).textContent).toBe('Unable to complete this change.');
   expect(screen.getByRole('heading', { name: event.name })).toBeTruthy();
   expect(screen.getByText('Sold out')).toBeTruthy();
   expect(catalog).toHaveBeenCalledOnce();
