@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { CatalogNavigation } from './EventCreatePage';
 import EventAccessDenied from './EventAccessDenied';
+import EventBooking from './EventBooking';
 import EventDetailsForm, { type EventDetails } from './EventDetailsForm';
 import EventInventoryForm, { type InventoryChange } from './EventInventoryForm';
 import { EventPermissionsProvider, useCanManageEvents } from './EventPermissions';
@@ -246,6 +247,14 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
                   <dt>Availability</dt>
                   <dd>{event.availableSeats === 0 ? 'Sold out' : `${event.availableSeats} available`}</dd>
                 </dl>
+                <EventBooking event={event} token={token} onUnauthorized={onUnauthorized}
+                  onBooked={(availableSeats) => setCatalog((current) => current.status === 'ready'
+                    ? {
+                      status: 'ready',
+                      events: current.events.map((item) => item.id === event.id ? { ...item, availableSeats } : item),
+                    }
+                    : current)}
+                />
                 {canManageEvents && (
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button type="button" aria-label={`Edit ${event.name}`}
