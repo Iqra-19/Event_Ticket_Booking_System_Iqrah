@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { withTransaction } from '../database/transaction.ts';
-import { serializeBooking, type BookingRow } from './book.ts';
+import { BookingError, serializeBooking, type BookingRow } from './book.ts';
 
 export function cancelBooking(pool: Pool, bookingId: string, userId: string, now: () => Date) {
   return withTransaction(pool, async (client) => {
@@ -8,7 +8,8 @@ export function cancelBooking(pool: Pool, bookingId: string, userId: string, now
       'SELECT event_id, user_id FROM bookings WHERE id = $1',
       [bookingId],
     );
-    if (!reference || reference.user_id !== userId) throw new Error('Booking is unavailable.');
+    if (!reference) throw new BookingError(404, 'BOOKING_NOT_FOUND', 'The booking was not found.');
+    if (reference.user_id !== userId) throw new Error('Booking is unavailable.');
 
     const { rows: [event] } = await client.query<{ starts_at: Date }>(
       'SELECT starts_at FROM events WHERE id = $1 FOR UPDATE', [reference.event_id],

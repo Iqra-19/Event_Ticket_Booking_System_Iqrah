@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import type { Pool } from 'pg';
 import { string, ValidationError } from 'yup';
-import { serializeBooking, type BookingRow } from './book.ts';
+import { BookingError, serializeBooking, type BookingRow } from './book.ts';
 import { cancelBooking } from './cancel.ts';
 
 type BookingHistoryRow = BookingRow & { event_name: string; venue: string; starts_at: Date };
@@ -40,6 +40,10 @@ export function createBookingsRouter(getDatabase: () => Pool, requireAuth: Reque
     } catch (error) {
       if (error instanceof ValidationError) {
         response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: error.message } });
+        return;
+      }
+      if (error instanceof BookingError) {
+        response.status(error.status).json({ error: { code: error.code, message: error.message } });
         return;
       }
       response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Unable to cancel booking.' } });
