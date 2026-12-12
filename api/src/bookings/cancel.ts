@@ -24,7 +24,7 @@ export function cancelBooking(pool: Pool, bookingId: string, userId: string, now
       throw new BookingError(409, 'BOOKING_ALREADY_CANCELLED', 'This booking is already cancelled.');
     }
     if (event.starts_at <= now()) {
-      throw new Error('Booking cannot be cancelled.');
+      throw new BookingError(409, 'EVENT_STARTED', 'The event has already started.');
     }
 
     const { rows: [booking] } = await client.query<BookingRow>(
