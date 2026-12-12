@@ -61,3 +61,15 @@ it('Story 5 T013 displays the signed-in customer’s booking details and stored 
     method: 'GET', headers: { Authorization: 'Bearer current-token' },
   }));
 });
+
+it('Story 5 T013 opens My Bookings from the signed-in dashboard', async () => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history } = historyFetch();
+  history.mockResolvedValueOnce(Response.json({ bookings: [] }));
+  openApp('/dashboard', fetchApi);
+  const link = screen.getByRole('link', { name: 'My Bookings' });
+  expect(link.getAttribute('href')).toBe('/bookings');
+  fireEvent.click(link);
+  expect(await screen.findByRole('heading', { name: 'My Bookings' })).toBeTruthy();
+  expect(await screen.findByText('You have no bookings yet.')).toBeTruthy();
+});
