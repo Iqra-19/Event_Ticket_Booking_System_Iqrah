@@ -36,9 +36,44 @@ type EventRow = {
   available_seats: number;
 };
 
-export function createEventsRouter(getDatabase: () => Pool, requireAuth: RequestHandler, requireAdmin: RequestHandler) {
+function serializeEvent(event: EventRow) {
+  const rupees = Math.floor(event.ticket_price_paise / 100);
+  const paise = String(event.ticket_price_paise % 100).padStart(2, '0');
+  return {
+    id: event.id,
+    eventCode: event.event_code,
+    name: event.name,
+    venue: event.venue,
+    category: event.category,
+    startsAt: event.starts_at.toISOString(),
+    ticketPrice: `${rupees}.${paise}`,
+    availableSeats: event.available_seats,
+  };
+}
+
+export function createEventsRouter(
+  getDatabase: () => Pool,
+  requireAuth: RequestHandler,
+  requireAdmin: RequestHandler,
+  now: () => Date = () => new Date(),
+) {
   const router = Router();
   router.use(requireAuth);
+
+  router.get('/', async (_request, response) => {
+    try {
+      const { rows } = await getDatabase().query<EventRow>(
+        `SELECT id, event_code, name, venue, category, starts_at, ticket_price_paise, available_seats
+         FROM events
+         WHERE starts_at > $1
+         ORDER BY starts_at ASC, id ASC`,
+        [now()],
+      );
+      response.status(200).json({ events: rows.map(serializeEvent) });
+    } catch {
+      response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Unable to list events.' } });
+    }
+  });
 
   router.post('/', requireAdmin, async (request, response) => {
     try {
@@ -57,18 +92,7 @@ export function createEventsRouter(getDatabase: () => Pool, requireAuth: Request
         [input.eventCode, input.name, input.venue, input.category, input.startsAt,
           priceInPaise(input.ticketPrice), input.availableSeats],
       );
-      const rupees = Math.floor(event.ticket_price_paise / 100);
-      const paise = String(event.ticket_price_paise % 100).padStart(2, '0');
-      response.status(201).json({ event: {
-        id: event.id,
-        eventCode: event.event_code,
-        name: event.name,
-        venue: event.venue,
-        category: event.category,
-        startsAt: event.starts_at.toISOString(),
-        ticketPrice: `${rupees}.${paise}`,
-        availableSeats: event.available_seats,
-      } });
+      response.status(201).json({ event: serializeEvent(event) });
     } catch (error) {
       if (error instanceof ValidationError) {
         response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: error.message } });

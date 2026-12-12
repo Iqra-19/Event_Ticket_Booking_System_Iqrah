@@ -44,7 +44,7 @@ test('Story 4 T004 lists strictly upcoming events in start and ID order', async 
     expect(response.status).toBe(200);
     const { events } = response.body;
     expect(Array.isArray(events)).toBe(true);
-    const ownedIds = new Set(seeds.map(({ id }) => id));
+    const ownedIds = new Set<string>(seeds.map(({ id }) => id));
     expect(events.filter(({ id }: { id: string }) => ownedIds.has(id)))
       .toEqual([seeds[3], seeds[1], seeds[0]].map(({ id, eventCode, startsAt, seats }) => ({
         id, eventCode, startsAt, name: 'Upcoming fixture', venue: 'Concert Hall',
