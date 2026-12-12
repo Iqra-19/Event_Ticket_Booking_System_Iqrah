@@ -276,30 +276,34 @@ export function createEventsRouter(
     try {
       const id = await eventIdInput.validate(request.params.id);
       const { seats } = await addSeatsInput.validate(request.body);
-      // The locked row gives concurrent increments the latest count and distinguishes overflow from deletion.
-      const { rows: [result] } = await getDatabase().query<(EventRow | { id: null }) & { found: boolean }>(
-        `WITH target AS (
-           SELECT id, available_seats FROM events WHERE id = $1 FOR UPDATE
-         ), updated AS (
-           UPDATE events
-           SET available_seats = target.available_seats + $2::int
-           FROM target
-           WHERE events.id = target.id AND target.available_seats <= $3::int - $2::int
-           RETURNING events.id, event_code, name, venue, category, starts_at, ticket_price_paise, events.available_seats
-         )
-         SELECT updated.*, EXISTS (SELECT 1 FROM target) AS found
-         FROM (VALUES (1)) AS result
-         LEFT JOIN updated ON TRUE`,
-        [id, seats, maxInteger],
-      );
-      if (!result.found) {
+      const event = await withTransaction(getDatabase(), async (client) => {
+        const { rows: [target] } = await client.query<Pick<EventRow, 'available_seats'>>(
+          'SELECT available_seats FROM events WHERE id = $1 FOR UPDATE',
+          [id],
+        );
+        if (!target) return undefined;
+
+        // A separate statement sees bookings committed while the event lock was held elsewhere.
+        const { rows: [{ reserved }] } = await client.query<{ reserved: string }>(
+          "SELECT COALESCE(SUM(tickets), 0)::text AS reserved FROM bookings WHERE event_id = $1 AND status = 'confirmed'",
+          [id],
+        );
+        const capacity = BigInt(target.available_seats) + BigInt(reserved) + BigInt(seats);
+        if (capacity > BigInt(maxInteger)) {
+          throw new ValidationError('Adding that many seats would exceed the availability limit.');
+        }
+        const { rows: [updated] } = await client.query<EventRow>(
+          `UPDATE events SET available_seats = available_seats + $2::int WHERE id = $1
+           RETURNING id, event_code, name, venue, category, starts_at, ticket_price_paise, available_seats`,
+          [id, seats],
+        );
+        return updated;
+      });
+      if (!event) {
         sendEventNotFound(response);
         return;
       }
-      if (result.id === null) {
-        throw new ValidationError('Adding that many seats would exceed the availability limit.');
-      }
-      response.status(200).json({ event: serializeEvent(result) });
+      response.status(200).json({ event: serializeEvent(event) });
     } catch (error) {
       sendEventWriteError(response, error, 'Unable to add seats.');
     }
