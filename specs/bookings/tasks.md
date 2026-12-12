@@ -64,6 +64,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T004`. Send missing and invalid JWTs with otherwise valid requests and with malformed input. Expect the existing 401 envelope before route validation and unchanged booking and inventory data.
 
+- [x] Verified booking authentication precedes route validation and preserves data. [T004 evidence](notes.md#t004--require-authentication-for-booking)
+
 #### T005 — Enforce the booking start boundary
 
 **Depends on:** T004

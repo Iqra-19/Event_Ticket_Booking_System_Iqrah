@@ -24,3 +24,8 @@
 - Insufficient-seats Red `3ab2a57` showed `500` instead of `409`; Green `3903340` verified too few seats, sold-out inventory, and a quantity above PostgreSQL's integer range.
 - Missing-event Red `95177cf` showed `500` instead of `404`; Green `80da9a3` returned `EVENT_NOT_FOUND` without writes.
 - The exact Green snapshot passed API type checking and all 99 API tests across 19 files on the isolated Neon test branch.
+
+## T004 — Require authentication for booking
+
+- Coverage commit `6fc8a09` passed on the first run. The existing authentication middleware returns `401 UNAUTHENTICATED` for missing and invalid tokens before evaluating valid or malformed booking input. No booking or inventory data changed.
+- The exact coverage snapshot passed API type checking and all 100 tests across 19 files on the isolated Neon test branch.
