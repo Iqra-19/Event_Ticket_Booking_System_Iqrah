@@ -200,3 +200,104 @@ test('Story 5 T015 checks the event start after a cancellation waited for its lo
     await fixtures.close();
   }
 }, 60_000);
+
+test('Story 5 T016 restores seats once when cancellation requests race', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const customer = await createAccount(fixtures);
+    const eventId = await createEvent(fixtures, 3);
+    const booking = await seedBooking(fixtures, customer.id, eventId);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const locker = await fixtures.pool.connect();
+    let pending;
+    try {
+      await locker.query('BEGIN');
+      await locker.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [eventId]);
+      const { rows: [{ pid }] } = await locker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      const cancel = () => client.post(`/api/bookings/${booking.id}/cancel`).set('Authorization', `Bearer ${customer.token}`);
+      pending = Promise.all([cancel(), cancel()]);
+      await waitForBlockedTransaction(fixtures.pool, pid);
+    } finally {
+      try {
+        await locker.query('ROLLBACK');
+      } finally {
+        locker.release();
+        await pending;
+      }
+    }
+    const responses = await pending;
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(responses.find(({ status }) => status === 200)?.body).toMatchObject({ availableSeats: 5 });
+    expect(responses.find(({ status }) => status === 409)?.body).toMatchObject({
+      error: { code: 'BOOKING_ALREADY_CANCELLED' },
+    });
+    await expectInventory(fixtures, booking.id, 'cancelled', 5);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T016 rolls back cancellation when seat restoration fails', async () => {
+  const fixtures = bookingFixtures();
+  const seatLimit = 2_147_483_647;
+  try {
+    const customer = await createAccount(fixtures);
+    // Only this event bypasses the add-seats guard. Restoring the two seats must overflow PostgreSQL integer.
+    const eventId = await createEvent(fixtures, seatLimit);
+    const booking = await seedBooking(fixtures, customer.id, eventId);
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post(`/api/bookings/${booking.id}/cancel`).set('Authorization', `Bearer ${customer.token}`);
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({ error: { code: 'INTERNAL_ERROR', message: 'Unable to cancel booking.' } });
+    await expectInventory(fixtures, booking.id, 'confirmed', seatLimit);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test.each(['addition', 'cancellation'] as const)(
+  'Story 5 T016 stays within capacity when the %s obtains the event lock first',
+  async (first) => {
+    const fixtures = bookingFixtures();
+    const seatLimit = 2_147_483_647;
+    try {
+      const [customer, admin] = await Promise.all([createAccount(fixtures), createAccount(fixtures, 'admin')]);
+      const eventId = await createEvent(fixtures, seatLimit - 3);
+      const booking = await seedBooking(fixtures, customer.id, eventId);
+      const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+      const addSeats = () => client.post(`/api/events/${eventId}/add-seats`).set('Authorization', `Bearer ${admin.token}`)
+        .send({ seats: 2 }).then((response) => response);
+      const cancel = () => client.post(`/api/bookings/${booking.id}/cancel`)
+        .set('Authorization', `Bearer ${customer.token}`).then((response) => response);
+      const locker = await fixtures.pool.connect();
+      let addition;
+      let cancellation;
+      try {
+        await locker.query('BEGIN');
+        await locker.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [eventId]);
+        const { rows: [{ pid }] } = await locker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+        if (first === 'addition') addition = addSeats();
+        else cancellation = cancel();
+        await waitForBlockedTransaction(fixtures.pool, pid);
+        addition ??= addSeats();
+        cancellation ??= cancel();
+      } finally {
+        try {
+          await locker.query('ROLLBACK');
+        } finally {
+          locker.release();
+          await Promise.all([addition, cancellation]);
+        }
+      }
+      const [added, cancelled] = await Promise.all([addition, cancellation]);
+      expect(added.status).toBe(400);
+      expect(added.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+      expect(cancelled.status).toBe(200);
+      expect(cancelled.body).toMatchObject({ availableSeats: seatLimit - 1 });
+      await expectInventory(fixtures, booking.id, 'cancelled', seatLimit - 1);
+    } finally {
+      await fixtures.close();
+    }
+  },
+  60_000,
+);
