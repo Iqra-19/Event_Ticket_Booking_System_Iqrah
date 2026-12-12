@@ -32,7 +32,7 @@ function NavigationFixture() {
 function openApp(path: string, fetchApi: typeof fetch) {
   vi.stubEnv('VITE_API_BASE_URL', `${apiBase}/`);
   vi.stubGlobal('fetch', fetchApi);
-  render(<MemoryRouter initialEntries={[path]}><App /><NavigationFixture /></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={[path]}><App /><NavigationFixture /></MemoryRouter>);
 }
 
 async function signIn() {
@@ -369,7 +369,7 @@ function eventAdminFetch() {
   return mocks;
 }
 
-it('T014 creates an event with initial seats and refreshes the applied search', async () => {
+it('T014 T018 creates an event on a separate page and refreshes the applied search', async () => {
   vi.stubEnv('TZ', 'Asia/Kolkata');
   const created = { ...event, ...eventDraft, id: 'created-event', availableSeats: 12 };
   const { fetchApi, catalog, write } = eventAdminFetch();
@@ -383,7 +383,10 @@ it('T014 creates an event with initial seats and refreshes the applied search', 
   await screen.findByRole('heading', { name: event.name });
   submitSearch('Music');
   await screen.findByRole('heading', { name: event.name });
-  fireEvent.click(await screen.findByRole('button', { name: 'Create event' }));
+  fireEvent.click(await screen.findByRole('link', { name: 'Add event' }));
+  expect(screen.getByLabelText('Current route').textContent).toBe('/events/new');
+  expect(await screen.findByRole('heading', { name: 'Add event' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Upcoming events' })).toBeNull();
   const form = within(screen.getByRole('form', { name: 'Create event' }));
   fillNewEvent(form);
   fireEvent.click(form.getByRole('button', { name: 'Save event' }));
@@ -396,6 +399,9 @@ it('T014 creates an event with initial seats and refreshes the applied search', 
     ...eventDraft, startsAt: '2030-06-21T19:30:00.000+05:30', availableSeats: 12,
   });
   expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events/search?name=Music`, expect.anything());
+  expect(screen.getByLabelText('Current route').textContent).toBe('/events');
+  expect(screen.getByText('Event created.')).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>('Event name').value).toBe('Music');
   expect(screen.queryByRole('form', { name: 'Create event' })).toBeNull();
 });
 
@@ -429,7 +435,7 @@ it('T014 edits through the same form and omits availability from the request', a
   expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events`, expect.anything());
 });
 
-it('T014 validates the form and retains inputs when the server rejects a save', async () => {
+it('T014 T018 validates the form and retains inputs on the creation page after a failed save', async () => {
   const { fetchApi, catalog, write } = eventAdminFetch();
   catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
   write.mockResolvedValueOnce(Response.json({
@@ -438,8 +444,8 @@ it('T014 validates the form and retains inputs when the server rejects a save', 
   openApp('/login', fetchApi);
   await signIn();
   openCatalog();
-  fireEvent.click(await screen.findByRole('button', { name: 'Create event' }));
-  const form = within(screen.getByRole('form', { name: 'Create event' }));
+  fireEvent.click(await screen.findByRole('link', { name: 'Add event' }));
+  const form = within(await screen.findByRole('form', { name: 'Create event' }));
   fillNewEvent(form);
   fireEvent.change(form.getByLabelText('Initial seats'), { target: { value: '-1' } });
   fireEvent.change(form.getByLabelText('Ticket price (INR)'), { target: { value: '1.005' } });
@@ -455,7 +461,7 @@ it('T014 validates the form and retains inputs when the server rejects a save', 
   expect(form.getByLabelText<HTMLInputElement>('Event name').value).toBe(eventDraft.name);
   expect(form.getByLabelText<HTMLInputElement>('Ticket price (INR)').value).toBe(eventDraft.ticketPrice);
   expect(catalog).toHaveBeenCalledOnce();
-  expect(screen.getByRole('heading', { name: event.name })).toBeTruthy();
+  expect(screen.getByLabelText('Current route').textContent).toBe('/events/new');
 });
 
 it('T014 hides create and edit controls from customers', async () => {
@@ -465,8 +471,55 @@ it('T014 hides create and edit controls from customers', async () => {
   await signIn();
   openCatalog();
   await screen.findByRole('heading', { name: event.name });
-  expect(screen.queryByRole('button', { name: 'Create event' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Add event' })).toBeNull();
   expect(screen.queryByRole('button', { name: `Edit ${event.name}` })).toBeNull();
+});
+
+it('T018 returns to the filtered catalog on cancel without saving', async () => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockImplementation(async () => Response.json({ events: [event] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  submitSearch('Music');
+  fireEvent.click(await screen.findByRole('link', { name: 'Add event' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+  await screen.findByRole('heading', { name: event.name });
+  expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events/search?name=Music`, expect.anything());
+  expect(write).not.toHaveBeenCalled();
+});
+
+it('T018 sends signed-out direct visits to sign-in', async () => {
+  const { fetchApi, profile, write } = sessionFetch();
+  openApp('/events/new', fetchApi);
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+  expect(profile).not.toHaveBeenCalled();
+  expect(write).not.toHaveBeenCalled();
+});
+
+it.each(['admin', 'customer', 'profile error'])('T018 gates direct and refreshed creation visits for %s', async (role) => {
+  const { fetchApi, profile, catalog, write } = sessionFetch();
+  const app = openApp('/login', fetchApi);
+  await signIn();
+  app.unmount();
+  catalog.mockImplementation(async () => Response.json({ events: [] }));
+  profile.mockImplementation(async () => role === 'profile error'
+    ? new Response(null, { status: 503 })
+    : Response.json({ user: { ...user, role } }));
+  const direct = openApp('/events/new', fetchApi);
+
+  if (role === 'admin') {
+    expect(await screen.findByRole('form', { name: 'Create event' })).toBeTruthy();
+    direct.unmount();
+    openApp('/events/new', fetchApi);
+    expect(await screen.findByRole('form', { name: 'Create event' })).toBeTruthy();
+  } else {
+    if (role === 'customer') await screen.findByRole('heading', { name: 'Upcoming events' });
+    else expect((await screen.findByRole('alert')).textContent).toBe('Unable to verify event permissions.');
+    expect(screen.queryByRole('form', { name: 'Create event' })).toBeNull();
+  }
+  expect(write).not.toHaveBeenCalled();
 });
 
 it('T015 confirms delete, accepts an empty 204, and reloads the applied search', async () => {
