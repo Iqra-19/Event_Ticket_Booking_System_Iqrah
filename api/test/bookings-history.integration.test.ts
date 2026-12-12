@@ -1,0 +1,47 @@
+import request from 'supertest';
+import { expect, test } from 'vitest';
+import { createApp } from '../src/app.ts';
+import { bookingFixtures, createAccount, createEvent } from './support/booking-fixtures.ts';
+
+test('Story 5 T011 lists only the signed-in customer bookings in stable order', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const [customer, outsider] = await Promise.all([createAccount(fixtures), createAccount(fixtures)]);
+    const firstStart = new Date('2030-01-03T15:00:00.000Z');
+    const secondStart = new Date('2030-02-03T15:00:00.000Z');
+    const firstEvent = await createEvent(fixtures, 3, 50000, firstStart);
+    const secondEvent = await createEvent(fixtures, 2, 50000, secondStart);
+    const recent = '2026-10-02T12:00:00.000Z';
+    const earlier = '2026-10-01T12:00:00.000Z';
+
+    async function seed(userId: string, eventId: string, bookedAt: string) {
+      const { rows: [{ id }] } = await fixtures.pool.query<{ id: string }>(
+        `INSERT INTO bookings (user_id, event_id, tickets, unit_price_paise, total_price_paise, booked_at)
+         VALUES ($1, $2, 2, 50000, 100000, $3) RETURNING id`,
+        [userId, eventId, bookedAt],
+      );
+      return id;
+    }
+
+    const oldId = await seed(customer.id, firstEvent, earlier);
+    const tied = [
+      { id: await seed(customer.id, firstEvent, recent), eventId: firstEvent, startsAt: firstStart.toISOString() },
+      { id: await seed(customer.id, secondEvent, recent), eventId: secondEvent, startsAt: secondStart.toISOString() },
+    ].sort((first, second) => first.id < second.id ? -1 : 1);
+    await seed(outsider.id, secondEvent, recent);
+
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .get('/api/bookings/me').set('Authorization', `Bearer ${customer.token}`);
+    expect(response.status).toBe(200);
+    const details = {
+      userId: customer.id, tickets: 2, unitPrice: '500.00', totalPrice: '1000.00', status: 'confirmed',
+      eventName: 'Booking test event', venue: 'Hall',
+    };
+    expect(response.body).toEqual({ bookings: [
+      ...tied.map((booking) => ({ ...booking, ...details, bookedAt: recent })),
+      { ...details, id: oldId, eventId: firstEvent, startsAt: firstStart.toISOString(), bookedAt: earlier },
+    ] });
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
