@@ -1,42 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { parse } from 'dotenv';
-import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { expect, test, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
-import { createBookingFixtures, waitForBlockedTransaction } from './support/booking-fixtures.ts';
-
-function bookingFixtures() {
-  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
-  return createBookingFixtures(TEST_DATABASE_URL);
-}
-
-async function createAccount(fixtures: ReturnType<typeof bookingFixtures>, role: 'customer' | 'admin' = 'customer') {
-  const { rows: [{ id }] } = await fixtures.pool.query<{ id: string }>(
-    'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id',
-    ['Booking test account', fixtures.uniqueEmail(), 'fixture-not-used-for-password-authentication', role],
-  );
-  const token = jwt.sign({}, fixtures.signingSecret, { algorithm: 'HS256', subject: id, expiresIn: 3600 });
-  return { id, token };
-}
+import { bookingFixtures, createAccount, createEvent, waitForBlockedTransaction } from './support/booking-fixtures.ts';
 
 async function signIn(fixtures: ReturnType<typeof bookingFixtures>) {
   return (await createAccount(fixtures)).token;
-}
-
-async function createEvent(
-  fixtures: ReturnType<typeof bookingFixtures>,
-  seats: number,
-  priceInPaise = 50000,
-  startsAt = new Date(Date.now() + 3_600_000),
-) {
-  const { rows: [{ id }] } = await fixtures.pool.query<{ id: string }>(
-    `INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price_paise, available_seats)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [fixtures.uniqueEventCode(), 'Booking test event', 'Hall', 'Music', startsAt, priceInPaise, seats],
-  );
-  return id;
 }
 
 test.each([
