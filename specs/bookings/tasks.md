@@ -44,6 +44,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T002`. With a signed-in customer and five upcoming seats at ₹500 each, POST two tickets and expect 201 with the authenticated account, matching event, confirmed status, server timestamp, two tickets, unitPrice "500.00", totalPrice "1000.00", and three seats. Read both persisted rows and verify they agree. Commit the observed assertion Red before production behavior.
 
+- [x] Verified the confirmation response, persisted booking and inventory, and API regression suite. [T002 evidence](notes.md#t002--confirm-a-booking-with-book-01)
+
 #### T003 — Check booking quantity, availability, and event lookup
 
 **Depends on:** T002
