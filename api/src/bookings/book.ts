@@ -49,8 +49,11 @@ export async function bookTickets(database: Pool, eventId: string, userId: strin
       'SELECT starts_at, ticket_price_paise, available_seats FROM events WHERE id = $1 FOR UPDATE',
       [eventId],
     );
+    if (!event) {
+      throw new BookingError(404, 'EVENT_NOT_FOUND', 'The event was not found.');
+    }
     const bookedAt = now();
-    if (!event || event.starts_at <= bookedAt) {
+    if (event.starts_at <= bookedAt) {
       throw new Error('Booking is unavailable.');
     }
     if (event.available_seats < tickets) {
