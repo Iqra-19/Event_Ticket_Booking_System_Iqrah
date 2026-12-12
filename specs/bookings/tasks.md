@@ -188,6 +188,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T016`. Send concurrent cancellations on separate connections and expect one 200, one 409 BOOKING_ALREADY_CANCELLED, one cancelled row and one seat restoration. Induce a fixture-scoped restoration failure after the status write and verify sanitized error, unchanged status and availability, and a usable pool. Race cancellation with add-seats near the limit and verify the combined capacity never goes over the bound.
 
+- [x] Verified one restoration, transactional rollback, and both capacity race orders. [T016 evidence](notes.md#t016--verify-one-restoration-and-cancellation-rollback)
+
 #### T017 — Complete cancellation in My Bookings
 
 **Depends on:** T016

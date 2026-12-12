@@ -93,3 +93,9 @@
 - First-run coverage `0b51879` verified missing and invalid authentication and malformed booking IDs without changes.
 - Missing booking `6e3387f` / `003efbe`, owner-only cancellation `4e0d4c1` / `26abab0`, and already-cancelled precedence `974f5ff` / `b7d1dce` each recorded a separate Red and Green. Verified the expected codes and unchanged inventory and booking status.
 - Start boundary `a9da850` / `38bf0bd` recorded a separate Red and Green for the edited start time and the time observed after a real row-lock wait. The exact final API snapshot passed type checking and all 121 tests across 21 files on isolated Neon.
+
+## T016 — Verify one restoration and cancellation rollback
+
+- First-run coverage `5155578` verified that simultaneous cancellations return one `200` and one `409 BOOKING_ALREADY_CANCELLED`, leaving one cancelled booking and restoring seats once.
+- A synthetic event at PostgreSQL's integer maximum forced the restoration update to fail after the status write. The route returned a sanitized `500`, the booking stayed confirmed, and the pool could query the unchanged seat count. No schema changes were needed.
+- Both lock orders for a cancellation racing an over-capacity seat addition returned the expected outcomes and kept the combined capacity within its bound. The exact API snapshot passed type checking and all 125 tests across 21 files on isolated Neon.
