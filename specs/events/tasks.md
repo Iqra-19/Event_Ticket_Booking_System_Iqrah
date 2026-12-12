@@ -119,7 +119,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `api/`, run `npm test -- -t T010`. Expect a valid edit to return `200 { event }`, retain its own code, and preserve seats. Test invalid required fields, date, price, and submitted availability for `400`; another event’s equivalent code for `409`; malformed ID for `400`; absent well-formed UUID for `404`; unauthenticated request for `401`; and customer request for `403`. Assert existing rows remain unchanged on failure.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified admin edits, preserved availability, and unchanged records after rejected edits. [T010 evidence](notes.md#t010--edit-event-details)
 
 ### T011 — Delete an event
 

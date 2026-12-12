@@ -63,3 +63,9 @@
 - Red commit `ba5416f` captured filtered searches showing generic catalog messages for empty results and errors. List loading, empty and error states and the stale-response sequence already passed and were recorded as added coverage.
 - Green commit `bf9b934` shows distinct feedback for empty or failed searches. Deferred requests verify that a late list success and a late search failure cannot replace the newest results.
 - All five focused tests, all 42 web tests, TypeScript checking, and the production build passed on the staged snapshot. Workspace type checking also passed. The tests used mocked API responses.
+
+## T010 — Edit event details
+
+- Red commit `14f5148` captured the missing edit route and its failure cases. Requests without a session already returned `401` and were recorded as added coverage.
+- Green commit `46fb1c7` adds admin-only `PUT /api/events/:id`. It shares input normalization, validation, the event response shape, and duplicate-code handling with creation. Its SQL leaves availability out of the update. Tests verify persistence when retaining or changing an event code, required fields, invalid date and price, rejected seat values, conflicting codes, malformed and missing IDs, and unchanged records after unauthorized or invalid requests.
+- Both focused tests, all 75 API tests across 13 files, and TypeScript checking passed on the exact staged snapshot. The full suite ran serially with one retry allowed and used only `TEST_DATABASE_URL` for database connections.
