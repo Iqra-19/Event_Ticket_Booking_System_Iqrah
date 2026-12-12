@@ -37,6 +37,9 @@ const createInput = editInput.shape({
 const eventIdInput = string().required().matches(
   /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i, 'Enter a valid event ID.',
 ).strict();
+const addSeatsInput = object({
+  seats: number().required().integer().min(1).max(maxInteger),
+}).required().strict();
 
 function normalizeEventDetails({ eventCode, name, venue, category, startsAt, ticketPrice }: Record<string, unknown>) {
   return {
@@ -211,6 +214,39 @@ export function createEventsRouter(
       response.status(204).end();
     } catch (error) {
       sendEventWriteError(response, error, 'Unable to delete the event.');
+    }
+  });
+
+  router.post('/:id/add-seats', requireAdmin, async (request, response) => {
+    try {
+      const id = await eventIdInput.validate(request.params.id);
+      const { seats } = await addSeatsInput.validate(request.body);
+      // The locked row gives concurrent increments the latest count and distinguishes overflow from deletion.
+      const { rows: [result] } = await getDatabase().query<(EventRow | { id: null }) & { found: boolean }>(
+        `WITH target AS (
+           SELECT id, available_seats FROM events WHERE id = $1 FOR UPDATE
+         ), updated AS (
+           UPDATE events
+           SET available_seats = target.available_seats + $2::int
+           FROM target
+           WHERE events.id = target.id AND target.available_seats <= $3::int - $2::int
+           RETURNING events.id, event_code, name, venue, category, starts_at, ticket_price_paise, events.available_seats
+         )
+         SELECT updated.*, EXISTS (SELECT 1 FROM target) AS found
+         FROM (VALUES (1)) AS result
+         LEFT JOIN updated ON TRUE`,
+        [id, seats, maxInteger],
+      );
+      if (!result.found) {
+        sendEventNotFound(response);
+        return;
+      }
+      if (result.id === null) {
+        throw new ValidationError('Adding that many seats would exceed the availability limit.');
+      }
+      response.status(200).json({ event: serializeEvent(result) });
+    } catch (error) {
+      sendEventWriteError(response, error, 'Unable to add seats.');
     }
   });
 
