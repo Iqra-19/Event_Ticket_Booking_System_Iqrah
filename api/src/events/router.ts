@@ -62,6 +62,10 @@ function sendEventWriteError(response: Response, error: unknown, fallback: strin
   response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: fallback } });
 }
 
+function sendEventNotFound(response: Response) {
+  response.status(404).json({ error: { code: 'EVENT_NOT_FOUND', message: 'The event was not found.' } });
+}
+
 const searchText = string()
   .test('nonblank', 'Enter a nonblank search filter.', (value) => value === undefined || value.trim() !== '')
   .test('text', 'The search filter contains an unsupported character.', (value) =>
@@ -187,14 +191,26 @@ export function createEventsRouter(
         [id, input.eventCode, input.name, input.venue, input.category, input.startsAt, priceInPaise(input.ticketPrice)],
       );
       if (!event) {
-        response.status(404).json({
-          error: { code: 'EVENT_NOT_FOUND', message: 'The event was not found.' },
-        });
+        sendEventNotFound(response);
         return;
       }
       response.status(200).json({ event: serializeEvent(event) });
     } catch (error) {
       sendEventWriteError(response, error, 'Unable to update the event.');
+    }
+  });
+
+  router.delete('/:id', requireAdmin, async (request, response) => {
+    try {
+      const id = await eventIdInput.validate(request.params.id);
+      const { rowCount } = await getDatabase().query('DELETE FROM events WHERE id = $1', [id]);
+      if (rowCount === 0) {
+        sendEventNotFound(response);
+        return;
+      }
+      response.status(204).end();
+    } catch (error) {
+      sendEventWriteError(response, error, 'Unable to delete the event.');
     }
   });
 
