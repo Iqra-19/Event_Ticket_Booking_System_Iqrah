@@ -69,3 +69,9 @@
 - Red commit `14f5148` captured the missing edit route and its failure cases. Requests without a session already returned `401` and were recorded as added coverage.
 - Green commit `46fb1c7` adds admin-only `PUT /api/events/:id`. It shares input normalization, validation, the event response shape, and duplicate-code handling with creation. Its SQL leaves availability out of the update. Tests verify persistence when retaining or changing an event code, required fields, invalid date and price, rejected seat values, conflicting codes, malformed and missing IDs, and unchanged records after unauthorized or invalid requests.
 - Both focused tests, all 75 API tests across 13 files, and TypeScript checking passed on the exact staged snapshot. The full suite ran serially with one retry allowed and used only `TEST_DATABASE_URL` for database connections.
+
+## T011 — Delete an event
+
+- Red commit `fa493f0` captured the missing deletion route and its validation, missing-record, and customer access failures. Missing and invalid sessions already returned `401`.
+- Green commit `c4846ec` adds admin-only `DELETE /api/events/:id` with UUID validation, a single row-targeted delete, and an empty `204` response. Tests verified removal from the database, list, and search, preservation of a control event, and no change after rejected requests.
+- Both focused tests and TypeScript checking passed. The first full run passed 76 of 77 tests after the existing read-only schema check timed out. That check passed on its own, then all 77 API tests across 14 files passed in a serial rerun with one retry allowed. All database checks used `TEST_DATABASE_URL` and deletion was exercised only on owned synthetic fixtures.

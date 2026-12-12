@@ -129,7 +129,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `api/`, run `npm test -- -t T011`. Delete an event without bookings as an admin and expect an empty `204`, an absent row, and no event in either list or search. Exercise malformed and missing IDs and unauthenticated and customer access for `400`, `404`, `401`, and `403`, with existing rows preserved on failures.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified admin deletion, catalog removal, and preservation on rejected requests. [T011 evidence](notes.md#t011--delete-an-event)
 
 ### T012 — Add seats atomically
 
