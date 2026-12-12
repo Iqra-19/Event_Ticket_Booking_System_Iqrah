@@ -1,0 +1,51 @@
+import { readFileSync } from 'node:fs';
+import { parse } from 'dotenv';
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import { expect, test } from 'vitest';
+import { createApp } from '../src/app.ts';
+import { createBookingFixtures } from './support/booking-fixtures.ts';
+
+test('Story 5 T002 BOOK-01 confirms two tickets and persists three remaining seats', async () => {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  const fixtures = createBookingFixtures(TEST_DATABASE_URL);
+  try {
+    const { rows: [{ id: userId }] } = await fixtures.pool.query<{ id: string }>(
+      'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id',
+      ['Booking test customer', fixtures.uniqueEmail(), 'fixture-not-used-for-password-authentication', 'customer'],
+    );
+    const { rows: [{ id: eventId }] } = await fixtures.pool.query<{ id: string }>(
+      `INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price_paise, available_seats)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [fixtures.uniqueEventCode(), 'Booking test event', 'Hall', 'Music', new Date(Date.now() + 3_600_000), 50000, 5],
+    );
+    const token = jwt.sign({}, fixtures.signingSecret, { algorithm: 'HS256', subject: userId, expiresIn: 3600 });
+    const requestedAt = Date.now();
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ tickets: 2 });
+
+    expect(response.status).toBe(201);
+    const { id, bookedAt } = response.body.booking;
+    expect(id).toMatch(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
+    const timestamp = new Date(bookedAt);
+    expect(timestamp.toISOString()).toBe(bookedAt);
+    expect(timestamp.getTime()).toBeGreaterThanOrEqual(requestedAt);
+    expect(timestamp.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(response.body).toEqual({
+      booking: { id, userId, eventId, tickets: 2, unitPrice: '500.00', totalPrice: '1000.00', bookedAt, status: 'confirmed' },
+      availableSeats: 3,
+    });
+
+    const saved = await fixtures.pool.query('SELECT * FROM bookings WHERE event_id = $1', [eventId]);
+    expect(saved.rows).toEqual([{
+      id, user_id: userId, event_id: eventId, tickets: 2, unit_price_paise: 50000,
+      total_price_paise: '100000', booked_at: timestamp, status: 'confirmed',
+    }]);
+    const inventory = await fixtures.pool.query('SELECT available_seats FROM events WHERE id = $1', [eventId]);
+    expect(inventory.rows).toEqual([{ available_seats: 3 }]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
