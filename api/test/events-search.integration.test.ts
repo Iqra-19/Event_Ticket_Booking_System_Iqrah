@@ -103,3 +103,57 @@ test.each([undefined, 'Bearer not-a-jwt'])('Story 4 T006 rejects an invalid sess
   expect(response.status).toBe(401);
   expect(response.body.error).toMatchObject({ code: 'UNAUTHENTICATED' });
 });
+
+test('Story 4 T007 rejects invalid filters and independently reversed ranges', async () => {
+  const fixtures = searchFixtures();
+  try {
+    const token = await signIn(fixtures);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const cases: Array<[string, string, RegExp]> = [
+      ['malformed lower date', 'startsFrom=tomorrow', /date and time/i],
+      ['upper date missing an offset', 'startsTo=2061-06-20T09:00:00', /offset/i],
+      ['negative minimum price', 'minPrice=-1', /INR amount/i],
+      ['over-precision maximum price', 'maxPrice=1.001', /INR amount/i],
+      ['repeated text filter', 'name=jazz&name=blues', /name/i],
+      ['repeated bound', 'minPrice=1&minPrice=2', /minPrice/i],
+      ['unknown filter', 'order=price', /search filter/i],
+      ['structured filter', 'name%5Bcontains%5D=jazz', /search filter|name/i],
+      ['blank category', 'category=%20', /nonblank/i],
+      ['unsupported text character', 'venue=hall%00', /unsupported/i],
+      ['reversed date instants', 'startsFrom=2061-06-20T10:00:00Z&startsTo=2061-06-20T11:00:00%2B02:00', /start.*end/i],
+      ['reversed numeric prices', 'minPrice=10&maxPrice=2.00', /minimum.*maximum/i],
+    ];
+    for (const [scenario, query, message] of cases) {
+      const response = await client.get(`/api/events/search?${query}`).set('Authorization', `Bearer ${token}`);
+      expect.soft(response.status, scenario).toBe(400);
+      expect.soft(response.body.error, scenario).toMatchObject({
+        code: 'VALIDATION_ERROR', message: expect.stringMatching(message),
+      });
+    }
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 4 T007 accepts equal timestamp and price bounds and includes the matching event', async () => {
+  const fixtures = searchFixtures();
+  vi.setSystemTime(new Date('2061-06-20T08:00:00.000Z'));
+  try {
+    const token = await signIn(fixtures);
+    const eventCode = fixtures.uniqueEventCode();
+    await fixtures.pool.query(
+      `INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price_paise, available_seats)
+       VALUES ($1, $1, 'Concert Hall', 'Music', '2061-06-20T09:00:00Z', 200, 1)`, [eventCode],
+    );
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .get('/api/events/search').set('Authorization', `Bearer ${token}`).query({
+        name: eventCode, startsFrom: '2061-06-20T10:00:00+01:00', startsTo: '2061-06-20T09:00:00Z',
+        minPrice: '2.00', maxPrice: '2',
+      });
+    expect(response.status).toBe(200);
+    expect(response.body.events).toEqual([expect.objectContaining({ eventCode, ticketPrice: '2.00' })]);
+  } finally {
+    vi.useRealTimers();
+    await fixtures.close();
+  }
+}, 60_000);
