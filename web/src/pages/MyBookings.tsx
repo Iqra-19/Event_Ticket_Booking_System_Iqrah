@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatBookingPrice } from './bookingPrice';
 import type { EventSession } from './eventWrite';
@@ -17,8 +17,49 @@ type Booking = {
 type History = { status: 'loading' } | { status: 'error' } | { status: 'ready'; bookings: Booking[] };
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+function canCancel(booking: Booking, now: number) {
+  return booking.status === 'confirmed' && Date.parse(booking.startsAt) > now;
+}
+
 export default function MyBookings({ token, onUnauthorized }: EventSession) {
   const [history, setHistory] = useState<History>({ status: 'loading' });
+  const requests = useRef(new Set<string>());
+  const [pendingBookings, setPendingBookings] = useState<string[]>([]);
+  const [cancellationErrors, setCancellationErrors] = useState<Record<string, string>>({});
+
+  async function cancel(booking: Booking) {
+    const { id } = booking;
+    if (!canCancel(booking, Date.now()) || requests.current.has(id)) return;
+    requests.current.add(id);
+    setPendingBookings([...requests.current]);
+    setCancellationErrors((current) => ({ ...current, [id]: '' }));
+
+    try {
+      const baseUrl = import.meta.env.VITE_API_BASE_URL;
+      if (!baseUrl) throw new Error('Missing API base URL');
+      const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/bookings/${encodeURIComponent(id)}/cancel`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.status === 401) {
+        onUnauthorized(token);
+        return;
+      }
+      if (!response.ok) throw new Error('Unable to cancel booking');
+      const { booking: updated } = await response.json() as { booking: Pick<Booking, 'id' | 'status'> };
+      if (updated.id !== id || updated.status !== 'cancelled') throw new Error('Invalid cancellation response');
+      setHistory((current) => current.status === 'ready'
+        ? {
+          status: 'ready',
+          bookings: current.bookings.map((item) => item.id === id ? { ...item, status: updated.status } : item),
+        }
+        : current);
+    } catch {
+      setCancellationErrors((current) => ({ ...current, [id]: 'Unable to cancel booking.' }));
+    } finally {
+      requests.current.delete(id);
+      setPendingBookings([...requests.current]);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,6 +116,16 @@ export default function MyBookings({ token, onUnauthorized }: EventSession) {
                   <dd><time dateTime={booking.bookedAt}>{dateFormat.format(new Date(booking.bookedAt))}</time></dd>
                   <dt>Status</dt><dd>{booking.status === 'confirmed' ? 'Confirmed' : 'Cancelled'}</dd>
                 </dl>
+                {canCancel(booking, Date.now()) && (
+                  <button type="button" aria-label={`Cancel ${booking.eventName}`}
+                    disabled={pendingBookings.includes(booking.id)} onClick={() => void cancel(booking)}
+                    className="mt-4 rounded border border-red-800 px-3 py-2 text-sm font-medium text-red-800 disabled:opacity-50">
+                    Cancel
+                  </button>
+                )}
+                {cancellationErrors[booking.id] && (
+                  <p role="alert" className="mt-2 text-sm text-red-800">{cancellationErrors[booking.id]}</p>
+                )}
               </li>
             ))}
           </ul>
