@@ -13,6 +13,7 @@ const event = {
 
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });

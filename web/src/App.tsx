@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import Registration from './Registration';
 import Login from './Login';
@@ -40,19 +40,40 @@ function Home() {
   );
 }
 
+const sessionKey = 'event-ticket-booking.access-token';
+
+function readSessionToken() {
+  try {
+    return window.sessionStorage.getItem(sessionKey);
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
-  const [token, setToken] = useState<string | null>(null);
-  const clearUnauthorizedSession = useCallback((rejectedToken: string) => {
-    setToken((currentToken) => currentToken === rejectedToken ? null : currentToken);
+  const [token, setToken] = useState(readSessionToken);
+  const activeToken = useRef(token);
+  const updateSession = useCallback((nextToken: string | null) => {
+    activeToken.current = nextToken;
+    setToken(nextToken);
+    try {
+      if (nextToken === null) window.sessionStorage.removeItem(sessionKey);
+      else window.sessionStorage.setItem(sessionKey, nextToken);
+    } catch {
+      // Keep the current page session usable if browser storage is unavailable.
+    }
   }, []);
+  const clearUnauthorizedSession = useCallback((rejectedToken: string) => {
+    if (activeToken.current === rejectedToken) updateSession(null);
+  }, [updateSession]);
 
   return (
     <Routes>
       <Route path="*" element={<Home />} />
       <Route path="/register" element={<Registration />} />
-      <Route path="/login" element={<Login onSignIn={setToken} />} />
+      <Route path="/login" element={<Login onSignIn={updateSession} />} />
       <Route path="/dashboard" element={token
-        ? <Dashboard token={token} onSignOut={() => setToken(null)} onUnauthorized={clearUnauthorizedSession} />
+        ? <Dashboard token={token} onSignOut={() => updateSession(null)} onUnauthorized={clearUnauthorizedSession} />
         : <Navigate to="/login" replace />} />
       <Route path="/events" element={token
         ? <Events key={token} token={token} onUnauthorized={clearUnauthorizedSession} />
