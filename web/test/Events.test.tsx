@@ -219,6 +219,41 @@ it('Story 5 T010 shows the seat conflict and refreshes the applied search', asyn
   expect(catalog.mock.calls[2][0]).toBe(`${apiBase}/api/events/search?name=Jazz`);
 });
 
+it('Story 5 T010 ignores a catalog response superseded by a successful booking', async () => {
+  const search = deferResponse();
+  const booking = deferResponse();
+  const { fetchApi, catalog, write } = sessionFetch();
+  catalog
+    .mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }))
+    .mockReturnValueOnce(search.promise)
+    .mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 3 }] }));
+  write.mockReturnValueOnce(booking.promise);
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  fireEvent.click(screen.getByRole('button', { name: `Book ${event.name}` }));
+  fireEvent.change(screen.getByLabelText('Tickets'), { target: { value: '2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  submitSearch('Jazz');
+  expect(catalog).toHaveBeenCalledTimes(2);
+
+  await act(async () => {
+    booking.resolve(Response.json({ booking: { totalPrice: '251.00' }, availableSeats: 3 }, { status: 201 }));
+    await booking.promise;
+  });
+  expect(catalog.mock.calls[1][1]?.signal?.aborted).toBe(true);
+  expect(catalog.mock.calls[2][0]).toBe(catalog.mock.calls[1][0]);
+  expect(await screen.findByText('3 available')).toBeTruthy();
+  expect(screen.getByText(/Booking confirmed/)).toBeTruthy();
+  await act(async () => {
+    search.resolve(Response.json({ events: [{ ...event, availableSeats: 5 }] }));
+    await search.promise;
+  });
+  expect(screen.getByText('3 available')).toBeTruthy();
+  expect(screen.queryByText('5 available')).toBeNull();
+});
+
 it('T005 redirects a signed-out events visit to sign-in without requesting the catalog', async () => {
   const fetchApi = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }));
   openApp('/events', fetchApi);
