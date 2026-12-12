@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
-import { bookingFixtures, createAccount, createEvent } from './support/booking-fixtures.ts';
+import { bookingFixtures, createAccount, createEvent, waitForBlockedTransaction } from './support/booking-fixtures.ts';
 
 async function seedBooking(
   fixtures: ReturnType<typeof bookingFixtures>, userId: string, eventId: string,
@@ -131,6 +131,72 @@ test('Story 5 T015 gives cancelled status precedence over event time', async () 
       await expectInventory(fixtures, booking.id, 'cancelled', 5);
     }
   } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T015 rejects at and after the edited event start', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const [customer, admin] = await Promise.all([createAccount(fixtures), createAccount(fixtures, 'admin')]);
+    const eventId = await createEvent(fixtures, 3);
+    const booking = await seedBooking(fixtures, customer.id, eventId);
+    const editedStart = new Date(Date.now() + 60_000);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const edit = await client.put(`/api/events/${eventId}`).set('Authorization', `Bearer ${admin.token}`).send({
+      eventCode: fixtures.uniqueEventCode(), name: 'Edited test event', venue: 'Hall', category: 'Music',
+      startsAt: editedStart.toISOString(), ticketPrice: '500.00',
+    });
+    expect(edit.status).toBe(200);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    for (const offset of [0, 1]) {
+      vi.setSystemTime(editedStart.getTime() + offset);
+      const response = await client.post(`/api/bookings/${booking.id}/cancel`)
+        .set('Authorization', `Bearer ${customer.token}`);
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ error: { code: 'EVENT_STARTED' } });
+      await expectInventory(fixtures, booking.id, 'confirmed', 3);
+    }
+  } finally {
+    vi.useRealTimers();
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T015 checks the event start after a cancellation waited for its lock', async () => {
+  const fixtures = bookingFixtures();
+  const startsAt = new Date(Date.now() + 60_000);
+  try {
+    const customer = await createAccount(fixtures);
+    const eventId = await createEvent(fixtures, 3, 50000, startsAt);
+    const booking = await seedBooking(fixtures, customer.id, eventId);
+    const locker = await fixtures.pool.connect();
+    let pending;
+    try {
+      await locker.query('BEGIN');
+      await locker.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [eventId]);
+      const { rows: [{ pid }] } = await locker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(startsAt.getTime() - 1);
+      pending = request(createApp(fixtures.pool, fixtures.signingSecret))
+        .post(`/api/bookings/${booking.id}/cancel`).set('Authorization', `Bearer ${customer.token}`)
+        .then((response) => response);
+      await waitForBlockedTransaction(fixtures.pool, pid);
+      vi.setSystemTime(startsAt);
+    } finally {
+      try {
+        await locker.query('ROLLBACK');
+      } finally {
+        locker.release();
+        await pending;
+      }
+    }
+    const response = await pending;
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ error: { code: 'EVENT_STARTED' } });
+    await expectInventory(fixtures, booking.id, 'confirmed', 3);
+  } finally {
+    vi.useRealTimers();
     await fixtures.close();
   }
 }, 60_000);
