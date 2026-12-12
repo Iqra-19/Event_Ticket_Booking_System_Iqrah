@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { CatalogNavigation } from './EventCreatePage';
+import EventAccessDenied from './EventAccessDenied';
 import EventDetailsForm, { type EventDetails } from './EventDetailsForm';
 import EventInventoryForm, { type InventoryChange } from './EventInventoryForm';
 import { EventPermissionsProvider, useCanManageEvents } from './EventPermissions';
@@ -56,7 +57,8 @@ export default function Events(props: EventSession) {
 function EventsCatalog({ token, onUnauthorized }: EventSession) {
   const { state } = useLocation();
   const { filters, created } = (state ?? {}) as CatalogNavigation;
-  const canManageEvents = useCanManageEvents();
+  const [adminAccess, setAdminAccess] = useState<'denied' | 'acknowledged' | null>(null);
+  const canManageEvents = useCanManageEvents() && adminAccess === null;
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
   const [request, setRequest] = useState(() => ({
     query: typeof filters === 'string' ? new URLSearchParams(filters) : null,
@@ -76,7 +78,12 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
   }
 
   async function applyEventWrite(currentAction: EventAction, notice: string, options: Parameters<typeof writeEvent>[1]) {
-    if (!await writeEvent({ token, onUnauthorized }, options)) return;
+    const result = await writeEvent({ token, onUnauthorized }, options);
+    if (result === 'forbidden') {
+      setAction(null);
+      setAdminAccess('denied');
+    }
+    if (result !== 'saved') return;
     setAction((current) => current === currentAction ? null : current);
     setActionNotice(notice);
     setCatalog({ status: 'loading' });
@@ -154,6 +161,12 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
     void loadEvents();
     return () => controller.abort();
   }, [token, onUnauthorized, request]);
+
+  if (adminAccess === 'denied') {
+    return (
+      <EventAccessDenied filters={request.query?.toString()} onReturn={() => setAdminAccess('acknowledged')} />
+    );
+  }
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 text-slate-900 sm:px-6">

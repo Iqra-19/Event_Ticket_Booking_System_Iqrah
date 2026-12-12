@@ -1,4 +1,6 @@
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import EventAccessDenied from './EventAccessDenied';
 import EventDetailsForm, { type EventDetails } from './EventDetailsForm';
 import { EventPermissionsProvider, useEventPermission } from './EventPermissions';
 import { type EventSession, writeEvent } from './eventWrite';
@@ -18,20 +20,22 @@ function EventCreateContent(session: EventSession) {
   const navigate = useNavigate();
   const location = useLocation();
   const { filters } = (location.state ?? {}) as CatalogNavigation;
+  const [forbidden, setForbidden] = useState(false);
 
   function returnToCatalog(created = false) {
     navigate('/events', { replace: true, state: { filters, created } satisfies CatalogNavigation });
   }
 
   async function createEvent(details: EventDetails & { availableSeats?: number }) {
-    const saved = await writeEvent(session, {
+    const result = await writeEvent(session, {
       path: '', method: 'POST', body: details, fallback: 'Unable to save the event.',
     });
-    if (saved) returnToCatalog(true);
+    if (result === 'saved') returnToCatalog(true);
+    if (result === 'forbidden') setForbidden(true);
   }
 
-  if (permission === 'customer') {
-    return <Navigate to="/events" replace state={{ filters } satisfies CatalogNavigation} />;
+  if (permission === 'customer' || forbidden) {
+    return <EventAccessDenied filters={filters} />;
   }
 
   return (

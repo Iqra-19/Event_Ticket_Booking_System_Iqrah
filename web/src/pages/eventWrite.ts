@@ -17,11 +17,12 @@ export async function writeEvent({ token, onUnauthorized }: EventSession, {
   }).catch(() => undefined);
   if (response?.status === 401) {
     onUnauthorized(token);
-    return false;
+    return 'unauthenticated';
   }
+  if (response?.status === 403) return 'forbidden';
   if (!response?.ok) {
     const result = await response?.json().catch(() => undefined);
     throw new Error(typeof result?.error?.message === 'string' && result.error.message ? result.error.message : fallback);
   }
-  return true;
+  return 'saved';
 }
