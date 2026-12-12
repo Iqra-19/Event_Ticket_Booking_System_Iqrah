@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EventDetailsForm, { type EventDetails } from './EventDetailsForm';
+import EventInventoryForm, { type InventoryChange } from './EventInventoryForm';
 import { EventPermissionsProvider, useCanManageEvents } from './EventPermissions';
 import { offsetTimestamp } from './eventDateTime';
 
@@ -40,6 +41,8 @@ function localDateBoundary(value: string, endOfDay: boolean) {
 
 type EventsProps = { token: string; onUnauthorized: (token: string) => void };
 type EventEditor = { mode: 'create' } | { mode: 'edit'; event: CatalogEvent };
+type InventoryEditor = { mode: InventoryChange['mode']; event: CatalogEvent };
+type EventAction = EventEditor | InventoryEditor;
 
 export default function Events(props: EventsProps) {
   return (
@@ -53,36 +56,60 @@ function EventsCatalog({ token, onUnauthorized }: EventsProps) {
   const canManageEvents = useCanManageEvents();
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
   const [request, setRequest] = useState<{ query: URLSearchParams | null }>({ query: null });
-  const [editor, setEditor] = useState<EventEditor | null>(null);
-  const [saveNotice, setSaveNotice] = useState('');
+  const [action, setAction] = useState<EventAction | null>(null);
+  const [actionNotice, setActionNotice] = useState('');
 
-  function openEditor(nextEditor: EventEditor) {
-    setSaveNotice('');
-    setEditor(nextEditor);
+  function openAction(nextAction: EventAction) {
+    setActionNotice('');
+    setAction(nextAction);
   }
 
-  async function saveEvent(currentEditor: EventEditor, details: EventDetails & { availableSeats?: number }) {
-    const fallback = 'Unable to save the event.';
+  async function writeEvent(currentAction: EventAction, { path, method, body, notice, fallback }: {
+    path: string;
+    method: 'POST' | 'PUT' | 'DELETE';
+    body?: object;
+    notice: string;
+    fallback: string;
+  }) {
     const baseUrl = import.meta.env.VITE_API_BASE_URL;
     if (!baseUrl) throw new Error(fallback);
-    const eventPath = currentEditor.mode === 'edit' ? `/${encodeURIComponent(currentEditor.event.id)}` : '';
-    const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/events${eventPath}`, {
-      method: currentEditor.mode === 'create' ? 'POST' : 'PUT',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(details),
+    const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/events${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
     }).catch(() => undefined);
     if (response?.status === 401) {
       onUnauthorized(token);
       return;
     }
     if (!response?.ok) {
-      const body = await response?.json().catch(() => undefined);
-      throw new Error(typeof body?.error?.message === 'string' && body.error.message ? body.error.message : fallback);
+      const result = await response?.json().catch(() => undefined);
+      throw new Error(typeof result?.error?.message === 'string' && result.error.message ? result.error.message : fallback);
     }
-    setEditor((current) => current === currentEditor ? null : current);
-    setSaveNotice(currentEditor.mode === 'create' ? 'Event created.' : 'Event updated.');
+    setAction((current) => current === currentAction ? null : current);
+    setActionNotice(notice);
     setCatalog({ status: 'loading' });
     setRequest((current) => ({ query: current.query }));
+  }
+
+  function saveEvent(editor: EventEditor, details: EventDetails & { availableSeats?: number }) {
+    return writeEvent(editor, {
+      path: editor.mode === 'edit' ? `/${encodeURIComponent(editor.event.id)}` : '',
+      method: editor.mode === 'create' ? 'POST' : 'PUT',
+      body: details,
+      notice: editor.mode === 'create' ? 'Event created.' : 'Event updated.',
+      fallback: 'Unable to save the event.',
+    });
+  }
+
+  function changeInventory(editor: InventoryEditor, change: InventoryChange) {
+    const path = `/${encodeURIComponent(editor.event.id)}`;
+    return writeEvent(editor, change.mode === 'delete'
+      ? { path, method: 'DELETE', notice: 'Event deleted.', fallback: 'Unable to delete the event.' }
+      : {
+        path: `${path}/add-seats`, method: 'POST', body: { seats: change.seats },
+        notice: 'Seats added.', fallback: 'Unable to add seats.',
+      });
   }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
@@ -142,21 +169,33 @@ function EventsCatalog({ token, onUnauthorized }: EventsProps) {
       <div className="mb-6 mt-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold">Upcoming events</h1>
         {canManageEvents && (
-          <button type="button" onClick={() => openEditor({ mode: 'create' })}
+          <button type="button" onClick={() => openAction({ mode: 'create' })}
             className="rounded bg-slate-900 px-4 py-2 font-medium text-white">
             Create event
           </button>
         )}
       </div>
-      {canManageEvents && editor && (
-        <EventDetailsForm
-          key={editor.mode === 'edit' ? editor.event.id : 'create'}
-          event={editor.mode === 'edit' ? editor.event : undefined}
-          onSave={(details) => saveEvent(editor, details)}
-          onCancel={() => setEditor(null)}
-        />
+      {canManageEvents && action && (
+        action.mode === 'create' || action.mode === 'edit'
+          ? (
+            <EventDetailsForm
+              key={action.mode === 'edit' ? action.event.id : 'create'}
+              event={action.mode === 'edit' ? action.event : undefined}
+              onSave={(details) => saveEvent(action, details)}
+              onCancel={() => setAction(null)}
+            />
+          )
+          : (
+            <EventInventoryForm
+              key={`${action.mode}-${action.event.id}`}
+              mode={action.mode}
+              eventName={action.event.name}
+              onConfirm={(change) => changeInventory(action, change)}
+              onCancel={() => setAction(null)}
+            />
+          )
       )}
-      {saveNotice && <p role="status" className="mb-4">{saveNotice}</p>}
+      {actionNotice && <p role="status" className="mb-4">{actionNotice}</p>}
       <form onSubmit={applyFilters} onReset={clearFilters} className="mb-6 rounded-lg border border-slate-300 p-4">
         <fieldset>
           <legend className="mb-3 font-semibold">Filter events</legend>
@@ -201,11 +240,23 @@ function EventsCatalog({ token, onUnauthorized }: EventsProps) {
                   <dd>{event.availableSeats === 0 ? 'Sold out' : `${event.availableSeats} available`}</dd>
                 </dl>
                 {canManageEvents && (
-                  <button type="button" aria-label={`Edit ${event.name}`}
-                    onClick={() => openEditor({ mode: 'edit', event })}
-                    className="mt-4 rounded border border-slate-500 px-3 py-2 text-sm font-medium">
-                    Edit
-                  </button>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button type="button" aria-label={`Edit ${event.name}`}
+                      onClick={() => openAction({ mode: 'edit', event })}
+                      className="rounded border border-slate-500 px-3 py-2 text-sm font-medium">
+                      Edit
+                    </button>
+                    <button type="button" aria-label={`Add seats to ${event.name}`}
+                      onClick={() => openAction({ mode: 'add-seats', event })}
+                      className="rounded border border-slate-500 px-3 py-2 text-sm font-medium">
+                      Add seats
+                    </button>
+                    <button type="button" aria-label={`Delete ${event.name}`}
+                      onClick={() => openAction({ mode: 'delete', event })}
+                      className="rounded border border-red-800 px-3 py-2 text-sm font-medium text-red-800">
+                      Delete
+                    </button>
+                  </div>
                 )}
               </li>
             ))}
