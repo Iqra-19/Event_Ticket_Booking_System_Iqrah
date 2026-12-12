@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { expect, test } from 'vitest';
 import { createApp } from '../src/app.ts';
@@ -73,6 +74,22 @@ test('Story 5 T015 rejects unauthorized or malformed cancellation requests witho
       .set('Authorization', `Bearer ${customer.token}`);
     expect(malformed.status).toBe(400);
     expect(malformed.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+    await expectInventory(fixtures, booking.id, 'confirmed', 3);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T015 rejects cancellation of an absent booking', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const customer = await createAccount(fixtures);
+    const eventId = await createEvent(fixtures, 3);
+    const booking = await seedBooking(fixtures, customer.id, eventId);
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post(`/api/bookings/${randomUUID()}/cancel`).set('Authorization', `Bearer ${customer.token}`);
+    expect(response.status).toBe(404);
+    expect(response.body).toMatchObject({ error: { code: 'BOOKING_NOT_FOUND' } });
     await expectInventory(fixtures, booking.id, 'confirmed', 3);
   } finally {
     await fixtures.close();
