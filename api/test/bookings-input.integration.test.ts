@@ -114,3 +114,26 @@ test('Story 5 T003 rejects a malformed booking event ID without writing', async 
     await fixtures.close();
   }
 }, 60_000);
+
+test('Story 5 T003 reports insufficient seats without changing inventory', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const token = await signIn(fixtures);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    for (const [availableSeats, tickets] of [[1, 2], [0, 1], [5, 2_147_483_648]]) {
+      const eventId = await createEvent(fixtures, availableSeats);
+      const response = await client.post(`/api/events/${eventId}/book`)
+        .set('Authorization', `Bearer ${token}`).send({ tickets });
+      expect(response.status, `request ${tickets} of ${availableSeats}`).toBe(409);
+      expect(response.body).toMatchObject({ error: { code: 'INSUFFICIENT_SEATS' } });
+      const { rows } = await fixtures.pool.query(
+        `SELECT available_seats, EXISTS (SELECT 1 FROM bookings WHERE event_id = events.id) AS booked
+         FROM events WHERE id = $1`,
+        [eventId],
+      );
+      expect(rows).toEqual([{ available_seats: availableSeats, booked: false }]);
+    }
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
