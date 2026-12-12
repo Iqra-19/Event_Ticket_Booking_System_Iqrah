@@ -95,3 +95,23 @@ test('Story 5 T015 rejects cancellation of an absent booking', async () => {
     await fixtures.close();
   }
 }, 60_000);
+
+test('Story 5 T015 enforces cancellation ownership for customers and admins', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const [owner, customer, admin] = await Promise.all([
+      createAccount(fixtures), createAccount(fixtures), createAccount(fixtures, 'admin'),
+    ]);
+    const eventId = await createEvent(fixtures, 3);
+    const booking = await seedBooking(fixtures, owner.id, eventId);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    for (const actor of [customer, admin]) {
+      const response = await client.post(`/api/bookings/${booking.id}/cancel`).set('Authorization', `Bearer ${actor.token}`);
+      expect(response.status).toBe(403);
+      expect(response.body).toMatchObject({ error: { code: 'FORBIDDEN' } });
+      await expectInventory(fixtures, booking.id, 'confirmed', 3);
+    }
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
