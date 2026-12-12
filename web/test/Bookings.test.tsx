@@ -22,15 +22,16 @@ afterEach(() => {
 
 function historyFetch() {
   const history = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+  const cancel = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
   const fetchApi = (url: RequestInfo | URL, init?: RequestInit) => {
     const address = String(url);
     switch (new URL(address).pathname) {
       case '/api/auth/login': return Promise.resolve(Response.json({ token: 'new-token', user }));
       case '/api/auth/me': return Promise.resolve(Response.json({ user }));
-      default: return history(address, init);
+      default: return init?.method === 'POST' ? cancel(address, init) : history(address, init);
     }
   };
-  return { fetchApi, history };
+  return { fetchApi, history, cancel };
 }
 
 function openApp(path: string, fetchApi: typeof fetch) {
@@ -127,4 +128,23 @@ it.each(['current', 'superseded'] as const)('Story 5 T013 handles a 401 for the 
     expect(history.mock.calls[0][1]?.signal?.aborted).toBe(true);
     expect(window.sessionStorage.getItem(sessionKey)).toBe('new-token');
   }
+});
+
+it('Story 5 T017 cancels an eligible booking and retains its visible history row', async () => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history, cancel } = historyFetch();
+  history.mockResolvedValueOnce(Response.json({ bookings: [booking] }));
+  cancel.mockResolvedValueOnce(Response.json({
+    booking: { id: booking.id, eventId: booking.eventId, status: 'cancelled' }, availableSeats: 5,
+  }));
+  openApp('/bookings', fetchApi);
+  const row = within(await screen.findByRole('listitem'));
+  fireEvent.click(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+  expect(await row.findByText('Cancelled')).toBeTruthy();
+  expect(row.getByRole('heading', { name: booking.eventName })).toBeTruthy();
+  expect(row.getByText(booking.venue)).toBeTruthy();
+  expect(row.queryByRole('button', { name: `Cancel ${booking.eventName}` })).toBeNull();
+  expect(cancel).toHaveBeenCalledExactlyOnceWith(`${apiBase}/api/bookings/${booking.id}/cancel`, {
+    method: 'POST', headers: { Authorization: 'Bearer current-token' },
+  });
 });
