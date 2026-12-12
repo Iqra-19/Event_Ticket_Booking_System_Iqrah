@@ -124,6 +124,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `web/`, run `npm test -- -t T010`. Use fake timers for an event crossing its start after rendering. Verify sold-out and started cards disable Book, quantity bounds prevent invalid submission, the estimate uses displayed price, and a pending request cannot be repeated. Mock insufficient availability during a filtered search and verify the error and same-filter refresh. Complete a superseded list request after a mutation and verify it cannot overwrite the new availability. Verify current-token and stale-token 401 handling.
 
+- [x] Verified booking guardrails, exact estimates, filtered recovery, stale responses, and current-session handling. [T010 evidence](notes.md#t010--guard-booking-controls-and-refresh-stale-inventory)
+
 ### 5.2 View My Bookings
 
 #### T011 — Read the signed-in customer history

@@ -59,3 +59,9 @@
 - Red `1c0d562` captured the missing Book action. Green `f64b1a3` adds the event-card booking control and posts the selected quantity with the current Bearer token.
 - The focused React test verified that selecting two from five seats sends `{ "tickets": 2 }`, displays the returned booking total even when it differs from the displayed price, and updates the card to three available seats.
 - The exact Green snapshot passed type checking, all 72 web tests across four files, and the production web build.
+
+## T010 — Guard booking controls and refresh stale inventory
+
+- Time guard `b2d67c4` / `d76c148`, exact quantity and estimate `c3c6bb2` / `c855254`, and pending guard `719bcb1` / `1d035cb` recorded Red and Green separately. Verified sold-out and past events, the exact browser start boundary, invalid quantities, the displayed price estimate, and duplicate submission prevention through a catalog remount.
+- Seat conflict recovery `061c173` / `1f76d08`, stale catalog rejection `05f36ce` / `324bc18`, and hidden-card confirmation `dac877f` / `e1daaf8` recorded separate Red and Green. Verified the API error and same-filter refresh, rejection of superseded responses, and confirmation even when the filter hides the event.
+- First-run coverage `9b769d5` verified `401` handling for the current and a superseded booking session. The exact final web snapshot passed type checking, all 80 tests across four files, and the production build.
