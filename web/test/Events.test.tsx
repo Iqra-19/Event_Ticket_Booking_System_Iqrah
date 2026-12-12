@@ -1,7 +1,8 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
+import EventDetailsForm from '../src/pages/EventDetailsForm';
 import { EventPermissionsProvider, useCanManageEvents } from '../src/pages/EventPermissions';
 import { localDateTime } from '../src/pages/eventDateTime';
 
@@ -14,6 +15,7 @@ const event = {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   window.sessionStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
@@ -371,7 +373,7 @@ function eventAdminFetch() {
   return mocks;
 }
 
-it('T014 T018 creates an event on a separate page and refreshes the applied search', async () => {
+it('T014 T018 T021 creates an event at minute precision and refreshes the applied search', async () => {
   vi.stubEnv('TZ', 'Asia/Kolkata');
   const created = { ...event, ...eventDraft, id: 'created-event', availableSeats: 12 };
   const { fetchApi, catalog, write } = eventAdminFetch();
@@ -398,7 +400,7 @@ it('T014 T018 creates an event on a separate page and refreshes the applied sear
     method: 'POST', headers: { Authorization: 'Bearer first-token', 'Content-Type': 'application/json' },
   }));
   expect(JSON.parse(String(write.mock.calls[0][1]?.body))).toEqual({
-    ...eventDraft, startsAt: '2030-06-21T19:30:00.000+05:30', availableSeats: 12,
+    ...eventDraft, startsAt: '2030-06-21T19:30+05:30', availableSeats: 12,
   });
   expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events/search?name=Music`, expect.anything());
   expect(screen.getByLabelText('Current route').textContent).toBe('/events');
@@ -562,7 +564,7 @@ it.each([
   expect(write).toHaveBeenCalledOnce();
 });
 
-it('T019 restricts the picker and rejects past and equal start times', async () => {
+it('T019 T021 restricts the picker to whole minutes and rejects past and equal starts', async () => {
   const now = new Date(2030, 5, 21, 19, 30);
   vi.spyOn(Date, 'now').mockReturnValue(now.getTime());
   const { fetchApi, write } = eventAdminFetch();
@@ -571,15 +573,49 @@ it('T019 restricts the picker and rejects past and equal start times', async () 
   const form = within(await screen.findByRole('form', { name: 'Create event' }));
   fillNewEvent(form);
   const start = form.getByLabelText<HTMLInputElement>('Start date and time');
-  expect(start.min).toBe(localDateTime(new Date(now.getTime() + 1)));
+  expect(start.step).toBe('60');
+  expect(start.min).toBe(localDateTime(new Date(now.getTime() + 60_000)).slice(0, 16));
 
-  for (const value of [localDateTime(new Date(now.getTime() - 1)), localDateTime(now)]) {
+  for (const value of [localDateTime(new Date(now.getTime() - 60_000)), localDateTime(now)]) {
     fireEvent.change(start, { target: { value } });
     expect(start.validity.rangeUnderflow).toBe(true);
     fireEvent.click(form.getByRole('button', { name: 'Save event' }));
     expect(await form.findByText('Enter a start date and time in the future.')).toBeTruthy();
   }
+  fireEvent.change(start, { target: { value: '2030-06-21T19:31:15.123' } });
+  fireEvent.click(form.getByRole('button', { name: 'Save event' }));
+  expect(await form.findByText('Enter the start time using hours and minutes.')).toBeTruthy();
   expect(write).not.toHaveBeenCalled();
+});
+
+it('T021 advances the picker at the minute boundary and rejects a stale selection', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2030, 5, 21, 19, 29, 59, 500));
+  const onSave = vi.fn();
+  render(<EventDetailsForm onSave={onSave} onCancel={vi.fn()} />);
+  const form = within(screen.getByRole('form', { name: 'Create event' }));
+  fillNewEvent(form);
+  const start = form.getByLabelText<HTMLInputElement>('Start date and time');
+  expect(start.min).toBe('2030-06-21T19:30');
+  expect(start.validity.valid).toBe(true);
+  await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+  expect(start.min).toBe('2030-06-21T19:31');
+  expect(start.validity.rangeUnderflow).toBe(true);
+  await act(async () => { fireEvent.click(form.getByRole('button', { name: 'Save event' })); });
+  expect(form.getByText('Enter a start date and time in the future.')).toBeTruthy();
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+it('T021 keeps an existing edit timestamp with seconds and milliseconds', async () => {
+  vi.stubEnv('TZ', 'Asia/Kolkata');
+  const startsAt = '2030-06-20T13:30:47.123Z';
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  render(<EventDetailsForm event={{ ...event, startsAt }} onSave={onSave} onCancel={vi.fn()} />);
+  const form = within(screen.getByRole('form', { name: 'Edit event' }));
+  expect(form.getByLabelText<HTMLInputElement>('Start date and time').step).toBe('0.001');
+  fireEvent.click(form.getByRole('button', { name: 'Save event' }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+  expect(Date.parse(onSave.mock.calls[0][0].startsAt)).toBe(Date.parse(startsAt));
 });
 
 it('T019 rejects overlong or blank text and submits trimmed inclusive limits', async () => {
