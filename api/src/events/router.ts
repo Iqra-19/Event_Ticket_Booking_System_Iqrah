@@ -2,6 +2,7 @@ import { Router, type RequestHandler, type Response } from 'express';
 import { DatabaseError, type Pool } from 'pg';
 import { number, object, string, ValidationError } from 'yup';
 import { BookingError, bookTickets } from '../bookings/book.ts';
+import { withTransaction } from '../database/transaction.ts';
 
 const maxInteger = 2_147_483_647;
 const offsetTimestamp = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
@@ -241,9 +242,28 @@ export function createEventsRouter(
   router.delete('/:id', requireAdmin, async (request, response) => {
     try {
       const id = await eventIdInput.validate(request.params.id);
-      const { rowCount } = await getDatabase().query('DELETE FROM events WHERE id = $1', [id]);
-      if (rowCount === 0) {
+      const outcome = await withTransaction(getDatabase(), async (client) => {
+        const { rowCount } = await client.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [id]);
+        if (rowCount === 0) return 'missing';
+
+        // Read after the lock so a booking committed by the previous lock owner is visible.
+        const { rows: [{ has_bookings }] } = await client.query<{ has_bookings: boolean }>(
+          'SELECT EXISTS (SELECT 1 FROM bookings WHERE event_id = $1) AS has_bookings',
+          [id],
+        );
+        if (has_bookings) return 'has-bookings';
+
+        await client.query('DELETE FROM events WHERE id = $1', [id]);
+        return 'deleted';
+      });
+      if (outcome === 'missing') {
         sendEventNotFound(response);
+        return;
+      }
+      if (outcome === 'has-bookings') {
+        response.status(409).json({
+          error: { code: 'EVENT_HAS_BOOKINGS', message: 'This event has booking history and cannot be deleted.' },
+        });
         return;
       }
       response.status(204).end();
