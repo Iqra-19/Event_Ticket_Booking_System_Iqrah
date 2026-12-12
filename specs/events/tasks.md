@@ -169,7 +169,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `web/`, run `npm test -- -t T015`. Verify both controls are visible for an admin. Verify admin delete handles an empty `204` and add-seats sends a positive integer to the correct endpoint. Both refresh the currently applied view after success. Failed actions preserve the last saved state and show an error. A failed refresh following a successful write reports the refresh failure while preserving the completed action outcome. Neither control is shown to customers.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified browser deletion and seat additions, filtered refreshes, failure handling, and customer visibility. [T015 evidence](notes.md#t015--delete-events-and-add-seats-in-the-browser)
 
 ### T016 — Verify the story and prepare review evidence
 
