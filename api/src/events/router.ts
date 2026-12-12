@@ -32,6 +32,14 @@ const editInput = object({
   ticketPrice: priceInput.required(),
 }).required().strict();
 const createInput = editInput.shape({
+  eventCode: string().required().max(50),
+  name: string().required().max(150),
+  venue: string().required().max(200),
+  category: string().required().max(80),
+  startsAt: timestampInput.required().test(
+    'future-start', 'Enter a start date and time in the future.', (value, { options }) =>
+      Date.parse(value) > options.context?.now,
+  ),
   availableSeats: number().required().integer().min(0).max(maxInteger),
 });
 const eventIdInput = string().required().matches(
@@ -164,7 +172,7 @@ export function createEventsRouter(
       const input = await createInput.validate({
         ...normalizeEventDetails(body),
         availableSeats: body.availableSeats,
-      });
+      }, { context: { now: now().getTime() } });
       const { rows: [event] } = await getDatabase().query<EventRow>(
         `INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price_paise, available_seats)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
