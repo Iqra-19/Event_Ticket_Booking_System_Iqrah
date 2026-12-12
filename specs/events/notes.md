@@ -33,3 +33,9 @@
 - Red commit `39f4185` captured the authenticated list returning `404` instead of `200`. Missing and invalid session cases already returned `401` and were recorded as added coverage.
 - Green commit `f56a36a` adds the authenticated list with a single clock reading per request, a strict future predicate, and ascending start time and ID order. It shares the create response's event serializer. The fixed-clock integration test covers one millisecond before and after the cutoff, an exact-cutoff row, equal start times, and a sold-out event.
 - The staged snapshot passed TypeScript checking, all three focused T004 tests, and all 67 API regression tests across 11 files. The full suite used a serial invocation with one retry allowed. Automated database tests used `TEST_DATABASE_URL`. No migration or separate refactor was needed.
+
+## T005 — Display the protected events screen
+
+- Red commit `5d2d663` captured four failing browser checks before the dashboard link and protected events screen existed.
+- Green commit `53fa7e0` adds the dashboard link and the signed-in events route. The screen sends the current Bearer token, displays catalog fields and sold-out availability, formats dates in the browser timezone and prices in INR, and handles current and stale unauthorized responses.
+- All four focused tests, all 35 web tests, TypeScript checking, and the production build passed. The full web suite, type checking, and build also passed on the exact staged snapshot. The tests mock the API and use no database. The commit preserves the existing tracked dashboard and sign-in module paths while leaving local file moves out of the staged changes.

@@ -69,7 +69,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `web/`, run `npm test -- -t T005`. Follow the dashboard link and expect `/events` to request the list with the current Bearer token and show all seven catalog fields, locally formatted start and INR, and sold-out availability. Verify signed-out access redirects to sign-in and a `401` clears only the matching session.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified dashboard navigation, protected catalog details and formatting, and current and stale session handling. [T005 evidence](notes.md#t005--display-the-protected-events-screen)
 
 ### T006 — Filter upcoming events and handle empty results
 
