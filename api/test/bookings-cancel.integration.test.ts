@@ -115,3 +115,22 @@ test('Story 5 T015 enforces cancellation ownership for customers and admins', as
     await fixtures.close();
   }
 }, 60_000);
+
+test('Story 5 T015 gives cancelled status precedence over event time', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const customer = await createAccount(fixtures);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    for (const offset of [3_600_000, -3_600_000]) {
+      const eventId = await createEvent(fixtures, 5, 50000, new Date(Date.now() + offset));
+      const booking = await seedBooking(fixtures, customer.id, eventId, 'cancelled');
+      const response = await client.post(`/api/bookings/${booking.id}/cancel`)
+        .set('Authorization', `Bearer ${customer.token}`);
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ error: { code: 'BOOKING_ALREADY_CANCELLED' } });
+      await expectInventory(fixtures, booking.id, 'cancelled', 5);
+    }
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
