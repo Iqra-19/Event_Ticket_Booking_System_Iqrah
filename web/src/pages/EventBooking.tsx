@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from 'react';
-import { formatBookingPrice } from './bookingPrice';
+import { estimateBookingPrice, formatBookingPrice } from './bookingPrice';
 import type { EventSession } from './eventWrite';
 
-type BookingEvent = { id: string; name: string; startsAt: string; availableSeats: number };
+type BookingEvent = { id: string; name: string; startsAt: string; availableSeats: number; ticketPrice: string };
 
 type Props = EventSession & {
   event: BookingEvent;
@@ -16,10 +16,12 @@ export default function EventBooking({ event, upcoming, token, onUnauthorized, o
   const [total, setTotal] = useState<string>();
   const [error, setError] = useState('');
   const canBook = upcoming && event.availableSeats > 0;
+  const tickets = Number(quantity);
+  const validQuantity = Number.isInteger(tickets) && tickets >= 1 && tickets <= event.availableSeats;
 
   async function book(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    if (!(Date.parse(event.startsAt) > Date.now()) || event.availableSeats < 1) return;
+    if (!(Date.parse(event.startsAt) > Date.now()) || !validQuantity) return;
     setError('');
     try {
       const baseUrl = import.meta.env.VITE_API_BASE_URL;
@@ -27,7 +29,7 @@ export default function EventBooking({ event, upcoming, token, onUnauthorized, o
       const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/events/${encodeURIComponent(event.id)}/book`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tickets: Number(quantity) }),
+        body: JSON.stringify({ tickets }),
       });
       if (response.status === 401) {
         onUnauthorized(token);
@@ -63,8 +65,10 @@ export default function EventBooking({ event, upcoming, token, onUnauthorized, o
               className="rounded border border-slate-500 px-3 py-2"
             />
           </label>
+          {validQuantity && <p className="text-sm">Estimated total: {estimateBookingPrice(event.ticketPrice, tickets)}</p>}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white">
+            <button type="submit" disabled={!validQuantity}
+              className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
               Confirm booking
             </button>
             <button type="button" onClick={() => setOpen(false)} className="rounded border border-slate-500 px-3 py-2 text-sm">
