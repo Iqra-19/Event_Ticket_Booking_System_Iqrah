@@ -45,3 +45,32 @@ test('Story 5 T011 lists only the signed-in customer bookings in stable order', 
     await fixtures.close();
   }
 }, 60_000);
+
+test('Story 5 T011 returns an empty list for a customer with no bookings', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const customer = await createAccount(fixtures);
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .get('/api/bookings/me').set('Authorization', `Bearer ${customer.token}`);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ bookings: [] });
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T011 keeps booking history private without a valid token', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    for (const token of [undefined, 'invalid-token']) {
+      const call = client.get('/api/bookings/me');
+      if (token) call.set('Authorization', `Bearer ${token}`);
+      const response = await call;
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({ error: { code: 'UNAUTHENTICATED', message: expect.stringMatching(/\S/) } });
+    }
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
