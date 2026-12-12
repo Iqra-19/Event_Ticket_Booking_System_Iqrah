@@ -44,6 +44,9 @@ export default function Dashboard({ token, onSignOut, onUnauthorized }: Dashboar
         <Link to="/events" className="rounded bg-slate-900 px-4 py-2 font-medium text-white">
           Browse events
         </Link>
+        <Link to="/bookings" className="rounded border border-slate-500 px-4 py-2 font-medium">
+          My Bookings
+        </Link>
         <button type="button" onClick={onSignOut} className="rounded border border-slate-500 px-4 py-2">
           Sign out
         </button>
