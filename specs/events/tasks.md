@@ -109,7 +109,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `web/`, run `npm test -- -t T009`. Use deferred list and search responses to assert loading, empty, and error states, and that an older response cannot overwrite the latest requested results.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified list and search feedback and protection against late responses. [T009 evidence](notes.md#t009--show-browser-request-states-and-ignore-stale-responses)
 
 ### T010 — Edit event details
 

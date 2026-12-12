@@ -57,3 +57,9 @@
 - Red commit `40100a1` captured both browser tests failing because the filter controls were absent.
 - Green commit `a6c597b` adds a draft filter form and captures its values only on Apply. Clear resets the form and fetches the unfiltered endpoint. Tests verify all seven parameter names, decimal price strings, literal text, and the local start and end offsets on a daylight-saving transition.
 - Both focused browser tests, all 37 web tests, TypeScript checking, and the production build passed. The full suite, type checking, and build passed on the exact staged snapshot. The tests used mocked API responses.
+
+## T009 — Show browser request states and ignore stale responses
+
+- Red commit `ba5416f` captured filtered searches showing generic catalog messages for empty results and errors. List loading, empty and error states and the stale-response sequence already passed and were recorded as added coverage.
+- Green commit `bf9b934` shows distinct feedback for empty or failed searches. Deferred requests verify that a late list success and a late search failure cannot replace the newest results.
+- All five focused tests, all 42 web tests, TypeScript checking, and the production build passed on the staged snapshot. Workspace type checking also passed. The tests used mocked API responses.
