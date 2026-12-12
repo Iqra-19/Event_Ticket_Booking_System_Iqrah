@@ -99,7 +99,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `web/`, run `npm test -- -t T008`. Exercise all filter controls and inspect the search request for approved query names, exact price strings, and explicit offsets at local day boundaries. Cover a day with an offset change. Verify edits to draft inputs leave applied results alone, applying shows search results, and clearing fetches and shows the unfiltered list.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified all filter controls, local date boundaries, draft independence, and clearing back to the unfiltered list. [T008 evidence](notes.md#t008--apply-and-clear-browser-filters)
 
 ### T009 — Show browser request states and ignore stale responses
 

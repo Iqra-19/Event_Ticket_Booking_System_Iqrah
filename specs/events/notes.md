@@ -51,3 +51,9 @@
 - Red commit `b79c104` captured reversed date and price ranges, unknown and structured parameters, and a blank filter returning `200`. A null character in a text filter returned `500`. Malformed and repeated bounds and equal-bound behavior had passing coverage before the fix.
 - Green commit `492cb79` rejects invalid query shape, blank or unsupported text, and reversed ranges with `400 VALIDATION_ERROR`. Date bounds are compared as instants and price bounds as integer paise. Equal bounds remain inclusive.
 - The exact staged snapshot passed both focused tests, all 73 API tests across 12 files, and TypeScript checking. The full suite ran serially with one retry allowed and used `TEST_DATABASE_URL`.
+
+## T008 — Apply and clear browser filters
+
+- Red commit `40100a1` captured both browser tests failing because the filter controls were absent.
+- Green commit `a6c597b` adds a draft filter form and captures its values only on Apply. Clear resets the form and fetches the unfiltered endpoint. Tests verify all seven parameter names, decimal price strings, literal text, and the local start and end offsets on a daylight-saving transition.
+- Both focused browser tests, all 37 web tests, TypeScript checking, and the production build passed. The full suite, type checking, and build passed on the exact staged snapshot. The tests used mocked API responses.
