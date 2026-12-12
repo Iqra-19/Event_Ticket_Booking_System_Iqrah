@@ -467,3 +467,116 @@ it('T014 hides create and edit controls from customers', async () => {
   expect(screen.queryByRole('button', { name: 'Create event' })).toBeNull();
   expect(screen.queryByRole('button', { name: `Edit ${event.name}` })).toBeNull();
 });
+
+it('T015 confirms delete, accepts an empty 204, and reloads the applied search', async () => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [] }));
+  write.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  submitSearch('Jazz');
+  await screen.findByRole('heading', { name: event.name });
+  fireEvent.click(await screen.findByRole('button', { name: `Delete ${event.name}` }));
+  expect(write).not.toHaveBeenCalled();
+  const confirmation = within(screen.getByRole('form', { name: 'Delete event' }));
+  expect(confirmation.getByText(/Jazz Night/)).toBeTruthy();
+  fireEvent.click(confirmation.getByRole('button', { name: 'Delete event' }));
+
+  expect(await screen.findByText('No events match your filters.')).toBeTruthy();
+  expect(screen.getByText('Event deleted.')).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: event.name })).toBeNull();
+  expect(write).toHaveBeenCalledExactlyOnceWith(`${apiBase}/api/events/${event.id}`, expect.objectContaining({
+    method: 'DELETE', headers: { Authorization: 'Bearer first-token' },
+  }));
+  expect(write.mock.calls[0][1]?.body).toBeUndefined();
+  expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events/search?name=Jazz`, expect.anything());
+});
+
+it('T015 validates the seat quantity and reloads the applied search after adding seats', async () => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  const updated = { ...event, availableSeats: 12 };
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [updated] }));
+  write.mockResolvedValueOnce(Response.json({ event: updated }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  submitSearch('Jazz');
+  await screen.findByRole('heading', { name: event.name });
+  fireEvent.click(await screen.findByRole('button', { name: `Add seats to ${event.name}` }));
+
+  const form = within(screen.getByRole('form', { name: 'Add seats' }));
+  for (const value of ['0', '1.5']) {
+    fireEvent.change(form.getByLabelText('Seats to add'), { target: { value } });
+    fireEvent.click(form.getByRole('button', { name: 'Add seats' }));
+    expect(await form.findByText('Enter a positive whole seat count.')).toBeTruthy();
+    expect(write).not.toHaveBeenCalled();
+  }
+  fireEvent.change(form.getByLabelText('Seats to add'), { target: { value: '12' } });
+  fireEvent.click(form.getByRole('button', { name: 'Add seats' }));
+  expect(await screen.findByText('12 available')).toBeTruthy();
+  expect(write).toHaveBeenCalledExactlyOnceWith(`${apiBase}/api/events/${event.id}/add-seats`, expect.objectContaining({
+    method: 'POST', headers: { Authorization: 'Bearer first-token', 'Content-Type': 'application/json' },
+  }));
+  expect(JSON.parse(String(write.mock.calls[0][1]?.body))).toEqual({ seats: 12 });
+  expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events/search?name=Jazz`, expect.anything());
+});
+
+it.each([
+  { formName: 'Delete event', actionName: `Delete ${event.name}` },
+  { formName: 'Add seats', actionName: `Add seats to ${event.name}` },
+])('T015 preserves the saved event and reports a failed $formName request', async ({ formName, actionName }) => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
+  write.mockResolvedValueOnce(Response.json({
+    error: { code: 'FORBIDDEN', message: 'Admin access is required.' },
+  }, { status: 403 }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  fireEvent.click(await screen.findByRole('button', { name: actionName }));
+  const form = within(screen.getByRole('form', { name: formName }));
+  if (formName === 'Add seats') fireEvent.change(form.getByLabelText('Seats to add'), { target: { value: '12' } });
+  fireEvent.click(form.getByRole('button', { name: formName }));
+
+  expect((await form.findByRole('alert')).textContent).toBe('Admin access is required.');
+  expect(screen.getByRole('heading', { name: event.name })).toBeTruthy();
+  expect(screen.getByText('Sold out')).toBeTruthy();
+  expect(catalog).toHaveBeenCalledOnce();
+  if (formName === 'Add seats') expect(form.getByLabelText<HTMLInputElement>('Seats to add').value).toBe('12');
+});
+
+it('T015 reports a failed refresh while keeping the completed delete outcome', async () => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(new Response(null, { status: 500 }));
+  write.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  fireEvent.click(await screen.findByRole('button', { name: `Delete ${event.name}` }));
+  const form = within(screen.getByRole('form', { name: 'Delete event' }));
+  fireEvent.click(form.getByRole('button', { name: 'Delete event' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Unable to load events.');
+  expect(screen.getByText('Event deleted.')).toBeTruthy();
+  expect(screen.queryByRole('form', { name: 'Delete event' })).toBeNull();
+  expect(write).toHaveBeenCalledOnce();
+});
+
+it('T015 hides delete and add-seats controls from customers', async () => {
+  const { fetchApi, catalog } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  expect(screen.queryByRole('button', { name: `Delete ${event.name}` })).toBeNull();
+  expect(screen.queryByRole('button', { name: `Add seats to ${event.name}` })).toBeNull();
+});
