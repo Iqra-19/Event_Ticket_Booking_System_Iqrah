@@ -21,3 +21,9 @@
 - Fixture teardown attempts cleanup against generated codes and emails and closes the pool in a finally block. A serial rerun still timed out before the admin create handler, while 60 of 61 API tests passed. The evidence supports intermittent connectivity to the configured endpoint, with no code, configuration, or pooling leak established. The exact network or Neon-side cause was not isolated.
 - The staged snapshot passed the focused suite (4/4), then the entire API suite (61/61 across 10 files) with `--maxWorkers=1 --retry=1` as a one-time invocation. TypeScript checking passed. A post-run read-only inventory found zero matching event or account fixtures. No Neon settings or shared test infrastructure changed.
 - Green commit `fef4b7c` implements admin event creation and adds permission coverage. The release commit retains the repository's tracked import paths. There was no separate refactor.
+
+## T003 — Reject invalid creates and duplicate codes
+
+- Red commit `ed8f3fd` captured sequential and concurrent code conflicts returning `500` instead of `409`. The 19 invalid-input cases already returned `400 VALIDATION_ERROR` and left no event for the test code, so they were recorded as added coverage.
+- Green commit `d9edf58` maps only PostgreSQL's unique violation for `events_event_code_key` to `409 EVENT_CODE_EXISTS`. The duplicate tests verify that whitespace and case variants compete for the same code and exactly one row remains, with the successful request's details.
+- The staged snapshot passed TypeScript checking, all three focused T003 tests, and all 64 API regression tests across 10 files. The full suite used a serial invocation with one retry allowed. Automated database tests used `TEST_DATABASE_URL`. No migration or separate refactor was needed.

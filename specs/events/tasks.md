@@ -49,7 +49,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `api/`, run `npm test -- -t T003`. Assert `400 VALIDATION_ERROR` with a clear message and no new row for missing or blank required fields, malformed or offset-free dates, negative or over-precision prices, and negative or fractional seats. Submit equivalent trimmed, case-variant codes, including concurrent requests, and expect `409 EVENT_CODE_EXISTS` for the conflict and exactly one saved row.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified invalid creation requests and sequential and concurrent code conflicts. [T003 evidence](notes.md#t003--reject-invalid-creates-and-duplicate-codes)
 
 ### T004 — List upcoming events
 
