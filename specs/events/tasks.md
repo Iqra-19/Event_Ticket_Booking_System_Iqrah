@@ -39,7 +39,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `api/`, run `npm test -- -t T002`. Start with an authenticated admin request asserting `201`, the full `{ event }` contract, and the persisted row. Include trimmed fields, display casing, canonical INR, UTC normalization from an explicit offset, generated UUID, and zero initial seats. In separate cycles as needed, assert missing or invalid sessions return `401` and a customer receives `403`, with the catalog unchanged. Reuse the lazy providers and Story 3 middleware.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified admin creation and persistence, session and role enforcement, and the API regression suite. [T002 evidence](notes.md#t002--create-an-event-and-protect-the-write)
 
 ### T003 — Reject invalid creates and duplicate codes
 
