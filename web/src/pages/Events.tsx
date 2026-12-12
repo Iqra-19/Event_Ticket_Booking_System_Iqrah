@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { EventPermissionsProvider } from './EventPermissions';
 
 type CatalogEvent = {
   id: string;
@@ -40,7 +41,17 @@ function localDateBoundary(value: string, endOfDay: boolean) {
   return `${localTime}${offset < 0 ? '-' : '+'}${hours}:${minutes}`;
 }
 
-export default function Events({ token, onUnauthorized }: { token: string; onUnauthorized: (token: string) => void }) {
+type EventsProps = { token: string; onUnauthorized: (token: string) => void };
+
+export default function Events(props: EventsProps) {
+  return (
+    <EventPermissionsProvider {...props}>
+      <EventsCatalog {...props} />
+    </EventPermissionsProvider>
+  );
+}
+
+function EventsCatalog({ token, onUnauthorized }: EventsProps) {
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
   const [request, setRequest] = useState<{ query: URLSearchParams | null }>({ query: null });
 
