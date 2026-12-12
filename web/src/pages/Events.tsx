@@ -1,6 +1,8 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EventPermissionsProvider } from './EventPermissions';
+import EventDetailsForm, { type EventDetails } from './EventDetailsForm';
+import { EventPermissionsProvider, useCanManageEvents } from './EventPermissions';
+import { offsetTimestamp } from './eventDateTime';
 
 type CatalogEvent = {
   id: string;
@@ -33,15 +35,11 @@ function localDateBoundary(value: string, endOfDay: boolean) {
   const boundary = new Date(0);
   boundary.setHours(0, 0, 0, 0);
   boundary.setFullYear(year, month - 1, day + (endOfDay ? 1 : 0));
-  const instant = new Date(boundary.getTime() - (endOfDay ? 1 : 0));
-  const offset = -instant.getTimezoneOffset();
-  const localTime = new Date(instant.getTime() + offset * 60_000).toISOString().slice(0, -1);
-  const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
-  const minutes = String(Math.abs(offset) % 60).padStart(2, '0');
-  return `${localTime}${offset < 0 ? '-' : '+'}${hours}:${minutes}`;
+  return offsetTimestamp(new Date(boundary.getTime() - (endOfDay ? 1 : 0)));
 }
 
 type EventsProps = { token: string; onUnauthorized: (token: string) => void };
+type EventEditor = { mode: 'create' } | { mode: 'edit'; event: CatalogEvent };
 
 export default function Events(props: EventsProps) {
   return (
@@ -52,8 +50,40 @@ export default function Events(props: EventsProps) {
 }
 
 function EventsCatalog({ token, onUnauthorized }: EventsProps) {
+  const canManageEvents = useCanManageEvents();
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
   const [request, setRequest] = useState<{ query: URLSearchParams | null }>({ query: null });
+  const [editor, setEditor] = useState<EventEditor | null>(null);
+  const [saveNotice, setSaveNotice] = useState('');
+
+  function openEditor(nextEditor: EventEditor) {
+    setSaveNotice('');
+    setEditor(nextEditor);
+  }
+
+  async function saveEvent(currentEditor: EventEditor, details: EventDetails & { availableSeats?: number }) {
+    const fallback = 'Unable to save the event.';
+    const baseUrl = import.meta.env.VITE_API_BASE_URL;
+    if (!baseUrl) throw new Error(fallback);
+    const eventPath = currentEditor.mode === 'edit' ? `/${encodeURIComponent(currentEditor.event.id)}` : '';
+    const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/events${eventPath}`, {
+      method: currentEditor.mode === 'create' ? 'POST' : 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(details),
+    }).catch(() => undefined);
+    if (response?.status === 401) {
+      onUnauthorized(token);
+      return;
+    }
+    if (!response?.ok) {
+      const body = await response?.json().catch(() => undefined);
+      throw new Error(typeof body?.error?.message === 'string' && body.error.message ? body.error.message : fallback);
+    }
+    setEditor((current) => current === currentEditor ? null : current);
+    setSaveNotice(currentEditor.mode === 'create' ? 'Event created.' : 'Event updated.');
+    setCatalog({ status: 'loading' });
+    setRequest((current) => ({ query: current.query }));
+  }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,7 +139,24 @@ function EventsCatalog({ token, onUnauthorized }: EventsProps) {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 text-slate-900 sm:px-6">
       <Link to="/dashboard" className="text-sm font-medium underline underline-offset-4">Back to dashboard</Link>
-      <h1 className="mb-6 mt-3 text-3xl font-semibold">Upcoming events</h1>
+      <div className="mb-6 mt-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold">Upcoming events</h1>
+        {canManageEvents && (
+          <button type="button" onClick={() => openEditor({ mode: 'create' })}
+            className="rounded bg-slate-900 px-4 py-2 font-medium text-white">
+            Create event
+          </button>
+        )}
+      </div>
+      {canManageEvents && editor && (
+        <EventDetailsForm
+          key={editor.mode === 'edit' ? editor.event.id : 'create'}
+          event={editor.mode === 'edit' ? editor.event : undefined}
+          onSave={(details) => saveEvent(editor, details)}
+          onCancel={() => setEditor(null)}
+        />
+      )}
+      {saveNotice && <p role="status" className="mb-4">{saveNotice}</p>}
       <form onSubmit={applyFilters} onReset={clearFilters} className="mb-6 rounded-lg border border-slate-300 p-4">
         <fieldset>
           <legend className="mb-3 font-semibold">Filter events</legend>
@@ -153,6 +200,13 @@ function EventsCatalog({ token, onUnauthorized }: EventsProps) {
                   <dt>Availability</dt>
                   <dd>{event.availableSeats === 0 ? 'Sold out' : `${event.availableSeats} available`}</dd>
                 </dl>
+                {canManageEvents && (
+                  <button type="button" aria-label={`Edit ${event.name}`}
+                    onClick={() => openEditor({ mode: 'edit', event })}
+                    className="mt-4 rounded border border-slate-500 px-3 py-2 text-sm font-medium">
+                    Edit
+                  </button>
+                )}
               </li>
             ))}
           </ul>
