@@ -47,7 +47,13 @@ export default function MyBookings({ token, onUnauthorized }: EventSession) {
         onUnauthorized(token);
         return;
       }
-      if (!response.ok) throw new Error('Unable to cancel booking');
+      if (!response.ok) {
+        const result = await response.json().catch(() => null) as { error?: { message?: unknown } } | null;
+        const apiMessage = result?.error?.message;
+        const message = typeof apiMessage === 'string' && apiMessage ? apiMessage : 'Unable to cancel booking.';
+        setCancellationErrors((current) => ({ ...current, [id]: message }));
+        return;
+      }
       const { booking: updated } = await response.json() as { booking: Pick<Booking, 'id' | 'status'> };
       if (updated.id !== id || updated.status !== 'cancelled') throw new Error('Invalid cancellation response');
       setHistory((current) => current.status === 'ready'
