@@ -5,6 +5,7 @@ import Login from './Login';
 import Dashboard from './Dashboard';
 import Events from './pages/Events';
 import EventCreatePage from './pages/EventCreatePage';
+import MyBookings from './pages/MyBookings';
 
 function Home() {
   const [connectionStatus, setConnectionStatus] = useState<'pending' | 'connected' | 'failed'>('pending');
@@ -81,6 +82,9 @@ export default function App() {
         : <Navigate to="/login" replace />} />
       <Route path="/events/new" element={token
         ? <EventCreatePage key={token} token={token} onUnauthorized={clearUnauthorizedSession} />
+        : <Navigate to="/login" replace />} />
+      <Route path="/bookings" element={token
+        ? <MyBookings key={token} token={token} onUnauthorized={clearUnauthorizedSession} />
         : <Navigate to="/login" replace />} />
     </Routes>
   );
