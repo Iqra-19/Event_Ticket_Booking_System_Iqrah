@@ -146,6 +146,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T012`. Seed confirmed and cancelled history including a started event without invoking cancellation. Edit event name, venue, start time, and ticket price. Verify both statuses and started events remain in history, event details resolve to current values, and unit and total prices remain the original amounts.
 
+- [x] Verified current event details, saved prices, and both statuses including a started event. [T012 evidence](notes.md#t012--preserve-history-across-event-changes)
+
 #### T013 — Render and protect My Bookings
 
 **Depends on:** T012

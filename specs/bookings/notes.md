@@ -71,3 +71,8 @@
 - Fixture refactor `4545bb2` reused the existing isolated builders across test suites. Type checking and all 18 booking and input tests passed.
 - Red `0f5d284` observed `404` for the missing history route. Green `7e77f59` added the authenticated endpoint and verified account-only results, joined event details, newest-first order, and an ascending ID tie-break.
 - First-run coverage `0cfcae2` verified empty history and privacy for missing and invalid tokens. The exact API snapshot passed type checking and all 113 tests across 20 files on isolated Neon.
+
+## T012 — Preserve history across event changes
+
+- First-run coverage `c372d94` booked two tickets at ₹500 each, edited the event name, venue, start, and price through the admin route, and verified history showed the new event details with the original ₹500 unit and ₹1,000 total.
+- The test also retained a cancelled booking for a started event. The exact API snapshot passed type checking and all 114 tests across 20 files on isolated Neon.
