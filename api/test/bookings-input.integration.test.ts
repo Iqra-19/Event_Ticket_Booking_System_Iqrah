@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parse } from 'dotenv';
 import jwt from 'jsonwebtoken';
@@ -133,6 +134,23 @@ test('Story 5 T003 reports insufficient seats without changing inventory', async
       );
       expect(rows).toEqual([{ available_seats: availableSeats, booked: false }]);
     }
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T003 reports a well-formed event ID with no matching event', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const eventId = randomUUID();
+    const token = await signIn(fixtures);
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${token}`).send({ tickets: 2 });
+    expect(response.status).toBe(404);
+    expect(response.body).toMatchObject({ error: { code: 'EVENT_NOT_FOUND' } });
+    const { rows } = await fixtures.pool.query('SELECT id FROM bookings WHERE event_id = $1', [eventId]);
+    expect(rows).toEqual([]);
   } finally {
     await fixtures.close();
   }
