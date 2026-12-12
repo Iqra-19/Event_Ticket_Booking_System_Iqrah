@@ -57,6 +57,42 @@ test.each([
   }
 }, 60_000);
 
+test('Story 5 T003 returns a tickets field error for invalid quantities', async () => {
+  const fixtures = bookingFixtures();
+  const cases = [
+    ['omitted', {}],
+    ['null', { tickets: null }],
+    ['string', { tickets: '2' }],
+    ['zero', { tickets: 0 }],
+    ['negative', { tickets: -1 }],
+    ['fractional', { tickets: 1.5 }],
+    ['boolean', { tickets: true }],
+    ['object', { tickets: {} }],
+    ['array', { tickets: [2] }],
+  ] as const;
+  try {
+    const eventId = await createEvent(fixtures, 5);
+    const token = await signIn(fixtures);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    for (const [scenario, body] of cases) {
+      const response = await client.post(`/api/events/${eventId}/book`)
+        .set('Authorization', `Bearer ${token}`).send(body);
+      expect(response.status, scenario).toBe(400);
+      expect(response.body, scenario).toMatchObject({
+        error: { code: 'VALIDATION_ERROR', fields: { tickets: expect.stringMatching(/\S/) } },
+      });
+      const { rows } = await fixtures.pool.query(
+        `SELECT available_seats, EXISTS (SELECT 1 FROM bookings WHERE event_id = events.id) AS booked
+         FROM events WHERE id = $1`,
+        [eventId],
+      );
+      expect(rows, scenario).toEqual([{ available_seats: 5, booked: false }]);
+    }
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
 test('Story 5 T003 rejects a malformed booking event ID without writing', async () => {
   const fixtures = bookingFixtures();
   try {
