@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 type CatalogEvent = {
@@ -17,8 +17,51 @@ type CatalogState = { status: 'loading' } | { status: 'error' } | { status: 'rea
 const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const priceFormat = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR' });
 
+const filterFields = [
+  { name: 'name', label: 'Event name' },
+  { name: 'venue', label: 'Venue' },
+  { name: 'category', label: 'Category' },
+  { name: 'startsFrom', label: 'Start date', type: 'date' },
+  { name: 'startsTo', label: 'End date', type: 'date' },
+  { name: 'minPrice', label: 'Minimum price (INR)', inputMode: 'decimal' },
+  { name: 'maxPrice', label: 'Maximum price (INR)', inputMode: 'decimal' },
+] as const;
+
+function localDateBoundary(value: string, endOfDay: boolean) {
+  const [year, month, day] = value.split('-').map(Number);
+  const boundary = new Date(0);
+  boundary.setHours(0, 0, 0, 0);
+  boundary.setFullYear(year, month - 1, day + (endOfDay ? 1 : 0));
+  const instant = new Date(boundary.getTime() - (endOfDay ? 1 : 0));
+  const offset = -instant.getTimezoneOffset();
+  const localTime = new Date(instant.getTime() + offset * 60_000).toISOString().slice(0, -1);
+  const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
+  const minutes = String(Math.abs(offset) % 60).padStart(2, '0');
+  return `${localTime}${offset < 0 ? '-' : '+'}${hours}:${minutes}`;
+}
+
 export default function Events({ token, onUnauthorized }: { token: string; onUnauthorized: (token: string) => void }) {
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
+  const [request, setRequest] = useState<{ query: URLSearchParams | null }>({ query: null });
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const query = new URLSearchParams();
+    for (const field of filterFields) {
+      const value = fields.get(field.name);
+      if (typeof value !== 'string' || !value.trim()) continue;
+      const isDate = field.name === 'startsFrom' || field.name === 'startsTo';
+      query.set(field.name, isDate ? localDateBoundary(value, field.name === 'startsTo') : value.trim());
+    }
+    setCatalog({ status: 'loading' });
+    setRequest({ query });
+  }
+
+  function clearFilters() {
+    setCatalog({ status: 'loading' });
+    setRequest({ query: null });
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,7 +71,8 @@ export default function Events({ token, onUnauthorized }: { token: string; onUna
       try {
         const baseUrl = import.meta.env.VITE_API_BASE_URL;
         if (!baseUrl) throw new Error('Missing API base URL');
-        const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/events`, {
+        const endpoint = request.query === null ? '/api/events' : `/api/events/search?${request.query}`;
+        const response = await fetch(`${baseUrl.replace(/\/+$/, '')}${endpoint}`, {
           method: 'GET',
           headers: { Authorization: `Bearer ${token}` },
           signal,
@@ -49,12 +93,34 @@ export default function Events({ token, onUnauthorized }: { token: string; onUna
 
     void loadEvents();
     return () => controller.abort();
-  }, [token, onUnauthorized]);
+  }, [token, onUnauthorized, request]);
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 text-slate-900 sm:px-6">
       <Link to="/dashboard" className="text-sm font-medium underline underline-offset-4">Back to dashboard</Link>
       <h1 className="mb-6 mt-3 text-3xl font-semibold">Upcoming events</h1>
+      <form onSubmit={applyFilters} onReset={clearFilters} className="mb-6 rounded-lg border border-slate-300 p-4">
+        <fieldset>
+          <legend className="mb-3 font-semibold">Filter events</legend>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {filterFields.map((field) => (
+              <label key={field.name} className="grid min-w-0 gap-1 text-sm font-medium">
+                {field.label}
+                <input
+                  name={field.name}
+                  type={'type' in field ? field.type : 'text'}
+                  inputMode={'inputMode' in field ? field.inputMode : undefined}
+                  className="w-full rounded border border-slate-500 px-3 py-2 font-normal"
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button type="submit" className="rounded bg-slate-900 px-4 py-2 font-medium text-white">Apply filters</button>
+          <button type="reset" className="rounded border border-slate-500 px-4 py-2">Clear filters</button>
+        </div>
+      </form>
       {catalog.status === 'loading' && <p role="status">Loading events…</p>}
       {catalog.status === 'error' && <p role="alert">Unable to load events.</p>}
       {catalog.status === 'ready' && (catalog.events.length === 0
