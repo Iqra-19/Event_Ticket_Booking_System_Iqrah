@@ -148,3 +148,22 @@ it('Story 5 T017 cancels an eligible booking and retains its visible history row
     method: 'POST', headers: { Authorization: 'Bearer current-token' },
   });
 });
+
+it('Story 5 T017 only offers cancellation on upcoming confirmed bookings as time advances', async () => {
+  vi.useFakeTimers();
+  const start = Date.parse(booking.startsAt);
+  vi.setSystemTime(start - 100);
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history } = historyFetch();
+  history.mockResolvedValueOnce(Response.json({ bookings: [
+    booking,
+    { ...booking, id: 'same', eventName: 'Starting now', startsAt: new Date(start - 100).toISOString() },
+    { ...booking, id: 'past', eventName: 'Past concert', startsAt: new Date(start - 101).toISOString() },
+    { ...booking, id: 'cancelled', eventName: 'Cancelled concert', status: 'cancelled' },
+  ] }));
+  await act(async () => { openApp('/bookings', fetchApi); });
+  const cancelButtons = () => screen.queryAllByRole('button', { name: /^Cancel / });
+  expect(cancelButtons().map((button) => button.getAttribute('aria-label'))).toEqual([`Cancel ${booking.eventName}`]);
+  await act(async () => { vi.advanceTimersByTime(100); });
+  expect(cancelButtons()).toHaveLength(0);
+});
