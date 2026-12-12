@@ -82,3 +82,8 @@
 - FR-022 Red `dda0a7a` observed no booking history on direct navigation. Green `bf2db5b` renders the protected history page, current event details, the stored INR total, and the status.
 - Dashboard link Red `1e58b39` and Green `21ab0db` established navigation from the signed-in dashboard. The link was verified against the tracked dashboard and added to the moved local file without staging the unrelated move.
 - First-run coverage `73904f7` verified signed-out direct navigation, loading, empty, API error and current versus stale `401` behavior. The exact final web snapshot passed type checking, all 87 tests across five files, and the production build.
+
+## T014 — Cancel an owned booking and restore seats
+
+- Red `99020e7` observed `404` instead of `200` for the bodyless cancellation. Green `2e47721` locks the event before the booking and updates status and inventory atomically.
+- Verified an owned two-ticket booking stays in history as cancelled, retains its financial snapshot, and restores availability from three to five. The exact API snapshot passed type checking and all 115 tests across 21 files on isolated Neon. Eligibility error contracts are covered by T015.

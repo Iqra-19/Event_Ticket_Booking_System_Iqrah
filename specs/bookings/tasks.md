@@ -168,6 +168,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T014`. Cancel an owned confirmed two-ticket booking from an upcoming event with three available seats. Send no request body. Verify 200 with five seats and cancelled status, then read inventory and history to confirm both values persisted and the history row remains visible.
 
+- [x] Verified bodyless cancellation, restored availability, and retained cancelled history. [T014 evidence](notes.md#t014--cancel-an-owned-booking-and-restore-seats)
+
 #### T015 — Validate cancellation access and eligibility
 
 **Depends on:** T014
