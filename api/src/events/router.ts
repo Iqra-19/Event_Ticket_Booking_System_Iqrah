@@ -33,15 +33,20 @@ const createInput = object({
   availableSeats: number().required().integer().min(0).max(maxInteger),
 }).required().strict();
 
+const searchText = string()
+  .test('nonblank', 'Enter a nonblank search filter.', (value) => value === undefined || value.trim() !== '')
+  .test('text', 'The search filter contains an unsupported character.', (value) =>
+    value === undefined || !value.includes('\u0000'));
+
 const searchInput = object({
-  name: string(),
-  venue: string(),
-  category: string(),
+  name: searchText,
+  venue: searchText,
+  category: searchText,
   startsFrom: timestampInput,
   startsTo: timestampInput,
   minPrice: priceInput,
   maxPrice: priceInput,
-}).required().strict();
+}).exact('Use only supported search filters.').required().strict();
 
 type EventRow = {
   id: string;
@@ -81,6 +86,15 @@ export function createEventsRouter(
   router.get(['/', '/search'], async (request, response) => {
     try {
       const filters = await searchInput.validate(request.path === '/' ? {} : request.query);
+      if (filters.startsFrom !== undefined && filters.startsTo !== undefined
+        && Date.parse(filters.startsFrom) > Date.parse(filters.startsTo)) {
+        throw new ValidationError('The start of the date range must be at or before the end.');
+      }
+      const minPrice = filters.minPrice === undefined ? null : priceInPaise(filters.minPrice);
+      const maxPrice = filters.maxPrice === undefined ? null : priceInPaise(filters.maxPrice);
+      if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+        throw new ValidationError('The minimum price must be at or below the maximum price.');
+      }
       const { rows } = await getDatabase().query<EventRow>(
         `SELECT id, event_code, name, venue, category, starts_at, ticket_price_paise, available_seats
          FROM events
@@ -95,9 +109,7 @@ export function createEventsRouter(
          ORDER BY starts_at ASC, id ASC`,
         [
           now(), filters.name?.trim(), filters.venue?.trim(), filters.category?.trim(),
-          filters.startsFrom, filters.startsTo,
-          filters.minPrice === undefined ? null : priceInPaise(filters.minPrice),
-          filters.maxPrice === undefined ? null : priceInPaise(filters.maxPrice),
+          filters.startsFrom, filters.startsTo, minPrice, maxPrice,
         ],
       );
       response.status(200).json({ events: rows.map(serializeEvent) });
