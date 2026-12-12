@@ -123,4 +123,12 @@
 
 - A read-only transaction confirmed that the configured development database matched `DATABASE_URL` and its Neon endpoint was distinct from the normalized `TEST_DATABASE_URL` endpoint.
 - Verified the prerequisite `users` and `events` tables, expected columns and indexes, and UUID primary keys. The configured role has schema creation and foreign-key reference privileges. The `bookings` table is absent.
-- Awaiting explicit authorization to apply migration 003 to development. The development browser smoke test depends on that migration. Formal sign-off remains pending.
+- The requester subsequently authorized migration 003 on development only. See the rollout evidence below.
+
+## Development migration and browser smoke verification
+
+- On 2026-12-12, rechecked that the normalized Neon endpoints were distinct, the connection matched the development configuration, and the prerequisite tables, UUID primary keys, and indexes were present. Confirmed that `public.bookings` was absent and that the migration matched the reviewed SQL in `1717b08`.
+- Applied `003_create_bookings.sql` to development in one transaction. Before committing, verified the eight required columns, defaults, primary key, four check constraints, restrictive user and event foreign keys, both lookup indexes, and an empty bookings table. The existing user and event relations were preserved. The migration performed no writes to existing rows.
+- A real headless Chrome walkthrough used the exact tracked `0f3f7a8` snapshot with loopback Express and Vite connected only to development. A disposable customer booked two of five seats at ₹500 each. The catalog showed three seats, the database showed exactly one confirmed booking and three seats, and My Bookings showed the stored ₹1,000 total.
+- Cancellation retained the same row as Cancelled, kept the ₹1,000 total, and removed its Cancel action. The catalog and database showed five restored seats and the persisted booking remained cancelled. Cleanup removed only the generated booking, event, and customer and verified their absence by exact IDs before committing cleanup.
+- The isolated integration suite remains the evidence for concurrent requests and rollback. Development verification passed. Formal sign-off is pending.
