@@ -1,0 +1,80 @@
+import { readFileSync } from 'node:fs';
+import { parse } from 'dotenv';
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import { expect, test } from 'vitest';
+import { createApp } from '../src/app.ts';
+import { createBookingFixtures } from './support/booking-fixtures.ts';
+
+function bookingFixtures() {
+  const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
+  return createBookingFixtures(TEST_DATABASE_URL);
+}
+
+async function signIn(fixtures: ReturnType<typeof bookingFixtures>) {
+  const { rows: [{ id }] } = await fixtures.pool.query<{ id: string }>(
+    'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id',
+    ['Booking test customer', fixtures.uniqueEmail(), 'fixture-not-used-for-password-authentication', 'customer'],
+  );
+  return jwt.sign({}, fixtures.signingSecret, { algorithm: 'HS256', subject: id, expiresIn: 3600 });
+}
+
+async function createEvent(fixtures: ReturnType<typeof bookingFixtures>, seats: number, priceInPaise = 50000) {
+  const { rows: [{ id }] } = await fixtures.pool.query<{ id: string }>(
+    `INSERT INTO events (event_code, name, venue, category, starts_at, ticket_price_paise, available_seats)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+    [fixtures.uniqueEventCode(), 'Booking test event', 'Hall', 'Music', new Date(Date.now() + 3_600_000), priceInPaise, seats],
+  );
+  return id;
+}
+
+test.each([
+  { scenario: 'two remaining seats', tickets: 2, priceInPaise: 50000, total: '1000.00', totalInPaise: '100000' },
+  {
+    scenario: 'the PostgreSQL integer maximum',
+    tickets: 2_147_483_647, priceInPaise: 2_147_483_647,
+    total: '46116860141324206.09', totalInPaise: '4611686014132420609',
+  },
+])('Story 5 T003 books $scenario with an exact total and leaves zero seats', async ({ tickets, priceInPaise, total, totalInPaise }) => {
+  const fixtures = bookingFixtures();
+  try {
+    const eventId = await createEvent(fixtures, tickets, priceInPaise);
+    const token = await signIn(fixtures);
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ tickets });
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({ availableSeats: 0, booking: { tickets, totalPrice: total } });
+    const { rows } = await fixtures.pool.query(
+      `SELECT events.available_seats, bookings.total_price_paise
+       FROM events JOIN bookings ON bookings.event_id = events.id WHERE events.id = $1`,
+      [eventId],
+    );
+    expect(rows).toEqual([{ available_seats: 0, total_price_paise: totalInPaise }]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T003 rejects a malformed booking event ID without writing', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const eventId = await createEvent(fixtures, 5);
+    const token = await signIn(fixtures);
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post(`/api/events/${eventId}-invalid/book`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ tickets: 2 });
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+    const { rows } = await fixtures.pool.query(
+      `SELECT available_seats, EXISTS (SELECT 1 FROM bookings WHERE event_id = events.id) AS booked
+       FROM events WHERE id = $1`,
+      [eventId],
+    );
+    expect(rows).toEqual([{ available_seats: 5, booked: false }]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
