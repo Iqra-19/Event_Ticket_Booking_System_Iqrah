@@ -89,6 +89,36 @@ it('T005 renders all catalog fields from the authenticated event list', async ()
   }
 });
 
+it('Story 5 T009 confirms a booking with the API total and updates event availability', async () => {
+  const { fetchApi, catalog, write } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }));
+  write.mockResolvedValueOnce(Response.json({
+    booking: {
+      id: 'fixture-booking', userId: user.id, eventId: event.id, tickets: 2,
+      unitPrice: '131.75', totalPrice: '263.50', bookedAt: '2026-12-12T10:00:00Z', status: 'confirmed',
+    },
+    availableSeats: 3,
+  }, { status: 201 }));
+
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  const card = within(await screen.findByRole('listitem'));
+  expect(card.getByText('5 available')).toBeTruthy();
+  fireEvent.click(card.getByRole('button', { name: `Book ${event.name}` }));
+  fireEvent.change(card.getByLabelText('Tickets'), { target: { value: '2' } });
+  fireEvent.click(card.getByRole('button', { name: 'Confirm booking' }));
+
+  const formattedTotal = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR' }).format(263.5);
+  expect(await card.findByText(`Booking confirmed. Total: ${formattedTotal}`)).toBeTruthy();
+  expect(card.getByText('3 available')).toBeTruthy();
+  expect(write).toHaveBeenCalledExactlyOnceWith(`${apiBase}/api/events/${event.id}/book`, expect.objectContaining({
+    method: 'POST',
+    headers: { Authorization: 'Bearer first-token', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tickets: 2 }),
+  }));
+});
+
 it('T005 redirects a signed-out events visit to sign-in without requesting the catalog', async () => {
   const fetchApi = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }));
   openApp('/events', fetchApi);
