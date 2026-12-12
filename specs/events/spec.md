@@ -212,9 +212,33 @@ Brief coverage EV-12.
 The requester approved these amendments on 2026-12-12. They extend FR-002 and FR-020 through FR-023.
 
 - **FR-024 — Open a dedicated creation page.** Given a signed-in admin on the catalog, when they select **Add event**, then the app opens the shared Formik and Yup form at `/events/new`. Cancel returns to the catalog. A successful save returns to the catalog, reloads the applied filters, and confirms creation.
-- **FR-025 — Protect the creation page.** Given a visitor opens `/events/new` directly, when the app resolves their session and current role, then only admins can use the form. Signed-out visitors go to sign-in and signed-in customers return to the catalog.
+- **FR-025 — Protect the creation page.** Given a visitor opens `/events/new` directly, when the app resolves their session and current role, then only admins can use the form. Signed-out visitors go to sign-in. Signed-in customers see the screen defined in FR-028.
 - **FR-026 — Validate event creation.** Given an admin enters creation details, when they select a start time or submit the form, then the picker prevents past selections and Yup rejects start times at or before the current instant. Required text is trimmed, with maxima of 50 characters for the code, 150 for the name, 200 for the venue, and 80 for the category. Price must be nonnegative INR with at most two decimal places. Initial seats must be a nonnegative whole number. Both numbers must fit their existing storage limits. Invalid fields display errors and prevent submission.
 - **FR-027 — Enforce creation validation at the API.** Given an admin submits to `POST /api/events`, when the payload violates the creation rules, including incorrect JSON types, then the API returns `400 VALIDATION_ERROR` and creates no event. Event details and the existing decimal price are strings, and initial seats use a JSON number.
+
+## Admin access and minute-only start times
+
+The requester approved this amendment in this conversation. FR-028 defines the customer screen for FR-025. FR-030 specifies the picker precision for FR-026.
+
+### FR-028 — Show an access-denied screen on admin pages
+
+**Given** a signed-in customer opens an admin-only event page, including `/events/new`\
+**When** the app confirms their current role\
+**Then** it displays an **Access denied** screen with the message **Admin access is required.** and a link back to the event catalog. The admin form is unavailable.
+
+Signed-out users go to sign-in. The catalog and search remain available to signed-in customers.
+
+### FR-029 — Surface forbidden admin API actions
+
+**Given** a signed-in customer calls an admin-only event API, or a user's role changes after they open an admin screen\
+**When** they request event creation, editing, deletion, or a seat addition\
+**Then** the API returns `403 FORBIDDEN` with **Admin access is required.** and makes no change. If the web app receives that response from an admin action, it displays the access-denied screen and keeps the user's session active.
+
+### FR-030 — Pick upcoming event starts to the minute
+
+**Given** an admin opens Add event\
+**When** they choose or submit a start time\
+**Then** the local picker offers hours and minutes, disables past dates and times, and allows the first minute strictly after the current instant. If the selected minute has passed while the form is open, Yup rejects it on submit. The form sends an offset timestamp at minute precision. Existing timestamps remain supported by the API and the edit form.
 
 ## Non-goals
 

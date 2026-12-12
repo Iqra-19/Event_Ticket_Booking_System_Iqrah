@@ -123,6 +123,18 @@ Maintain applied filters separately from draft inputs. Apply calls search, and c
 
 **Chosen and reasoning** — Use one upcoming screen with admin controls based on the current profile. The API applies the authorization boundary, and the shared screen satisfies the approved browser scope with one list and search integration.
 
+### Admin access and minute-only start times
+
+The requester approved the [spec amendment](spec.md#admin-access-and-minute-only-start-times) and this plan amendment in this conversation. This plan amendment supersedes the customer redirect in the Add event plan.
+
+| Requirement | Implementation and verification |
+| --- | --- |
+| FR-028 | Render a shared access-denied screen from the admin page's current-role check. Keep its catalog link and filter return state. Verify direct customer access, admin access, and signed-out redirection. |
+| FR-029 | Keep the existing API role guard and JSON `403 FORBIDDEN` contract. Surface that response distinctly from validation and network errors in the shared event write path. Render the same access-denied screen for create, edit, delete, and add seats when a write is forbidden. Preserve the session and provide a return to the catalog. Verify the browser transition and the API's denial before writes. |
+| FR-030 | Use a create-only `datetime-local` input with a 60-second step and a local minimum aligned to the next whole minute. Refresh the minimum while the page is open and enforce the future boundary and minute precision at submit with Yup. Serialize creation timestamps with the selected local offset and minute precision. Verify boundary rollover, stale selections, offset serialization, and the native picker in a browser. |
+
+Render access denial in the browser from the existing role check and API response. This uses a single screen across entry and write failures and preserves the JSON contract for API callers. The creation picker uses minute precision while the edit form and API continue to support existing timestamps with seconds and milliseconds. Use the existing packages, routes, auth and database setup. No migration or new configuration is required. Roll back the web changes to restore the prior screen and picker behavior.
+
 ## Risks and verification
 
 ### Add event amendment

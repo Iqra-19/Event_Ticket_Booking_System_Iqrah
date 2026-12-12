@@ -215,6 +215,30 @@ The requester approved T017–T019 on 2026-12-12. Follow the [approved plan amen
 
 - [x] Verified client validation, browser picker constraints, and valid submission. [Evidence](notes.md#add-event-follow-up)
 
+## Admin access and start-time follow-up
+
+The requester approved T020 and T021 in this conversation. Follow the [approved plan amendment](plan.md#admin-access-and-minute-only-start-times).
+
+### T020 — Show access denial for admin pages and writes
+
+**Depends on:** T019.
+
+**Satisfies:** FR-028, FR-029.
+
+**Verify:** From `web/`, run `npm test -- -t T020`. Confirm a signed-in customer who opens `/events/new` sees **Access denied** and **Admin access is required.**, with a link back to the catalog. Confirm signed-out access goes to sign-in and admins can still open the form. Mock a forbidden response for create, edit, delete and add seats. Confirm each shows the denial screen, keeps the session active and leaves the catalog accessible. Verify ordinary validation errors still appear on the form. From `api/`, run `npm test -- test/events-create.integration.test.ts test/events-edit.integration.test.ts test/events-delete.integration.test.ts test/events-add-seats.integration.test.ts --maxWorkers=1` against the isolated test database. Verify customer requests return `403 FORBIDDEN` before any write. Run web typecheck, build, and the full web suite.
+
+- [x] Verified the denial screen and API role guards. [Evidence](notes.md#admin-access-and-start-time-follow-up)
+
+### T021 — Limit Add event to future dates and whole minutes
+
+**Depends on:** T020.
+
+**Satisfies:** FR-030.
+
+**Verify:** From `web/`, run `npm test -- -t T021`. Freeze the clock on and between minute boundaries. Check that the picker advances to the next whole minute, rejects past values and seconds, and accepts a valid future minute. Advance the clock with the form open and verify the new minimum and rejection of a stale choice on submit. Assert the create payload sends the selected local minute and explicit offset. Verify edit retains seconds and milliseconds for an existing timestamp. Run the full web suite, typecheck and build. In a browser, verify the Add event picker shows hours and minutes and disables past choices.
+
+- [x] Verified native picker precision, minute rollover, and existing edit timestamps. [Evidence](notes.md#admin-access-and-start-time-follow-up)
+
 ## Dependency graph
 
 Arrows point from a prerequisite to a dependent task.
@@ -247,4 +271,6 @@ flowchart TD
     AuthT029["Auth T029"] --> T018
     T017 --> T019
     T018 --> T019
+    T019 --> T020
+    T020 --> T021
 ```

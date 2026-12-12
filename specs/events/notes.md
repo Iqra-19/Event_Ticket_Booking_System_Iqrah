@@ -129,3 +129,10 @@ The requester approved [FR-024 through FR-027](spec.md#add-event-page-and-creati
 - T019 `c9a7ddb` / `26cb853`: Two focused checks reproduced the missing picker minimum and text limits. All 65 web tests, typecheck and build passed after implementation. Headless Chrome with a local mocked API confirmed the admin page survives refresh, a past value falls below the native picker minimum and is rejected on submit, and valid event data returns to the catalog.
 
 The final two-worker API rerun passed 73 of 91 tests and reported further connection and test timeouts. The focused creation checks and prior passing integration results provide task evidence. A clean full API run in a single invocation remains unverified.
+
+## Admin access and start-time follow-up
+
+The requester approved the [FR-028 through FR-030 spec amendment](spec.md#admin-access-and-minute-only-start-times), [plan amendment](plan.md#admin-access-and-minute-only-start-times), and [T020 and T021](tasks.md#admin-access-and-start-time-follow-up) in this conversation.
+
+- T020 Red `1e34ba9` / Green `1654fca`: Five regressions initially failed because the denial screen was missing. After implementation, all 69 web tests, typecheck, and build passed. All 15 targeted API integration tests passed against the isolated Neon test database, including rejection of customer writes. The browser keeps the session active after a forbidden write and hides admin controls on return to the catalog.
+- T021 Red `c3d6b03` / Green `fe6b16d`: Three regressions reproduced the previous picker precision and boundary. Existing edit precision passed on the first run. All 71 web tests, typecheck, and build passed after implementation. Headless Chrome against a local mocked API confirmed the native control renders hour and minute fields, rejects past values, and sends a creation timestamp with minute precision and an explicit offset. The timer rollover and stale submit checks passed with a controlled clock.
