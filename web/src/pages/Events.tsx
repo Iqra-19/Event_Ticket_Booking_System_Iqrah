@@ -1,9 +1,11 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import type { CatalogNavigation } from './EventCreatePage';
 import EventDetailsForm, { type EventDetails } from './EventDetailsForm';
 import EventInventoryForm, { type InventoryChange } from './EventInventoryForm';
 import { EventPermissionsProvider, useCanManageEvents } from './EventPermissions';
 import { offsetTimestamp } from './eventDateTime';
+import { type EventSession, writeEvent } from './eventWrite';
 
 type CatalogEvent = {
   id: string;
@@ -39,12 +41,11 @@ function localDateBoundary(value: string, endOfDay: boolean) {
   return offsetTimestamp(new Date(boundary.getTime() - (endOfDay ? 1 : 0)));
 }
 
-type EventsProps = { token: string; onUnauthorized: (token: string) => void };
-type EventEditor = { mode: 'create' } | { mode: 'edit'; event: CatalogEvent };
+type EventEditor = { mode: 'edit'; event: CatalogEvent };
 type InventoryEditor = { mode: InventoryChange['mode']; event: CatalogEvent };
 type EventAction = EventEditor | InventoryEditor;
 
-export default function Events(props: EventsProps) {
+export default function Events(props: EventSession) {
   return (
     <EventPermissionsProvider {...props}>
       <EventsCatalog {...props} />
@@ -52,40 +53,30 @@ export default function Events(props: EventsProps) {
   );
 }
 
-function EventsCatalog({ token, onUnauthorized }: EventsProps) {
+function EventsCatalog({ token, onUnauthorized }: EventSession) {
+  const { state } = useLocation();
+  const { filters, created } = (state ?? {}) as CatalogNavigation;
   const canManageEvents = useCanManageEvents();
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
-  const [request, setRequest] = useState<{ query: URLSearchParams | null }>({ query: null });
+  const [request, setRequest] = useState(() => ({
+    query: typeof filters === 'string' ? new URLSearchParams(filters) : null,
+  }));
+  const [draft, setDraft] = useState<Record<string, string>>(() =>
+    Object.fromEntries(filterFields.map(({ name }) => {
+      const applied = request.query?.get(name) ?? '';
+      return [name, name === 'startsFrom' || name === 'startsTo' ? applied.slice(0, 10) : applied];
+    })),
+  );
   const [action, setAction] = useState<EventAction | null>(null);
-  const [actionNotice, setActionNotice] = useState('');
+  const [actionNotice, setActionNotice] = useState(created ? 'Event created.' : '');
 
   function openAction(nextAction: EventAction) {
     setActionNotice('');
     setAction(nextAction);
   }
 
-  async function writeEvent(currentAction: EventAction, { path, method, body, notice, fallback }: {
-    path: string;
-    method: 'POST' | 'PUT' | 'DELETE';
-    body?: object;
-    notice: string;
-    fallback: string;
-  }) {
-    const baseUrl = import.meta.env.VITE_API_BASE_URL;
-    if (!baseUrl) throw new Error(fallback);
-    const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/events${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-    }).catch(() => undefined);
-    if (response?.status === 401) {
-      onUnauthorized(token);
-      return;
-    }
-    if (!response?.ok) {
-      const result = await response?.json().catch(() => undefined);
-      throw new Error(typeof result?.error?.message === 'string' && result.error.message ? result.error.message : fallback);
-    }
+  async function applyEventWrite(currentAction: EventAction, notice: string, options: Parameters<typeof writeEvent>[1]) {
+    if (!await writeEvent({ token, onUnauthorized }, options)) return;
     setAction((current) => current === currentAction ? null : current);
     setActionNotice(notice);
     setCatalog({ status: 'loading' });
@@ -93,23 +84,22 @@ function EventsCatalog({ token, onUnauthorized }: EventsProps) {
   }
 
   function saveEvent(editor: EventEditor, details: EventDetails & { availableSeats?: number }) {
-    return writeEvent(editor, {
-      path: editor.mode === 'edit' ? `/${encodeURIComponent(editor.event.id)}` : '',
-      method: editor.mode === 'create' ? 'POST' : 'PUT',
+    return applyEventWrite(editor, 'Event updated.', {
+      path: `/${encodeURIComponent(editor.event.id)}`,
+      method: 'PUT',
       body: details,
-      notice: editor.mode === 'create' ? 'Event created.' : 'Event updated.',
       fallback: 'Unable to save the event.',
     });
   }
 
   function changeInventory(editor: InventoryEditor, change: InventoryChange) {
     const path = `/${encodeURIComponent(editor.event.id)}`;
-    return writeEvent(editor, change.mode === 'delete'
-      ? { path, method: 'DELETE', notice: 'Event deleted.', fallback: 'Unable to delete the event.' }
-      : {
-        path: `${path}/add-seats`, method: 'POST', body: { seats: change.seats },
-        notice: 'Seats added.', fallback: 'Unable to add seats.',
-      });
+    if (change.mode === 'delete') {
+      return applyEventWrite(editor, 'Event deleted.', { path, method: 'DELETE', fallback: 'Unable to delete the event.' });
+    }
+    return applyEventWrite(editor, 'Seats added.', {
+      path: `${path}/add-seats`, method: 'POST', body: { seats: change.seats }, fallback: 'Unable to add seats.',
+    });
   }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
@@ -126,7 +116,9 @@ function EventsCatalog({ token, onUnauthorized }: EventsProps) {
     setRequest({ query });
   }
 
-  function clearFilters() {
+  function clearFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setDraft({});
     setCatalog({ status: 'loading' });
     setRequest({ query: null });
   }
@@ -169,18 +161,18 @@ function EventsCatalog({ token, onUnauthorized }: EventsProps) {
       <div className="mb-6 mt-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold">Upcoming events</h1>
         {canManageEvents && (
-          <button type="button" onClick={() => openAction({ mode: 'create' })}
+          <Link to="/events/new" state={{ filters: request.query?.toString() ?? null } satisfies CatalogNavigation}
             className="rounded bg-slate-900 px-4 py-2 font-medium text-white">
-            Create event
-          </button>
+            Add event
+          </Link>
         )}
       </div>
       {canManageEvents && action && (
-        action.mode === 'create' || action.mode === 'edit'
+        action.mode === 'edit'
           ? (
             <EventDetailsForm
-              key={action.mode === 'edit' ? action.event.id : 'create'}
-              event={action.mode === 'edit' ? action.event : undefined}
+              key={action.event.id}
+              event={action.event}
               onSave={(details) => saveEvent(action, details)}
               onCancel={() => setAction(null)}
             />
@@ -207,6 +199,8 @@ function EventsCatalog({ token, onUnauthorized }: EventsProps) {
                   name={field.name}
                   type={'type' in field ? field.type : 'text'}
                   inputMode={'inputMode' in field ? field.inputMode : undefined}
+                  value={draft[field.name] ?? ''}
+                  onChange={(event) => setDraft({ ...draft, [field.name]: event.target.value })}
                   className="w-full rounded border border-slate-500 px-3 py-2 font-normal"
                 />
               </label>

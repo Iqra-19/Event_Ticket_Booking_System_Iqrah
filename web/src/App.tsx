@@ -4,6 +4,7 @@ import Registration from './Registration';
 import Login from './Login';
 import Dashboard from './Dashboard';
 import Events from './pages/Events';
+import EventCreatePage from './pages/EventCreatePage';
 
 function Home() {
   const [connectionStatus, setConnectionStatus] = useState<'pending' | 'connected' | 'failed'>('pending');
@@ -77,6 +78,9 @@ export default function App() {
         : <Navigate to="/login" replace />} />
       <Route path="/events" element={token
         ? <Events key={token} token={token} onUnauthorized={clearUnauthorizedSession} />
+        : <Navigate to="/login" replace />} />
+      <Route path="/events/new" element={token
+        ? <EventCreatePage key={token} token={token} onUnauthorized={clearUnauthorizedSession} />
         : <Navigate to="/login" replace />} />
     </Routes>
   );

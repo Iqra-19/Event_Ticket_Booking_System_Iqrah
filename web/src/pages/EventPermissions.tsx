@@ -1,9 +1,14 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 
-const EventPermissionsContext = createContext(false);
+type Permission = 'loading' | 'admin' | 'customer' | 'error';
+const EventPermissionsContext = createContext<Permission>('loading');
+
+export function useEventPermission() {
+  return useContext(EventPermissionsContext);
+}
 
 export function useCanManageEvents() {
-  return useContext(EventPermissionsContext);
+  return useEventPermission() === 'admin';
 }
 
 export function EventPermissionsProvider({ token, onUnauthorized, children }: {
@@ -11,16 +16,15 @@ export function EventPermissionsProvider({ token, onUnauthorized, children }: {
   onUnauthorized: (token: string) => void;
   children: ReactNode;
 }) {
-  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [profile, setProfile] = useState<{ token: string; permission: Permission }>();
 
   useEffect(() => {
-    setAdminToken(null);
     const baseUrl = import.meta.env.VITE_API_BASE_URL;
-    if (!baseUrl) return;
     const controller = new AbortController();
     const { signal } = controller;
 
     async function resolveProfile() {
+      if (!baseUrl) throw new Error('Missing API base URL');
       const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/auth/me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${token}` },
@@ -31,14 +35,22 @@ export function EventPermissionsProvider({ token, onUnauthorized, children }: {
         onUnauthorized(token);
         return;
       }
-      if (!response.ok) return;
-      const profile: { user?: { role?: unknown } } | null = await response.json();
-      if (!signal.aborted && profile?.user?.role === 'admin') setAdminToken(token);
+      if (!response.ok) throw new Error('Unable to load profile');
+      const result: { user?: { role?: unknown } } | null = await response.json();
+      const role = result?.user?.role;
+      if (role !== 'admin' && role !== 'customer') throw new Error('Invalid profile role');
+      if (!signal.aborted) setProfile({ token, permission: role });
     }
 
-    void resolveProfile().catch(() => undefined);
+    void resolveProfile().catch(() => {
+      if (!signal.aborted) setProfile({ token, permission: 'error' });
+    });
     return () => controller.abort();
   }, [token, onUnauthorized]);
 
-  return <EventPermissionsContext value={adminToken === token}>{children}</EventPermissionsContext>;
+  return (
+    <EventPermissionsContext value={profile?.token === token ? profile.permission : 'loading'}>
+      {children}
+    </EventPermissionsContext>
+  );
 }
