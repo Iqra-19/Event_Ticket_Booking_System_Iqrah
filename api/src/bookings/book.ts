@@ -44,7 +44,7 @@ export async function bookTickets(database: Pool, eventId: string, userId: strin
   const client = await database.connect();
   let discardClient = false;
   try {
-    await client.query('BEGIN');
+    await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
     const { rows: [event] } = await client.query<BookableEvent>(
       'SELECT starts_at, ticket_price_paise, available_seats FROM events WHERE id = $1 FOR UPDATE',
       [eventId],
