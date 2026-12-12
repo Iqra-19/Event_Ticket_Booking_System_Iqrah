@@ -139,7 +139,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `api/`, run `npm test -- -t T012`. Add 50 seats to 20 and expect `200 { event }` and 70 persisted seats. Parallel successful additions must leave their combined total. Test missing, zero, negative or fractional quantities and overflow for `400` with no count change. Malformed and missing IDs, invalid session, and customer access return `400`, `404`, `401`, and `403` respectively and leave existing rows unchanged.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified increments, concurrent totals, overflow protection, and rejected requests. [T012 evidence](notes.md#t012--add-seats-atomically)
 
 ### T013 — Resolve role and hide customer controls
 

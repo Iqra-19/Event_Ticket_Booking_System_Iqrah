@@ -75,3 +75,9 @@
 - Red commit `fa493f0` captured the missing deletion route and its validation, missing-record, and customer access failures. Missing and invalid sessions already returned `401`.
 - Green commit `c4846ec` adds admin-only `DELETE /api/events/:id` with UUID validation, a single row-targeted delete, and an empty `204` response. Tests verified removal from the database, list, and search, preservation of a control event, and no change after rejected requests.
 - Both focused tests and TypeScript checking passed. The first full run passed 76 of 77 tests after the existing read-only schema check timed out. That check passed on its own, then all 77 API tests across 14 files passed in a serial rerun with one retry allowed. All database checks used `TEST_DATABASE_URL` and deletion was exercised only on owned synthetic fixtures.
+
+## T012 — Add seats atomically
+
+- Red commit `2fff8c6` captured the missing addition route in the valid, concurrent, and rejected request tests. The existing guard already returned `401` for missing and invalid sessions.
+- Green commit `5bb31d1` adds admin-only `POST /api/events/:id/add-seats`. A single statement locks the target row and checks capacity before incrementing. Tests verify the change from 20 to 70, cumulative concurrent totals, exactly one successful increment when two requests contend for the remaining space below the integer limit, and unchanged rows after rejected requests.
+- All four focused tests, all 81 API tests across 15 files, and TypeScript checking passed on the exact staged snapshot. The full suite ran serially with one retry allowed and used only `TEST_DATABASE_URL`.
