@@ -155,3 +155,28 @@ test('Story 5 T003 reports a well-formed event ID with no matching event', async
     await fixtures.close();
   }
 }, 60_000);
+
+test('Story 5 T004 authenticates before validating booking input', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const eventId = await createEvent(fixtures, 5);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    for (const token of [undefined, 'invalid-token']) {
+      for (const [id, body] of [[eventId, { tickets: 2 }], ['malformed-id', { tickets: 'invalid' }]] as const) {
+        const call = client.post(`/api/events/${id}/book`);
+        if (token) call.set('Authorization', `Bearer ${token}`);
+        const response = await call.send(body);
+        expect(response.status).toBe(401);
+        expect(response.body).toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
+      }
+    }
+    const { rows } = await fixtures.pool.query(
+      `SELECT available_seats, EXISTS (SELECT 1 FROM bookings WHERE event_id = events.id) AS booked
+       FROM events WHERE id = $1`,
+      [eventId],
+    );
+    expect(rows).toEqual([{ available_seats: 5, booked: false }]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
