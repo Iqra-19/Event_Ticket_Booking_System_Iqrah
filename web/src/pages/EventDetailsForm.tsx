@@ -1,5 +1,5 @@
 import { Field, Form, Formik } from 'formik';
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { object, string } from 'yup';
 import { localDateTime, offsetTimestamp } from './eventDateTime';
 
@@ -36,7 +36,9 @@ const createSchema = detailsSchema.shape({
   name: detailFields.name.max(150, 'Use at most 150 characters.'),
   venue: detailFields.venue.max(200, 'Use at most 200 characters.'),
   category: detailFields.category.max(80, 'Use at most 80 characters.'),
-  startsAt: detailFields.startsAt.test(
+  startsAt: detailFields.startsAt
+    .matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Enter the start time using hours and minutes.')
+    .test(
     'future-start', 'Enter a start date and time in the future.', (value) => {
       const instant = Date.parse(value);
       return !Number.isFinite(instant) || instant > Date.now();
@@ -53,10 +55,16 @@ const fields = [
   { name: 'name', label: 'Event name' },
   { name: 'venue', label: 'Venue' },
   { name: 'category', label: 'Category' },
-  { name: 'startsAt', label: 'Start date and time', type: 'datetime-local', step: '0.001' },
+  { name: 'startsAt', label: 'Start date and time', type: 'datetime-local' },
   { name: 'ticketPrice', label: 'Ticket price (INR)', inputMode: 'decimal' },
   { name: 'availableSeats', label: 'Initial seats', inputMode: 'numeric' },
 ] as const;
+
+const minuteMs = 60_000;
+
+function nextMinute(now: number) {
+  return now - now % minuteMs + minuteMs;
+}
 
 export default function EventDetailsForm({ event, onSave, onCancel }: {
   event?: EventDetails;
@@ -64,6 +72,29 @@ export default function EventDetailsForm({ event, onSave, onCancel }: {
   onCancel: () => void;
 }) {
   const headingId = useId();
+  const isCreating = !event;
+  const [minimumStart, setMinimumStart] = useState(() => nextMinute(Date.now()));
+
+  useEffect(() => {
+    if (!isCreating) return;
+    let timer: number;
+
+    function updateMinimum() {
+      window.clearTimeout(timer);
+      const now = Date.now();
+      const minimum = nextMinute(now);
+      setMinimumStart(minimum);
+      timer = window.setTimeout(updateMinimum, minimum - now);
+    }
+
+    updateMinimum();
+    window.addEventListener('focus', updateMinimum);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', updateMinimum);
+    };
+  }, [isCreating]);
+
   const originalStart = event ? new Date(event.startsAt) : null;
   const initialValues = {
     eventCode: event?.eventCode ?? '',
@@ -88,7 +119,7 @@ export default function EventDetailsForm({ event, onSave, onCancel }: {
             name: values.name.trim(),
             venue: values.venue.trim(),
             category: values.category.trim(),
-            startsAt: offsetTimestamp(unchangedStart ? originalStart : new Date(values.startsAt)),
+            startsAt: offsetTimestamp(unchangedStart ? originalStart : new Date(values.startsAt), isCreating ? 'minute' : 'millisecond'),
             ticketPrice: values.ticketPrice.trim(),
             ...(event ? {} : { availableSeats: Number(values.availableSeats) }),
           });
@@ -111,8 +142,8 @@ export default function EventDetailsForm({ event, onSave, onCancel }: {
                     id={inputId}
                     name={field.name}
                     type={'type' in field ? field.type : 'text'}
-                    step={'step' in field ? field.step : undefined}
-                    min={!event && field.name === 'startsAt' ? localDateTime(new Date(Date.now() + 1)) : undefined}
+                    step={field.name === 'startsAt' ? (isCreating ? 60 : 0.001) : undefined}
+                    min={isCreating && field.name === 'startsAt' ? localDateTime(new Date(minimumStart)).slice(0, 16) : undefined}
                     inputMode={'inputMode' in field ? field.inputMode : undefined}
                     autoFocus={field.name === 'name'}
                     required
