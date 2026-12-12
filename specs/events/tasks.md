@@ -59,7 +59,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `api/`, run `npm test -- -t T004`. Freeze the clock and seed past, equal-time, future, and sold-out events. Expect `200` with `{ events }`, only strictly future events, start-time ordering with an ID tie-breaker, and `401` without a valid session.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified the authenticated catalog, strict upcoming boundary, sold-out visibility, and deterministic ordering. [T004 evidence](notes.md#t004--list-upcoming-events)
 
 ### T005 — Display the protected events screen
 

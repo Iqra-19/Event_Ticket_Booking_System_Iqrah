@@ -27,3 +27,9 @@
 - Red commit `ed8f3fd` captured sequential and concurrent code conflicts returning `500` instead of `409`. The 19 invalid-input cases already returned `400 VALIDATION_ERROR` and left no event for the test code, so they were recorded as added coverage.
 - Green commit `d9edf58` maps only PostgreSQL's unique violation for `events_event_code_key` to `409 EVENT_CODE_EXISTS`. The duplicate tests verify that whitespace and case variants compete for the same code and exactly one row remains, with the successful request's details.
 - The staged snapshot passed TypeScript checking, all three focused T003 tests, and all 64 API regression tests across 10 files. The full suite used a serial invocation with one retry allowed. Automated database tests used `TEST_DATABASE_URL`. No migration or separate refactor was needed.
+
+## T004 — List upcoming events
+
+- Red commit `39f4185` captured the authenticated list returning `404` instead of `200`. Missing and invalid session cases already returned `401` and were recorded as added coverage.
+- Green commit `f56a36a` adds the authenticated list with a single clock reading per request, a strict future predicate, and ascending start time and ID order. It shares the create response's event serializer. The fixed-clock integration test covers one millisecond before and after the cutoff, an exact-cutoff row, equal start times, and a sold-out event.
+- The staged snapshot passed TypeScript checking, all three focused T004 tests, and all 67 API regression tests across 11 files. The full suite used a serial invocation with one retry allowed. Automated database tests used `TEST_DATABASE_URL`. No migration or separate refactor was needed.
