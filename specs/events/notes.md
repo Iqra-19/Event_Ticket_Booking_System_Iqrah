@@ -39,3 +39,9 @@
 - Red commit `5d2d663` captured four failing browser checks before the dashboard link and protected events screen existed.
 - Green commit `53fa7e0` adds the dashboard link and the signed-in events route. The screen sends the current Bearer token, displays catalog fields and sold-out availability, formats dates in the browser timezone and prices in INR, and handles current and stale unauthorized responses.
 - All four focused tests, all 35 web tests, TypeScript checking, and the production build passed. The full web suite, type checking, and build also passed on the exact staged snapshot. The tests mock the API and use no database. The commit preserves the existing tracked dashboard and sign-in module paths while leaving local file moves out of the staged changes.
+
+## T006 — Filter upcoming events and handle empty results
+
+- Red commit `0f3599d` captured authenticated searches returning `404` instead of `200` for both the catalog and no-match cases. Missing and invalid session checks already returned `401` and were recorded as added coverage.
+- Green commit `ee2e8dc` adds authenticated search. It shares the list query's cutoff, start-time and ID order, and event format. Verification covered each named filter, literal case-insensitive text matching, trimmed exact category, independent inclusive bounds, combined matches, sold-out results, and an empty response for no matches.
+- The staged snapshot passed TypeScript checking, all four focused T006 tests, and all 71 API tests across 12 files. The full suite ran serially with one retry allowed and used `TEST_DATABASE_URL`. Reversed-range validation is tracked in T007.

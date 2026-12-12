@@ -79,7 +79,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `api/`, run `npm test -- -t T006`. Verify each named filter, literal case-insensitive name and venue substring matching, trimmed exact category, independent inclusive date and price bounds, and AND semantics. Expect upcoming-only results in list order, `200 { events: [] }` on no match, and `401` without a valid session.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified each filter, combined matches, upcoming-only ordering, empty results, and authentication. [T006 evidence](notes.md#t006--filter-upcoming-events-and-handle-empty-results)
 
 ### T007 — Reject invalid search requests
 
