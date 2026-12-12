@@ -41,3 +41,9 @@
 - First-run coverage `5746fd6` confirmed that two authenticated requests racing for the last seat produce exactly one `201`, one `409 INSUFFICIENT_SEATS`, one confirmed booking for the winner, and zero seats.
 - To exercise rollback, held the fixture event lock until the authenticated request waited, then removed its synthetic account before releasing the lock. The booking insert failed its actual foreign-key check. The route returned a sanitized `500`, no booking persisted, and a subsequent query confirmed all five seats remained. The check used no schema changes.
 - The exact coverage snapshot passed API type checking and all 104 tests across 19 files on the isolated Neon test branch.
+
+## T007 — Protect events with booking history
+
+- Red `d3bdc28` captured `500` for deletion with either confirmed or cancelled history. Green `846622b` locks the event before checking for bookings and returns `409 EVENT_HAS_BOOKINGS` without deleting history.
+- First-run race coverage `0d82e5b` verified both lock orders. A booking that wins preserves the event and returns a delete conflict. A deletion that wins removes only the unbooked event and leaves the booking request with `404`.
+- The existing event deletion tests passed, including `204` for an unreferenced event, `404` for an absent event, malformed input, and authorization. The exact snapshot passed API type checking and all 108 API tests across 19 files on isolated Neon.

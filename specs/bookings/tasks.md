@@ -94,6 +94,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T007`. Verify an admin gets 409 EVENT_HAS_BOOKINGS for events with confirmed and cancelled bookings, and unchanged 204 and 404 for unreferenced and absent events. Race booking and deletion on a fixture event. Expect either a referenced event with a confirmed booking and failed delete, or a deleted unbooked event and failed booking. Recheck the existing admin and validation behavior.
 
+- [x] Verified booking-history protection, both lock orders, and existing deletion outcomes. [T007 evidence](notes.md#t007--protect-events-with-booking-history)
+
 #### T008 — Keep capacity available for restoration
 
 **Depends on:** T007
