@@ -378,3 +378,58 @@ test.each(['confirmed', 'cancelled'] as const)(
   },
   60_000,
 );
+
+test.each(['booking', 'deletion'] as const)(
+  'Story 5 T007 preserves a consistent event when %s wins the lock race',
+  async (first) => {
+    const fixtures = bookingFixtures();
+    try {
+      const eventId = await createEvent(fixtures, 5);
+      const [customer, admin] = await Promise.all([createAccount(fixtures), createAccount(fixtures, 'admin')]);
+      const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+      const book = () => client.post(`/api/events/${eventId}/book`)
+        .set('Authorization', `Bearer ${customer.token}`).send({ tickets: 1 }).then((response) => response);
+      const remove = () => client.delete(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${admin.token}`).then((response) => response);
+      const locker = await fixtures.pool.connect();
+      let booking;
+      let deletion;
+      try {
+        await locker.query('BEGIN');
+        await locker.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [eventId]);
+        const { rows: [{ pid }] } = await locker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+        if (first === 'booking') booking = book();
+        else deletion = remove();
+        await waitForBlockedTransaction(fixtures.pool, pid);
+        booking ??= book();
+        deletion ??= remove();
+      } finally {
+        try {
+          await locker.query('ROLLBACK');
+        } finally {
+          locker.release();
+          await Promise.all([booking, deletion]);
+        }
+      }
+      const [booked, deleted] = await Promise.all([booking, deletion]);
+      const events = await fixtures.pool.query('SELECT available_seats FROM events WHERE id = $1', [eventId]);
+      const bookings = await fixtures.pool.query('SELECT user_id, status FROM bookings WHERE event_id = $1', [eventId]);
+      if (first === 'booking') {
+        expect(booked.status).toBe(201);
+        expect(deleted.status).toBe(409);
+        expect(deleted.body).toMatchObject({ error: { code: 'EVENT_HAS_BOOKINGS' } });
+        expect(events.rows).toEqual([{ available_seats: 4 }]);
+        expect(bookings.rows).toEqual([{ user_id: customer.id, status: 'confirmed' }]);
+      } else {
+        expect(booked.status).toBe(404);
+        expect(deleted.status).toBe(204);
+        expect(booked.body).toMatchObject({ error: { code: 'EVENT_NOT_FOUND' } });
+        expect(events.rows).toEqual([]);
+        expect(bookings.rows).toEqual([]);
+      }
+    } finally {
+      await fixtures.close();
+    }
+  },
+  60_000,
+);
