@@ -193,10 +193,18 @@ export function createEventsRouter(
   router.post('/:id/book', async (request, response) => {
     try {
       const eventId = await eventIdInput.validate(request.params.id);
-      const { tickets } = await bookInput.validate(request.body);
+      const { tickets } = await bookInput.validate(request.body ?? {});
       const result = await bookTickets(getDatabase(), eventId, response.locals.user.id, tickets, now);
       response.status(201).json(result);
     } catch (error) {
+      if (error instanceof ValidationError && error.path === 'tickets') {
+        response.status(400).json({ error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Check your booking details.',
+          fields: { tickets: 'Enter a whole number of tickets of at least one.' },
+        } });
+        return;
+      }
       sendEventWriteError(response, error, 'Unable to book tickets.');
     }
   });
