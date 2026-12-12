@@ -1,7 +1,7 @@
 import { Router, type RequestHandler, type Response } from 'express';
 import { DatabaseError, type Pool } from 'pg';
 import { number, object, string, ValidationError } from 'yup';
-import { bookTickets } from '../bookings/book.ts';
+import { BookingError, bookTickets } from '../bookings/book.ts';
 
 const maxInteger = 2_147_483_647;
 const offsetTimestamp = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
@@ -197,6 +197,10 @@ export function createEventsRouter(
       const result = await bookTickets(getDatabase(), eventId, response.locals.user.id, tickets, now);
       response.status(201).json(result);
     } catch (error) {
+      if (error instanceof BookingError) {
+        response.status(error.status).json({ error: { code: error.code, message: error.message } });
+        return;
+      }
       if (error instanceof ValidationError && error.path === 'tickets') {
         response.status(400).json({ error: {
           code: 'VALIDATION_ERROR',

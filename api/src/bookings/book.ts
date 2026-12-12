@@ -1,5 +1,11 @@
 import type { Pool } from 'pg';
 
+export class BookingError extends Error {
+  constructor(readonly status: 404 | 409, readonly code: string, message: string) {
+    super(message);
+  }
+}
+
 type BookableEvent = {
   starts_at: Date;
   ticket_price_paise: number;
@@ -44,8 +50,11 @@ export async function bookTickets(database: Pool, eventId: string, userId: strin
       [eventId],
     );
     const bookedAt = now();
-    if (!event || event.starts_at <= bookedAt || event.available_seats < tickets) {
+    if (!event || event.starts_at <= bookedAt) {
       throw new Error('Booking is unavailable.');
+    }
+    if (event.available_seats < tickets) {
+      throw new BookingError(409, 'INSUFFICIENT_SEATS', 'The event does not have enough available seats.');
     }
 
     const availableSeats = event.available_seats - tickets;
