@@ -112,3 +112,9 @@
 - Cancellation kept the history row visible as Cancelled and removed its Cancel action. Browsing events again showed five seats available. A database check confirmed five seats and one cancelled booking with the original 100,000 paise total. The synthetic booking, event, and account were removed and the browser profile and local servers were closed.
 - The T006 last-seat test also passed in the final suite. Two authenticated requests raced for one seat. The event row lock serialized the availability checks, so one returned `201`, one returned `409 INSUFFICIENT_SEATS`, and only the winning booking persisted with zero seats remaining. [Last-seat integration test](../../api/test/bookings-input.integration.test.ts)
 - All 18 tasks are verified. The task list links the requirements and their verification evidence for review. [Story 5 tasks](tasks.md)
+
+## Closeout follow-up — Explicit transaction isolation
+
+- Red `52b9fcc` reproduced plain `BEGIN` in both the booking transaction and the shared helper. Green `97463d3` explicitly starts both at `READ COMMITTED`, covering booking, cancellation, event deletion, and seat additions. Event edits continue to acquire the event row lock through their single update. History remains a single read.
+- All 22 selected checks passed, including both transaction assertions, waiting for event locks, concurrent booking and cancellation, event deletion and seat-addition races, and rollback of both booking mutations. Eight unrelated cases were excluded by the focused selector.
+- The exact Green API snapshot passed type checking and all 127 tests across 22 files, including the tests excluded from the focused run. Live regression checks used only the isolated Neon test database. Story 5 remains in review pending development smoke verification and formal sign-off.
