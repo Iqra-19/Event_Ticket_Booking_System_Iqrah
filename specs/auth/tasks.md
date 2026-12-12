@@ -414,7 +414,7 @@ approved-date: 2026-12-11
 
 **Depends on** T026
 
-**Satisfies** [FR-023](spec.md#fr-023--require-sign-in-after-a-reload)
+**Historical coverage** The original reload behavior was superseded by [FR-023](spec.md#fr-023--keep-the-session-on-refresh) and is now verified by T029.
 
 **Verify** From `web/`, run `npm test -- -t "T027"`. Finish a mocked sign-in, then remount the real router and a fresh session provider at `/dashboard` to model a reload. Expect redirect to `/login` and no old Bearer token used. Confirm in a real browser during T028.
 
@@ -439,6 +439,22 @@ approved-date: 2026-12-11
 - Applied `001_create_users.sql` transactionally to the approved development endpoint after verifying it differed from the isolated test endpoint. Inspected the `users` schema before committing the transaction.
 - The default API suite passed all 56 tests using only `TEST_DATABASE_URL` for live integration. The web suite passed all 31 tests. Both typechecks and the web build passed.
 - The live Chrome walkthrough passed registration, sign-in, an authenticated dashboard profile request, reload, sign-out, and direct dashboard redirects. See the [closeout evidence](notes.md#t028-closeout) for commands, observations, and the requirement mapping.
+
+## Session refresh follow-up
+
+The requester approved T029 on 2026-12-12. Follow the [approved plan amendment](plan.md#session-refresh-amendment).
+
+### T029 — Restore the signed-in session on refresh
+
+**Depends on** T028.
+
+**Satisfies:** FR-010, FR-021–024.
+
+**Scope:** Persist the current access token in tab storage, restore it at app startup, and clear it on sign-out or a matching 401. Keep the current Bearer contract and protect the newer session from stale responses. Replace the superseded T027 reload expectation.
+
+**Verify:** From `web/`, run `npm test -- -t T029`. Remount the router after mocked sign-in and expect the dashboard and a profile request with the original Bearer token. Remount after sign-out or a current 401 and expect sign-in without a protected request. Confirm a delayed 401 preserves a newer token across remount. Run the full web suite, typecheck and build. In a browser, reload the dashboard, sign out, and revisit the dashboard to check both outcomes.
+
+- [x] Verified session restoration, invalidation, and stale-response handling. [T029 evidence](notes.md#session-refresh-follow-up)
 
 ## Dependency graph
 
@@ -472,6 +488,7 @@ T024 -> T025
 T025 -> T026
 T026 -> T027
 T027 -> T028
+T028 -> T029
 ```
 
 ## Definition of done

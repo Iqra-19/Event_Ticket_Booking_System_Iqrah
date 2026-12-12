@@ -120,3 +120,10 @@ The documented seed command provisioned one synthetic admin. Express and Vite re
 With requester authorization, reset only the synthetic admin using a generated password that satisfies the sign-in policy. The headless Chrome retry passed against local Express and Vite connected to the verified development branch. The run created and edited a synthetic event, moved availability from 20 to 70, registered and signed in a synthetic customer, located the edited event with a filter, verified that admin controls were hidden, and signed back in as admin to confirm deletion from search and list.
 
 Live verification supplements FR-001, FR-005, FR-006, FR-009–011, FR-016–018, FR-020–021, and FR-023. Connected API tests verify FR-014. The synthetic event was deleted through the UI and both synthetic accounts remain on development. Credentials were held in memory and were not recorded. All 16 tasks are verified and ready for designated reviewer sign-off.
+## Add event follow-up
+
+The requester approved [FR-024 through FR-027](spec.md#add-event-page-and-creation-validation), the [plan amendment](plan.md#add-event-amendment), and [T017 through T019](tasks.md#add-event-follow-up) on 2026-12-12.
+
+- T017 `dbe0aa5` / `38d9c29`: Six regression checks reproduced acceptance of past or equal starts and overlong text. All ten focused checks and API typecheck passed after implementation. The serial suite passed 89 of 91 tests and both pre-existing registration failures passed on targeted retry after intermittent Neon connection delays.
+- T018 `6b48874` / `f8b9ec7`: Seven checks reproduced missing route and permission behavior. All 63 web tests, typecheck and build passed after implementation.
+- T019 `c9a7ddb` / `26cb853`: Two focused checks reproduced the missing picker minimum and text limits. All 65 web tests, typecheck and build passed after implementation. Headless Chrome with a local mocked API confirmed the admin page survives refresh, a past value falls below the native picker minimum and is rejected on submit, and valid event data returns to the catalog.

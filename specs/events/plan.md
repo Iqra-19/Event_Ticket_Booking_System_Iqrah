@@ -17,7 +17,7 @@ The requester approved this plan in the Story 4 conversation.
 
 Mount an events router at `/api/events` in `api/src/app.ts`. Share the existing lazy pool and signing-secret providers with the auth router. Use `createRequireAuth` on the events router and `requireAdmin` on every write. The API resolves the current database role. Introduce an injectable clock at the events router boundary that defaults to the system clock. Read it once per catalog request and bind that instant in SQL.
 
-Add `/events` beside `/dashboard` in the existing React app and link to it from the dashboard. Pass the existing in-memory token and token-specific unauthorized callback to the events page. Redirect signed-out visitors to login. Use `GET /api/auth/me` to resolve the role before showing admin controls. Catalog reads and write controls use `VITE_API_BASE_URL` and the current Bearer token. A current-session 401 clears the session, while a 403 displays the write error.
+Add `/events` beside `/dashboard` in the existing React app and link to it from the dashboard. Pass the current session token and token-specific unauthorized callback to the events page. Redirect signed-out visitors to login. Use `GET /api/auth/me` to resolve the role before showing admin controls. Catalog reads and write controls use `VITE_API_BASE_URL` and the current Bearer token. A current-session 401 clears the session, while a 403 displays the write error.
 
 1. Prepare the migration and isolated fixtures with the separately authorized test setup. Begin behavior work with an admin create request that asserts 201 and the saved row.
 2. Deliver the upcoming list in the API and then the browser. Follow with filters, invalid ranges, and browser apply, clear, and request states.
@@ -124,6 +124,19 @@ Maintain applied filters separately from draft inputs. Apply calls search, and c
 **Chosen and reasoning** — Use one upcoming screen with admin controls based on the current profile. The API applies the authorization boundary, and the shared screen satisfies the approved browser scope with one list and search integration.
 
 ## Risks and verification
+
+### Add event amendment
+
+The requester approved the [spec amendment](spec.md#add-event-page-and-creation-validation) and this plan amendment on 2026-12-12.
+
+| Requirement | Implementation and verification |
+| --- | --- |
+| FR-024 | Link from the catalog to a dedicated React Router page at `/events/new`. Pass the applied filter query in route state and restore it on cancel and successful save. Direct visits return to the unfiltered catalog. Reuse the Formik form and extract the existing authenticated write logic for use by both pages. Verify route navigation, payload, return paths, applied filters, success feedback and retained inputs on failed saves. |
+| FR-025 | Reuse the event permissions provider. Represent loading, admin, customer and profile failure separately so requests can finish before redirecting customers. The protected route redirects signed-out visitors and the existing callback handles 401. Profile failures show an error without exposing the form. Verify direct access for each state. |
+| FR-026 | Extend the create-only Yup schema with the approved trimmed lengths and a strict future check at validation time. Set the local date-time input minimum and validate again on submit as time advances. Keep the existing offset serialization and storage bounds. Test past and equal starts, text boundaries, wrong formats, and a valid future submit. |
+| FR-027 | Extend the strict create Yup schema after normalization. Validate future starts against the existing injected clock and preserve existing JSON types, 400 shape and storage bounds. Test invalid requests and valid boundary values with a fixed clock. Confirm rejection before an insert and preserve the existing create and edit regressions. |
+
+The dedicated route leaves the catalog available while giving creation its own URL. Existing event edits keep their current validation so stored values remain editable. Align browser and API rules and cover boundaries in both suites. Existing dependencies, API authentication, migrations and environment setup suffice. Deploy API and web together, or deploy the API first so it enforces the contract before the new browser reaches users. Roll back the app changes without changing stored events.
 
 | Risk | Verification |
 | --- | --- |

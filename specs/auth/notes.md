@@ -47,3 +47,10 @@
 | FR-022 | T026 | A current protected `401` cleared the session. A delayed `401` preserved a newer session. |
 | FR-023 | T027, T028 | App remount and real browser reload each required sign-in without reusing the old token. |
 | FR-024 | T024, T028 | The mocked and live profile requests carried Bearer authorization. |
+
+## Session refresh follow-up
+
+The requester approved the [FR-023 amendment](spec.md#fr-023--keep-the-session-on-refresh), [plan amendment](plan.md#session-refresh-amendment), and [T029](tasks.md#t029--restore-the-signed-in-session-on-refresh) on 2026-12-12. T029 supersedes the previous reload checks in T027 and T028.
+
+- Red `984ea03`: Both reload checks redirected to sign-in. Sign-out and current-401 checks passed before the production change.
+- Green `3e06c1b`: All 58 web tests, typecheck, and build passed. A later headless Chrome run with a local mocked API confirmed login, dashboard refresh, sign-out, and the signed-out redirect on a direct dashboard visit.

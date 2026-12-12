@@ -28,7 +28,7 @@ In React, use the configured `VITE_API_BASE_URL` for requests and keep the exist
 | FR-007 | `requireAuth` verifies the token and resolves the current account and role. |
 | FR-008 | `requireAdmin` denies a current customer with 403. |
 | FR-009 | Register form navigates to sign-in on API 201. |
-| FR-010 | Login form sets the in-memory session and routes to the dashboard. |
+| FR-010 | Login form sets the browser session and routes to the dashboard. |
 | FR-011 | Dashboard route guard redirects signed-out visitors to sign-in. |
 | FR-012 | `requireAuth` rejects missing authorization with 401. |
 | FR-013 | `requireAuth` rejects an invalid Bearer header or malformed JWT with 401. |
@@ -41,7 +41,7 @@ In React, use the configured `VITE_API_BASE_URL` for requests and keep the exist
 | FR-020 | Login form displays a rejected-credentials error and leaves the session empty. |
 | FR-021 | Dashboard sign-out clears the session and triggers a sign-in redirect. |
 | FR-022 | Authenticated request handling clears the current session on HTTP 401 and triggers a sign-in redirect. |
-| FR-023 | The session provider initializes empty on reload. |
+| FR-023 | Draft amendment below restores the session before protected routes render. |
 | FR-024 | The authenticated request layer attaches the current Bearer token. |
 
 Once tasks are approved, prepare test infrastructure and obtain approval for dependency installs and migrations as needed. Start behavior work with the FR-001 registration success test, which expects 201, a saved customer, a matching password hash, and no password fields in the response. Then take invalid registration, duplicates, and self-assigned roles through their own cycles. Follow with the React registration flow, API login, API route protection, React login and session behavior, and live closeout. Sequence React cases by dependencies so the guard and dashboard support the first login acceptance test.
@@ -109,7 +109,7 @@ Sign tokens with HS256 using a dedicated API `JWT_SECRET` and a 60-minute lifeti
 
 **Reasoning** — The API can deny deleted accounts and apply current authorization even while a previously issued token is unexpired. Each protected request requires a database lookup.
 
-### ADR-3 — In-memory browser session
+### ADR-3 — In-memory browser session (superseded)
 
 **Problem** — Give the React app an access token through browser navigation and meet the reload behavior.
 
@@ -120,6 +120,15 @@ Sign tokens with HS256 using a dedicated API `JWT_SECRET` and a 60-minute lifeti
 **Reasoning** — It follows the story's bearer contract and deliberately requires a new login on reload. Sign-out clears browser state while issued tokens still follow their expiry.
 
 ## Risks and verification
+
+### Session refresh amendment
+
+The requester approved the [spec amendment](spec.md#fr-023--keep-the-session-on-refresh) and this plan amendment on 2026-12-12. This plan amendment supersedes ADR-3.
+
+- Initialize the token in `web/src/App.tsx` from a dedicated `sessionStorage` key before rendering routes. Write the key on successful sign-in. Clear it on sign-out or a protected 401 for the currently active token. Keep storage mutations outside React state updater functions. If storage is unavailable, keep the session usable in React for the current page load.
+- Tab-scoped storage preserves the existing Bearer API across refresh. In-memory state loses the token on reload. An HttpOnly cookie would require changing the authentication transport and adding CSRF protections. JavaScript can read session storage, so store only the existing short-lived token. The API remains responsible for enforcing expiry and signature validation.
+- Verify reload with an actual router remount, the existing Bearer header on the restored request, and no restoration after sign-out or a matching 401. Verify that a stale 401 preserves the newer token in both React and storage. Reproduce the reload and sign-out flows in a browser during closeout.
+- The existing packages, JWT contract, role checks, database and environment setup apply. Roll back the app change to revert to memory-only sessions. The stored key is ignored by the previous version.
 
 | Risk | Impact | Mitigation or check |
 | --- | --- | --- |

@@ -95,7 +95,7 @@ Use Express and TypeScript with Neon PostgreSQL via `pg` and versioned SQL migra
 
 **When** the API accepts the submission and returns a token
 
-**Then** React starts an in-memory session and opens the protected dashboard.
+**Then** React starts a browser session and opens the protected dashboard.
 
 ### FR-011 — Redirect signed-out dashboard visits
 
@@ -193,13 +193,15 @@ Use Express and TypeScript with Neon PostgreSQL via `pg` and versioned SQL migra
 
 **Then** React clears the session and redirects to sign-in.
 
-### FR-023 — Require sign-in after a reload
+### FR-023 — Keep the session on refresh
 
-**Given** a visitor is signed in and viewing the dashboard
+The requester approved this amendment on 2026-12-12.
 
-**When** the visitor reloads the page
+**Given** a user has signed in and their JWT is still valid\
+**When** they reload a protected page in the same browser tab\
+**Then** they stay on that page and protected requests use the existing Bearer token.
 
-**Then** the in-memory session is gone and React redirects to sign-in.
+Sign-out clears the restored session. A protected `401` clears only the matching session and returns the user to sign-in. The existing JWT expiry applies.
 
 ### FR-024 — Authenticate protected requests from React
 

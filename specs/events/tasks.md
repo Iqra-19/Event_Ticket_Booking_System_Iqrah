@@ -181,6 +181,40 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 - [x] Verified both package suites and type checks, the web build, and the live admin and customer walkthrough. [T016 evidence](notes.md#t016--verify-the-story-and-prepare-review-evidence)
 
+## Add event follow-up
+
+The requester approved T017–T019 on 2026-12-12. Follow the [approved plan amendment](plan.md#add-event-amendment).
+
+### T017 — Enforce event creation validation at the API
+
+**Depends on:** T016.
+
+**Satisfies:** FR-002, FR-027.
+
+**Verify:** From `api/`, run `npm test -- -t T017`. Submit authenticated admin requests with a fixed server clock. Expect `400 VALIDATION_ERROR` and no insert for past or equal starts, text above each trimmed maximum, and incorrect JSON types. Expect `201` at the inclusive text, price, and seat limits with a future start. Run the API suite against the approved isolated test target and run typecheck.
+
+- [x] Verified creation validation, storage boundaries, and existing API behavior. [Evidence](notes.md#add-event-follow-up)
+
+### T018 — Move event creation to a protected page
+
+**Depends on:** T016 and [auth T029](../auth/tasks.md#t029--restore-the-signed-in-session-on-refresh).
+
+**Satisfies:** FR-020–025.
+
+**Verify:** From `web/`, run `npm test -- -t T018`. Confirm the catalog link opens `/events/new`, cancel and success return with applied filters, and a failed POST keeps the input visible. Verify direct and refreshed admin access, signed-out redirection, customer denial and profile-error feedback. Run the web suite, typecheck and build, including the updated T014 creation flow and the existing edit and inventory checks.
+
+- [x] Verified the creation route, direct access, and filtered catalog return. [Evidence](notes.md#add-event-follow-up)
+
+### T019 — Validate creation fields in Formik and Yup
+
+**Depends on:** T017, T018.
+
+**Satisfies:** FR-026.
+
+**Verify:** From `web/`, run `npm test -- -t T019`. Check the local picker minimum and submit past and equal starts, blank or overlong text, invalid INR, and invalid seat counts. Expect field errors with no POST. Submit valid future data at the inclusive limits and inspect the trimmed values, number of seats, and offset timestamp. Run the full web suite, typecheck and build. Verify the picker and create flow in a browser.
+
+- [x] Verified client validation, browser picker constraints, and valid submission. [Evidence](notes.md#add-event-follow-up)
+
 ## Dependency graph
 
 Arrows point from a prerequisite to a dependent task.
@@ -208,4 +242,9 @@ flowchart TD
     T012 --> T015
     T014 --> T015
     T015 --> T016
+    T016 --> T017
+    T016 --> T018
+    AuthT029["Auth T029"] --> T018
+    T017 --> T019
+    T018 --> T019
 ```

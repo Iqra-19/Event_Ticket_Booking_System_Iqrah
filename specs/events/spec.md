@@ -207,6 +207,15 @@ Brief coverage EV-12.
 **When** they open the events screen\
 **Then** create, edit, delete, and add-seats controls are absent.
 
+## Add event page and creation validation
+
+The requester approved these amendments on 2026-12-12. They extend FR-002 and FR-020 through FR-023.
+
+- **FR-024 — Open a dedicated creation page.** Given a signed-in admin on the catalog, when they select **Add event**, then the app opens the shared Formik and Yup form at `/events/new`. Cancel returns to the catalog. A successful save returns to the catalog, reloads the applied filters, and confirms creation.
+- **FR-025 — Protect the creation page.** Given a visitor opens `/events/new` directly, when the app resolves their session and current role, then only admins can use the form. Signed-out visitors go to sign-in and signed-in customers return to the catalog.
+- **FR-026 — Validate event creation.** Given an admin enters creation details, when they select a start time or submit the form, then the picker prevents past selections and Yup rejects start times at or before the current instant. Required text is trimmed, with maxima of 50 characters for the code, 150 for the name, 200 for the venue, and 80 for the category. Price must be nonnegative INR with at most two decimal places. Initial seats must be a nonnegative whole number. Both numbers must fit their existing storage limits. Invalid fields display errors and prevent submission.
+- **FR-027 — Enforce creation validation at the API.** Given an admin submits to `POST /api/events`, when the payload violates the creation rules, including incorrect JSON types, then the API returns `400 VALIDATION_ERROR` and creates no event. Event details and the existing decimal price are strings, and initial seats use a JSON number.
+
 ## Non-goals
 
 - Ticket booking, cancellation, and My Bookings are Story 5.
