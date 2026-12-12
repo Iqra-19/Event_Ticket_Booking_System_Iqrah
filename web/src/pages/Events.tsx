@@ -63,6 +63,7 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
   const [adminAccess, setAdminAccess] = useState<'denied' | 'acknowledged' | null>(null);
   const canManageEvents = useCanManageEvents() && adminAccess === null;
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
+  const activeCatalogLoad = useRef<AbortController | null>(null);
   const now = useUpcomingBoundary(catalog.status === 'ready' ? catalog.events : emptyCatalog);
   const [request, setRequest] = useState(() => ({
     query: typeof filters === 'string' ? new URLSearchParams(filters) : null,
@@ -78,12 +79,14 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
   const pendingBookings = useRef(new Set<string>());
   const [pendingBookingIds, setPendingBookingIds] = useState<string[]>([]);
   const [bookingConflict, setBookingConflict] = useState('');
+  const [bookingTotals, setBookingTotals] = useState<Record<string, string>>({});
 
   function beginBooking(eventId: string) {
     if (pendingBookings.current.has(eventId)) return false;
     pendingBookings.current.add(eventId);
     setPendingBookingIds([...pendingBookings.current]);
     setBookingConflict('');
+    setBookingTotals((current) => ({ ...current, [eventId]: '' }));
     return true;
   }
 
@@ -92,10 +95,29 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
     setPendingBookingIds([...pendingBookings.current]);
   }
 
-  function refreshAfterBookingConflict(message: string) {
-    setBookingConflict(message);
+  function refreshCatalog() {
+    activeCatalogLoad.current?.abort();
     setCatalog({ status: 'loading' });
     setRequest((current) => ({ query: current.query }));
+  }
+
+  function refreshAfterBookingConflict(message: string) {
+    setBookingConflict(message);
+    refreshCatalog();
+  }
+
+  function confirmBooking(eventId: string, availableSeats: number, total: string) {
+    setBookingTotals((current) => ({ ...current, [eventId]: total }));
+    if (activeCatalogLoad.current) {
+      refreshCatalog();
+      return;
+    }
+    setCatalog((current) => current.status === 'ready'
+      ? {
+        status: 'ready',
+        events: current.events.map((item) => item.id === eventId ? { ...item, availableSeats } : item),
+      }
+      : current);
   }
 
   function openAction(nextAction: EventAction) {
@@ -159,6 +181,7 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    activeCatalogLoad.current = controller;
 
     async function loadEvents() {
       try {
@@ -181,11 +204,16 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
         if (!signal.aborted) setCatalog({ status: 'ready', events });
       } catch {
         if (!signal.aborted) setCatalog({ status: 'error' });
+      } finally {
+        if (activeCatalogLoad.current === controller) activeCatalogLoad.current = null;
       }
     }
 
     void loadEvents();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (activeCatalogLoad.current === controller) activeCatalogLoad.current = null;
+    };
   }, [token, onUnauthorized, request]);
 
   if (adminAccess === 'denied') {
@@ -275,13 +303,9 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
                 </dl>
                 <EventBooking event={event} upcoming={Date.parse(event.startsAt) > now} token={token} onUnauthorized={onUnauthorized}
                   pending={pendingBookingIds.includes(event.id)} beginBooking={beginBooking} finishBooking={finishBooking}
+                  total={bookingTotals[event.id]}
                   onInventoryConflict={refreshAfterBookingConflict}
-                  onBooked={(availableSeats) => setCatalog((current) => current.status === 'ready'
-                    ? {
-                      status: 'ready',
-                      events: current.events.map((item) => item.id === event.id ? { ...item, availableSeats } : item),
-                    }
-                    : current)}
+                  onBooked={(availableSeats, total) => confirmBooking(event.id, availableSeats, total)}
                 />
                 {canManageEvents && (
                   <div className="mt-4 flex flex-wrap gap-2">

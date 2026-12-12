@@ -8,18 +8,18 @@ type Props = EventSession & {
   event: BookingEvent;
   upcoming: boolean;
   pending: boolean;
+  total?: string;
   beginBooking: (eventId: string) => boolean;
   finishBooking: (eventId: string) => void;
-  onBooked: (availableSeats: number) => void;
+  onBooked: (availableSeats: number, total: string) => void;
   onInventoryConflict: (message: string) => void;
 };
 
 export default function EventBooking({
-  event, upcoming, pending, beginBooking, finishBooking, token, onUnauthorized, onBooked, onInventoryConflict,
+  event, upcoming, pending, total, beginBooking, finishBooking, token, onUnauthorized, onBooked, onInventoryConflict,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState('1');
-  const [total, setTotal] = useState<string>();
   const [error, setError] = useState('');
   const canBook = upcoming && event.availableSeats > 0;
   const tickets = Number(quantity);
@@ -54,8 +54,7 @@ export default function EventBooking({
       const { booking, availableSeats } = await response.json() as {
         booking: { totalPrice: string }; availableSeats: number;
       };
-      setTotal(formatBookingPrice(booking.totalPrice));
-      onBooked(availableSeats);
+      onBooked(availableSeats, formatBookingPrice(booking.totalPrice));
       setOpen(false);
     } catch {
       setError('Unable to book tickets.');
@@ -66,7 +65,7 @@ export default function EventBooking({
 
   function openForm() {
     setQuantity('1');
-    setTotal(undefined);
+    setError('');
     setOpen(true);
   }
 
@@ -100,7 +99,7 @@ export default function EventBooking({
           Book
         </button>
       )}
-      {total && <p role="status" className="mt-2 text-sm">Booking confirmed. Total: {total}</p>}
+      {total && !open && <p role="status" className="mt-2 text-sm">Booking confirmed. Total: {total}</p>}
       {error && <p role="alert" className="mt-2 text-sm text-red-800">{error}</p>}
     </div>
   );
