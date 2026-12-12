@@ -188,3 +188,31 @@ it('Story 5 T017 shows the rejection and retains the last server-confirmed row u
   expect(await screen.findByText('Cancelled')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
 });
+
+it.each(['current', 'superseded'] as const)('Story 5 T017 handles a cancellation 401 for the %s session', async (session) => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history, cancel } = historyFetch();
+  const pending = deferResponse();
+  history.mockImplementation(() => Promise.resolve(Response.json({ bookings: [booking] })));
+  cancel.mockReturnValueOnce(pending.promise);
+  openApp('/bookings', fetchApi);
+  fireEvent.click(await screen.findByRole('button', { name: `Cancel ${booking.eventName}` }));
+  if (session === 'superseded') {
+    fireEvent.click(screen.getByRole('link', { name: 'Back to dashboard' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: user.email } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Synthetic booking password' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'My Bookings' }));
+    expect(await screen.findByText('Confirmed')).toBeTruthy();
+  }
+  await act(async () => { pending.resolve(new Response(null, { status: 401 })); await pending.promise; });
+  if (session === 'current') {
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(window.sessionStorage.getItem(sessionKey)).toBeNull();
+  } else {
+    expect(screen.getByText('Confirmed')).toBeTruthy();
+    expect(window.sessionStorage.getItem(sessionKey)).toBe('new-token');
+    expect(screen.queryByRole('alert')).toBeNull();
+  }
+});
