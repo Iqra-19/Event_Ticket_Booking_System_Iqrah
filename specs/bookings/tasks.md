@@ -104,6 +104,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T008`. With confirmed and cancelled fixtures, verify only confirmed quantities count against capacity. Verify additions at the limit succeed, an addition one over returns the existing 400 VALIDATION_ERROR without changing inventory, and unbooked events retain the existing behavior. Queue add-seats behind an in-flight booking while it holds the event lock, then verify the addition uses the committed reservation count and the capacity invariant holds.
 
+- [x] Verified restoration capacity, existing add-seat behavior, and committed bookings behind the event lock. [T008 evidence](notes.md#t008--keep-capacity-available-for-restoration)
+
 #### T009 — Complete the booking browser success flow
 
 **Depends on:** T008

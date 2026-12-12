@@ -47,3 +47,9 @@
 - Red `d3bdc28` captured `500` for deletion with either confirmed or cancelled history. Green `846622b` locks the event before checking for bookings and returns `409 EVENT_HAS_BOOKINGS` without deleting history.
 - First-run race coverage `0d82e5b` verified both lock orders. A booking that wins preserves the event and returns a delete conflict. A deletion that wins removes only the unbooked event and leaves the booking request with `404`.
 - The existing event deletion tests passed, including `204` for an unreferenced event, `404` for an absent event, malformed input, and authorization. The exact snapshot passed API type checking and all 108 API tests across 19 files on isolated Neon.
+
+## T008 — Keep capacity available for restoration
+
+- Red `13108e2` observed `200` for two over-limit seat additions. Green `14afb21` locks the event and then sums only confirmed reservations in a fresh statement before evaluating capacity.
+- Verified that additions at the limit succeed, cancelled bookings do not reserve capacity, requests above the limit return the existing `400 VALIDATION_ERROR`, and waiting additions see bookings committed by the previous lock owner. The existing unbooked-event and concurrent add-seat outcomes also passed.
+- The exact Green API snapshot passed type checking and all 110 tests across 19 files on isolated Neon.
