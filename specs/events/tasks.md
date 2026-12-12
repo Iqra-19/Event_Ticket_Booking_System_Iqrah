@@ -149,7 +149,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `web/`, run `npm test -- -t T013`. Mock `GET /api/auth/me` and verify it uses the current Bearer token. Check that role resolution grants admin capability only after a successful admin profile response, keeps it disabled while pending or for a customer, and ignores a stale profile response after the session changes. Verify the visibility of individual controls in T014 and T015.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified role resolution, default denial, and handling of stale and unauthorized profiles. [T013 evidence](notes.md#t013--resolve-role-and-hide-customer-controls)
 
 ### T014 — Create and edit events in the browser
 

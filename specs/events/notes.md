@@ -81,3 +81,9 @@
 - Red commit `2fff8c6` captured the missing addition route in the valid, concurrent, and rejected request tests. The existing guard already returned `401` for missing and invalid sessions.
 - Green commit `5bb31d1` adds admin-only `POST /api/events/:id/add-seats`. A single statement locks the target row and checks capacity before incrementing. Tests verify the change from 20 to 70, cumulative concurrent totals, exactly one successful increment when two requests contend for the remaining space below the integer limit, and unchanged rows after rejected requests.
 - All four focused tests, all 81 API tests across 15 files, and TypeScript checking passed on the exact staged snapshot. The full suite ran serially with one retry allowed and used only `TEST_DATABASE_URL`.
+
+## T013 — Resolve role and hide customer controls
+
+- Red commit `3f799cd` introduced the unwired default-deny provider as a test scaffold and captured five assertion failures for missing profile requests, admin capability, and unauthorized response handling. The pending customer case and existing catalog checks passed.
+- Green commit `0dbac85` resolves the events profile using the current Bearer token. The provider grants admin capability only for a confirmed admin profile on the current token, aborts superseded requests, and forwards a current `401` to the existing token-aware session handler. Individual management controls are covered in T014 and T015.
+- All six focused tests, all 48 web tests, TypeScript checking, and the production build passed. Tests used mocked API responses. The full web suite, type checking, and build passed on the exact staged snapshot.
