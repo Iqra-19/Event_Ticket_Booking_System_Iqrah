@@ -16,3 +16,11 @@
 - Green commit `b96c4ce` adds the authenticated booking route. A transaction locks the event, snapshots the ticket price in exact paise, decrements availability, and inserts the confirmed booking before responding.
 - `npm.cmd test -- test/bookings-create.integration.test.ts -t T002` passed on the isolated Neon test branch. It verified the booking response, persisted booking, and three remaining seats. Type checking and all 93 API tests across 18 files passed on the exact Green snapshot.
 - The route protects inventory against unavailable events. The specific event lookup, insufficient-seat, quantity-validation, and started-event responses are tracked in T003 and T005.
+
+## T003 — Check booking quantity, availability, and event lookup
+
+- Coverage commit `347178f` verified exact availability, the exact maximum total, and malformed event IDs on the first run.
+- Quantity-field Red `94a69e6` showed a missing `fields.tickets`; Green `259ed8b` verified all nine invalid quantity variants and unchanged data.
+- Insufficient-seats Red `3ab2a57` showed `500` instead of `409`; Green `3903340` verified too few seats, sold-out inventory, and a quantity above PostgreSQL's integer range.
+- Missing-event Red `95177cf` showed `500` instead of `404`; Green `80da9a3` returned `EVENT_NOT_FOUND` without writes.
+- The exact Green snapshot passed API type checking and all 99 API tests across 19 files on the isolated Neon test branch.

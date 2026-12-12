@@ -54,6 +54,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T003`. Verify booking exactly the remaining seats and reaching zero. At the supported maximum of 2,147,483,647 tickets at "21474836.47" each, assert the stored paise and API total are exact and the API returns "46116860141324206.09". Parameterize invalid quantities across omitted, null, string, zero, negative, fractional, boolean, object, and array values. Check insufficient availability for one remaining seat, a sold-out event, and a positive whole request above PostgreSQL's integer range. Verify the malformed UUID and absent event cases. Assert each specified status and code, the tickets field error for invalid quantity, and unchanged persisted state for failures.
 
+- [x] Verified quantity errors, available seats, exact maximum pricing, and event lookup. [T003 evidence](notes.md#t003--check-booking-quantity-availability-and-event-lookup)
+
 #### T004 — Require authentication for booking
 
 **Depends on:** T003
