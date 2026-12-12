@@ -35,3 +35,9 @@
 - Red `f8e8c76` captured `500` instead of `409` at event start and after a real PostgreSQL row-lock wait. Green `ad72892` returns `EVENT_STARTED` from the post-lock clock check.
 - Verified booking one millisecond before the start, rejection at and after the start, precedence over insufficient seats, and unchanged data when a waiting request reaches the boundary.
 - The exact Green snapshot passed API type checking and all 102 tests across 19 files on the isolated Neon test branch.
+
+## T006 — Verify booking concurrency and rollback
+
+- First-run coverage `5746fd6` confirmed that two authenticated requests racing for the last seat produce exactly one `201`, one `409 INSUFFICIENT_SEATS`, one confirmed booking for the winner, and zero seats.
+- To exercise rollback, held the fixture event lock until the authenticated request waited, then removed its synthetic account before releasing the lock. The booking insert failed its actual foreign-key check. The route returned a sanitized `500`, no booking persisted, and a subsequent query confirmed all five seats remained. The check used no schema changes.
+- The exact coverage snapshot passed API type checking and all 104 tests across 19 files on the isolated Neon test branch.

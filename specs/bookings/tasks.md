@@ -84,6 +84,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T006`. Race two authenticated customers for the final seat using separate connections. Expect exactly one 201, one 409 INSUFFICIENT_SEATS, one persisted booking, and zero seats. In a separate case, induce a fixture-scoped insert failure after decrement. Assert sanitized error, no booking, original availability, and a working subsequent query.
 
+- [x] Verified one winner for the last seat and atomic rollback after an actual insert failure. [T006 evidence](notes.md#t006--verify-booking-concurrency-and-rollback)
+
 #### T007 — Protect events with booking history
 
 **Depends on:** T006
