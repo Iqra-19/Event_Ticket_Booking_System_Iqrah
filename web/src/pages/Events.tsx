@@ -80,6 +80,10 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
   const [pendingBookingIds, setPendingBookingIds] = useState<string[]>([]);
   const [bookingConflict, setBookingConflict] = useState('');
   const [bookingTotals, setBookingTotals] = useState<Record<string, string>>({});
+  const [lastBookedEvent, setLastBookedEvent] = useState<string>();
+  const hiddenBookingTotal = lastBookedEvent
+    && !(catalog.status === 'ready' && catalog.events.some((event) => event.id === lastBookedEvent))
+    && bookingTotals[lastBookedEvent];
 
   function beginBooking(eventId: string) {
     if (pendingBookings.current.has(eventId)) return false;
@@ -108,6 +112,7 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
 
   function confirmBooking(eventId: string, availableSeats: number, total: string) {
     setBookingTotals((current) => ({ ...current, [eventId]: total }));
+    setLastBookedEvent(eventId);
     if (activeCatalogLoad.current) {
       refreshCatalog();
       return;
@@ -255,6 +260,7 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
           )
       )}
       {actionNotice && <p role="status" className="mb-4">{actionNotice}</p>}
+      {hiddenBookingTotal && <p role="status" className="mb-4">Booking confirmed. Total: {hiddenBookingTotal}</p>}
       {bookingConflict && <p role="alert" className="mb-4 text-red-800">{bookingConflict}</p>}
       <form onSubmit={applyFilters} onReset={clearFilters} className="mb-6 rounded-lg border border-slate-300 p-4">
         <fieldset>
