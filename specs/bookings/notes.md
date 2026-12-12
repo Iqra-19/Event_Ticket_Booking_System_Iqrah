@@ -118,3 +118,9 @@
 - Red `52b9fcc` reproduced plain `BEGIN` in both the booking transaction and the shared helper. Green `97463d3` explicitly starts both at `READ COMMITTED`, covering booking, cancellation, event deletion, and seat additions. Event edits continue to acquire the event row lock through their single update. History remains a single read.
 - All 22 selected checks passed, including both transaction assertions, waiting for event locks, concurrent booking and cancellation, event deletion and seat-addition races, and rollback of both booking mutations. Eight unrelated cases were excluded by the focused selector.
 - The exact Green API snapshot passed type checking and all 127 tests across 22 files, including the tests excluded from the focused run. Live regression checks used only the isolated Neon test database. Story 5 remains in review pending development smoke verification and formal sign-off.
+
+## Development migration 003 preflight
+
+- A read-only transaction confirmed that the configured development database matched `DATABASE_URL` and its Neon endpoint was distinct from the normalized `TEST_DATABASE_URL` endpoint.
+- Verified the prerequisite `users` and `events` tables, expected columns and indexes, and UUID primary keys. The configured role has schema creation and foreign-key reference privileges. The `bookings` table is absent.
+- Awaiting explicit authorization to apply migration 003 to development. The development browser smoke test depends on that migration. Formal sign-off remains pending.
