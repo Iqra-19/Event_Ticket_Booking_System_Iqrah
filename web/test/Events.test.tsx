@@ -3,6 +3,7 @@ import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { EventPermissionsProvider, useCanManageEvents } from '../src/pages/EventPermissions';
+import { localDateTime } from '../src/pages/eventDateTime';
 
 const apiBase = 'http://api.example.test:4100';
 const user = { id: 'fixture-user', name: 'Catalog Customer', email: 'customer@example.test', role: 'customer' };
@@ -14,6 +15,7 @@ const event = {
 afterEach(() => {
   cleanup();
   window.sessionStorage.clear();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -520,6 +522,62 @@ it.each(['admin', 'customer', 'profile error'])('T018 gates direct and refreshed
     expect(screen.queryByRole('form', { name: 'Create event' })).toBeNull();
   }
   expect(write).not.toHaveBeenCalled();
+});
+
+it('T019 restricts the picker and rejects past and equal start times', async () => {
+  const now = new Date(2030, 5, 21, 19, 30);
+  vi.spyOn(Date, 'now').mockReturnValue(now.getTime());
+  const { fetchApi, write } = eventAdminFetch();
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  openApp('/events/new', fetchApi);
+  const form = within(await screen.findByRole('form', { name: 'Create event' }));
+  fillNewEvent(form);
+  const start = form.getByLabelText<HTMLInputElement>('Start date and time');
+  expect(start.min).toBe(localDateTime(new Date(now.getTime() + 1)));
+
+  for (const value of [localDateTime(new Date(now.getTime() - 1)), localDateTime(now)]) {
+    fireEvent.change(start, { target: { value } });
+    expect(start.validity.rangeUnderflow).toBe(true);
+    fireEvent.click(form.getByRole('button', { name: 'Save event' }));
+    expect(await form.findByText('Enter a start date and time in the future.')).toBeTruthy();
+  }
+  expect(write).not.toHaveBeenCalled();
+});
+
+it('T019 rejects overlong or blank text and submits trimmed inclusive limits', async () => {
+  const { fetchApi, write, catalog } = eventAdminFetch();
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  openApp('/events/new', fetchApi);
+  const form = within(await screen.findByRole('form', { name: 'Create event' }));
+  fillNewEvent(form);
+  const fields = [
+    ['Event code', 'E', 50], ['Event name', 'N', 150], ['Venue', 'V', 200], ['Category', 'C', 80],
+  ] as const;
+  fireEvent.change(form.getByLabelText('Venue'), { target: { value: '   ' } });
+  fireEvent.click(form.getByRole('button', { name: 'Save event' }));
+  expect(await form.findByText('Enter a venue.')).toBeTruthy();
+  for (const [label, letter, maximum] of fields) {
+    fireEvent.change(form.getByLabelText(label), { target: { value: letter.repeat(maximum + 1) } });
+  }
+  fireEvent.click(form.getByRole('button', { name: 'Save event' }));
+  for (const [, , maximum] of fields) {
+    expect(await form.findByText(`Use at most ${maximum} characters.`)).toBeTruthy();
+  }
+  expect(write).not.toHaveBeenCalled();
+
+  for (const [label, letter, maximum] of fields) {
+    fireEvent.change(form.getByLabelText(label), { target: { value: ` ${letter.repeat(maximum)} ` } });
+  }
+  fireEvent.change(form.getByLabelText('Ticket price (INR)'), { target: { value: '21474836.47' } });
+  fireEvent.change(form.getByLabelText('Initial seats'), { target: { value: '2147483647' } });
+  write.mockResolvedValueOnce(Response.json({ event }, { status: 201 }));
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
+  fireEvent.click(form.getByRole('button', { name: 'Save event' }));
+  expect(await screen.findByText('Event created.')).toBeTruthy();
+  expect(JSON.parse(String(write.mock.calls[0][1]?.body))).toEqual({
+    eventCode: 'E'.repeat(50), name: 'N'.repeat(150), venue: 'V'.repeat(200), category: 'C'.repeat(80),
+    startsAt: expect.stringMatching(/(?:[+-]\d{2}:\d{2})$/), ticketPrice: '21474836.47', availableSeats: 2_147_483_647,
+  });
 });
 
 it('T015 confirms delete, accepts an empty 204, and reloads the applied search', async () => {
