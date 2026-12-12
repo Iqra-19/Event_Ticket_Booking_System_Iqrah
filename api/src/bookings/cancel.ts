@@ -19,7 +19,11 @@ export function cancelBooking(pool: Pool, bookingId: string, userId: string, now
     const { rows: [current] } = await client.query<Pick<BookingRow, 'tickets' | 'status'>>(
       'SELECT tickets, status FROM bookings WHERE id = $1 FOR UPDATE', [bookingId],
     );
-    if (!event || !current || current.status !== 'confirmed' || event.starts_at <= now()) {
+    if (!event || !current) throw new Error('Booking cannot be cancelled.');
+    if (current.status === 'cancelled') {
+      throw new BookingError(409, 'BOOKING_ALREADY_CANCELLED', 'This booking is already cancelled.');
+    }
+    if (event.starts_at <= now()) {
       throw new Error('Booking cannot be cancelled.');
     }
 
