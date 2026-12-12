@@ -159,7 +159,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `web/`, run `npm test -- -t T014`. As admin, verify both controls are visible, open the shared form in each mode and assert the correct route, Bearer token, amount text, and offset timestamp. Creation sends initial seats and edit omits availability. Verify client validation, successful refresh with applied filters, and server failures with retained inputs and clear feedback. Check neither control is shown for customers.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified the shared admin form, both write payloads, validation and errors, and reloading applied filters. [T014 evidence](notes.md#t014--create-and-edit-events-in-the-browser)
 
 ### T015 — Delete events and add seats in the browser
 

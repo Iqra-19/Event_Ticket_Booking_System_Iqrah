@@ -87,3 +87,9 @@
 - Red commit `3f799cd` introduced the unwired default-deny provider as a test scaffold and captured five assertion failures for missing profile requests, admin capability, and unauthorized response handling. The pending customer case and existing catalog checks passed.
 - Green commit `0dbac85` resolves the events profile using the current Bearer token. The provider grants admin capability only for a confirmed admin profile on the current token, aborts superseded requests, and forwards a current `401` to the existing token-aware session handler. Individual management controls are covered in T014 and T015.
 - All six focused tests, all 48 web tests, TypeScript checking, and the production build passed. Tests used mocked API responses. The full web suite, type checking, and build passed on the exact staged snapshot.
+
+## T014 — Create and edit events in the browser
+
+- Red commit `ff7a838` captured three failures for missing admin form controls. Customer visibility was passing coverage and was rerun after the controls were added.
+- Green commit `3308638` adds the shared Formik and Yup form behind the profile-based admin capability. Tests verify create and edit routes, Bearer authorization, local timestamps with offsets, exact price strings, initial seats only on create, and successful refresh with the current filters. Invalid input blocks requests and rejected saves retain the draft and show feedback.
+- All four focused tests, all 52 web tests, TypeScript checking, and the production build passed. The full suite, type checking, and build passed against the exact staged snapshot. Tests mocked API responses.
