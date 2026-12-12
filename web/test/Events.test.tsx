@@ -140,6 +140,28 @@ it('Story 5 T010 disables Book for sold-out events and when a start is reached',
   expect(book(event.name).disabled).toBe(true);
 });
 
+it('Story 5 T010 validates quantity and estimates the total from the catalog price', async () => {
+  const { fetchApi, catalog, write } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  const card = within(await screen.findByRole('listitem'));
+  fireEvent.click(card.getByRole('button', { name: `Book ${event.name}` }));
+  const quantity = card.getByLabelText('Tickets');
+  const confirm = card.getByRole<HTMLButtonElement>('button', { name: 'Confirm booking' });
+  for (const value of ['', '0', '-1', '1.5', '6']) {
+    fireEvent.change(quantity, { target: { value } });
+    expect(confirm.disabled, value).toBe(true);
+    fireEvent.submit(confirm.form!);
+  }
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.change(quantity, { target: { value: '2' } });
+  expect(confirm.disabled).toBe(false);
+  const estimate = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR' }).format(251);
+  expect(card.getByText(`Estimated total: ${estimate}`)).toBeTruthy();
+});
+
 it('T005 redirects a signed-out events visit to sign-in without requesting the catalog', async () => {
   const fetchApi = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }));
   openApp('/events', fetchApi);
