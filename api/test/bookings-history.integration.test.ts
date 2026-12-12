@@ -74,3 +74,45 @@ test('Story 5 T011 keeps booking history private without a valid token', async (
     await fixtures.close();
   }
 }, 60_000);
+
+test('Story 5 T012 keeps saved prices and statuses after event details change', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const [customer, admin] = await Promise.all([createAccount(fixtures), createAccount(fixtures, 'admin')]);
+    const eventId = await createEvent(fixtures, 5);
+    const pastStart = new Date(Date.now() - 60_000);
+    const pastEventId = await createEvent(fixtures, 5, 25000, pastStart);
+    const { rows: [{ id: cancelledId }] } = await fixtures.pool.query<{ id: string }>(
+      `INSERT INTO bookings (user_id, event_id, tickets, unit_price_paise, total_price_paise, booked_at, status)
+       VALUES ($1, $2, 1, 25000, 25000, $3, 'cancelled') RETURNING id`,
+      [customer.id, pastEventId, new Date(pastStart.getTime() - 60_000)],
+    );
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const booking = await client.post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${customer.token}`).send({ tickets: 2 });
+    expect(booking.status).toBe(201);
+    const editedStart = new Date(Date.now() + 7_200_000).toISOString();
+    const edit = await client.put(`/api/events/${eventId}`).set('Authorization', `Bearer ${admin.token}`).send({
+      eventCode: fixtures.uniqueEventCode(), name: 'Rescheduled show', venue: 'New hall', category: 'Music',
+      startsAt: editedStart, ticketPrice: '700.00',
+    });
+    expect(edit.status).toBe(200);
+    expect(edit.body.event.ticketPrice).toBe('700.00');
+
+    const history = await client.get('/api/bookings/me').set('Authorization', `Bearer ${customer.token}`);
+    expect(history.status).toBe(200);
+    expect(history.body.bookings).toHaveLength(2);
+    expect(history.body.bookings).toMatchObject([
+      {
+        id: booking.body.booking.id, eventId, eventName: 'Rescheduled show', venue: 'New hall',
+        startsAt: editedStart, tickets: 2, unitPrice: '500.00', totalPrice: '1000.00', status: 'confirmed',
+      },
+      {
+        id: cancelledId, eventId: pastEventId, startsAt: pastStart.toISOString(),
+        unitPrice: '250.00', totalPrice: '250.00', status: 'cancelled',
+      },
+    ]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
