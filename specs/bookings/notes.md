@@ -76,3 +76,9 @@
 
 - First-run coverage `c372d94` booked two tickets at ₹500 each, edited the event name, venue, start, and price through the admin route, and verified history showed the new event details with the original ₹500 unit and ₹1,000 total.
 - The test also retained a cancelled booking for a started event. The exact API snapshot passed type checking and all 114 tests across 20 files on isolated Neon.
+
+## T013 — Render and protect My Bookings
+
+- FR-022 Red `dda0a7a` observed no booking history on direct navigation. Green `bf2db5b` renders the protected history page, current event details, the stored INR total, and the status.
+- Dashboard link Red `1e58b39` and Green `21ab0db` established navigation from the signed-in dashboard. The link was verified against the tracked dashboard and added to the moved local file without staging the unrelated move.
+- First-run coverage `73904f7` verified signed-out direct navigation, loading, empty, API error and current versus stale `401` behavior. The exact final web snapshot passed type checking, all 87 tests across five files, and the production build.

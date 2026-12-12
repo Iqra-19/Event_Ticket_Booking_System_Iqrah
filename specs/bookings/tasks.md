@@ -156,6 +156,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `web/`, run `npm test -- -t T013`. Start with FR-022. Mock an authorized history response and check all displayed fields plus the Confirmed label and stored INR total. In separate cases check the signed-in dashboard link and protected direct navigation, pending, empty, and non-401 error states, and current versus stale 401 behavior.
 
+- [x] Verified My Bookings details, protected navigation, history states, and current-session handling. [T013 evidence](notes.md#t013--render-and-protect-my-bookings)
+
 ### 5.3 Cancel a booking
 
 #### T014 — Cancel an owned booking and restore seats
