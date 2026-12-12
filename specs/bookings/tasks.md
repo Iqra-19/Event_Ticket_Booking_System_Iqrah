@@ -198,6 +198,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `web/`, run `npm test -- -t T017`. Start with FR-036. Click Cancel, verify the authorized POST targets the correct ID without a request body, and check the row retains its event details, shows Cancelled, and loses Cancel. Use fake timers to check only future confirmed rows can be cancelled, including crossing the start while displayed. Verify non-401 rejection retains the previous server-confirmed row and current versus stale 401 behavior.
 
+- [x] Verified browser cancellation, eligibility boundaries, rejected requests, and current-session handling. [T017 evidence](notes.md#t017--complete-cancellation-in-my-bookings)
+
 ### Closeout
 
 #### T018 — Verify the complete Story 5 customer flow

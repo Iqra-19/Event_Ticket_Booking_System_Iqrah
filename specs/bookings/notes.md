@@ -99,3 +99,8 @@
 - First-run coverage `5155578` verified that simultaneous cancellations return one `200` and one `409 BOOKING_ALREADY_CANCELLED`, leaving one cancelled booking and restoring seats once.
 - A synthetic event at PostgreSQL's integer maximum forced the restoration update to fail after the status write. The route returned a sanitized `500`, the booking stayed confirmed, and the pool could query the unchanged seat count. No schema changes were needed.
 - Both lock orders for a cancellation racing an over-capacity seat addition returned the expected outcomes and kept the combined capacity within its bound. The exact API snapshot passed type checking and all 125 tests across 21 files on isolated Neon.
+
+## T017 — Complete cancellation in My Bookings
+
+- Success `ffbaedd` / `0e0260b`, time-bound eligibility `ecef738` / `4a301da`, and rejection feedback `028889c` / `1592287` each recorded a separate Red and Green. Verified a bodyless cancellation, the retained Cancelled row, action removal at event start, and API errors that leave the last known state visible until a fresh request.
+- First-run coverage `9e204d6` verified current and stale cancellation `401` handling. The exact final web snapshot passed type checking, all 92 tests across five files, and the production build.
