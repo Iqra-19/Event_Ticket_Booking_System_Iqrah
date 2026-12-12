@@ -349,3 +349,32 @@ test('Story 5 T006 rolls back the decrement when the booking insert fails', asyn
     await fixtures.close();
   }
 }, 60_000);
+
+test.each(['confirmed', 'cancelled'] as const)(
+  'Story 5 T007 rejects deletion when an event has a %s booking',
+  async (status) => {
+    const fixtures = bookingFixtures();
+    try {
+      const eventId = await createEvent(fixtures, 3);
+      const [customer, admin] = await Promise.all([createAccount(fixtures), createAccount(fixtures, 'admin')]);
+      await fixtures.pool.query(
+        `INSERT INTO bookings (user_id, event_id, tickets, unit_price_paise, total_price_paise, status)
+         VALUES ($1, $2, 2, 50000, 100000, $3)`,
+        [customer.id, eventId, status],
+      );
+      const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+        .delete(`/api/events/${eventId}`).set('Authorization', `Bearer ${admin.token}`);
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ error: { code: 'EVENT_HAS_BOOKINGS' } });
+      const { rows } = await fixtures.pool.query(
+        `SELECT events.available_seats, bookings.status
+         FROM events JOIN bookings ON bookings.event_id = events.id WHERE events.id = $1`,
+        [eventId],
+      );
+      expect(rows).toEqual([{ available_seats: 3, status }]);
+    } finally {
+      await fixtures.close();
+    }
+  },
+  60_000,
+);
