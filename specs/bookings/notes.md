@@ -87,3 +87,9 @@
 
 - Red `99020e7` observed `404` instead of `200` for the bodyless cancellation. Green `2e47721` locks the event before the booking and updates status and inventory atomically.
 - Verified an owned two-ticket booking stays in history as cancelled, retains its financial snapshot, and restores availability from three to five. The exact API snapshot passed type checking and all 115 tests across 21 files on isolated Neon. Eligibility error contracts are covered by T015.
+
+## T015 — Validate cancellation access and eligibility
+
+- First-run coverage `0b51879` verified missing and invalid authentication and malformed booking IDs without changes.
+- Missing booking `6e3387f` / `003efbe`, owner-only cancellation `4e0d4c1` / `26abab0`, and already-cancelled precedence `974f5ff` / `b7d1dce` each recorded a separate Red and Green. Verified the expected codes and unchanged inventory and booking status.
+- Start boundary `a9da850` / `38bf0bd` recorded a separate Red and Green for the edited start time and the time observed after a real row-lock wait. The exact final API snapshot passed type checking and all 121 tests across 21 files on isolated Neon.

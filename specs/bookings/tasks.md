@@ -178,6 +178,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** From `api/`, run `npm test -- -t T015`. Cover missing and invalid JWT, malformed UUID, missing booking, and a different owner in both customer and admin roles. Check cancelled status precedes the time check for an owned booking. Use a fixed clock and a controlled lock wait to check exact-start and past rejection, including after the event time was edited. Verify the expected status/code and no changes to booking or inventory on each failure.
 
+- [x] Verified cancellation authentication, lookup, ownership, status precedence, and the start boundary. [T015 evidence](notes.md#t015--validate-cancellation-access-and-eligibility)
+
 #### T016 — Verify one restoration and cancellation rollback
 
 **Depends on:** T015
