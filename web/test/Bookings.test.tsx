@@ -167,3 +167,24 @@ it('Story 5 T017 only offers cancellation on upcoming confirmed bookings as time
   await act(async () => { vi.advanceTimersByTime(100); });
   expect(cancelButtons()).toHaveLength(0);
 });
+
+it('Story 5 T017 shows the rejection and retains the last server-confirmed row until refreshed', async () => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history, cancel } = historyFetch();
+  history.mockResolvedValueOnce(Response.json({ bookings: [booking] }))
+    .mockResolvedValueOnce(Response.json({ bookings: [{ ...booking, status: 'cancelled' }] }));
+  const message = 'This booking is already cancelled.';
+  cancel.mockResolvedValueOnce(Response.json({ error: { code: 'BOOKING_ALREADY_CANCELLED', message } }, { status: 409 }));
+  openApp('/bookings', fetchApi);
+  const row = within(await screen.findByRole('listitem'));
+  fireEvent.click(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+  expect((await row.findByRole('alert')).textContent).toBe(message);
+  expect(row.getByText('Confirmed')).toBeTruthy();
+  expect(row.queryByText('Cancelled')).toBeNull();
+  expect(history).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(screen.getByRole('link', { name: 'Back to dashboard' }));
+  fireEvent.click(await screen.findByRole('link', { name: 'My Bookings' }));
+  expect(await screen.findByText('Cancelled')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
