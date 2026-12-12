@@ -1,8 +1,9 @@
 import cors from 'cors';
 import express from 'express';
 import type { Pool } from 'pg';
-import { createAuthRouter } from './auth.ts';
+import { createAuthRouter, createRequireAuth, requireAdmin } from './auth.ts';
 import { createDatabasePool } from './database.ts';
+import { createEventsRouter } from './events/router.ts';
 
 export function createApp(database?: Pool, signingSecret?: string) {
   const app = express();
@@ -15,12 +16,16 @@ export function createApp(database?: Pool, signingSecret?: string) {
     response.json({ status: 'ok' });
   });
 
-  app.use('/api/auth', createAuthRouter(
-    () => {
-      database ??= createDatabasePool(process.env);
-      return database;
-    },
-    () => signingSecret ?? (process.env.NODE_ENV === 'test' ? undefined : process.env.JWT_SECRET),
+  const getDatabase = () => {
+    database ??= createDatabasePool(process.env);
+    return database;
+  };
+  const getSigningSecret = () =>
+    signingSecret ?? (process.env.NODE_ENV === 'test' ? undefined : process.env.JWT_SECRET);
+
+  app.use('/api/auth', createAuthRouter(getDatabase, getSigningSecret));
+  app.use('/api/events', createEventsRouter(
+    getDatabase, createRequireAuth(getDatabase, getSigningSecret), requireAdmin,
   ));
 
   return app;

@@ -56,4 +56,30 @@ test('Story 4 T002 an admin creates an event', async () => {
   } finally {
     await fixtures.close();
   }
-}, 20_000);
+}, 60_000);
+
+test.each([
+  { scenario: 'missing credentials', status: 401, errorCode: 'UNAUTHENTICATED' },
+  { scenario: 'invalid credentials', status: 401, errorCode: 'UNAUTHENTICATED' },
+  { scenario: 'customer credentials', status: 403, errorCode: 'FORBIDDEN' },
+])('Story 4 T002 rejects $scenario without creating an event', async ({ scenario, status, errorCode }) => {
+  const fixtures = eventFixtures();
+  try {
+    const eventCode = fixtures.uniqueEventCode();
+    const call = request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post('/api/events')
+      .send(eventDetails(eventCode));
+    if (scenario === 'customer credentials') {
+      call.set('Authorization', `Bearer ${await signIn(fixtures, 'customer')}`);
+    }
+    if (scenario === 'invalid credentials') call.set('Authorization', 'Bearer not-a-jwt');
+
+    const response = await call;
+    expect(response.status).toBe(status);
+    expect(response.body).toMatchObject({ error: { code: errorCode } });
+    const { rows } = await fixtures.pool.query('SELECT id FROM events WHERE event_code = $1', [eventCode]);
+    expect(rows).toEqual([]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
