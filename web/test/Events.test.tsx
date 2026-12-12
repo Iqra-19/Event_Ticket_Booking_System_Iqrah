@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
@@ -51,15 +51,16 @@ function sessionFetch() {
     .mockResolvedValueOnce(Response.json({ token: 'new-token', user }));
   const profile = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve(Response.json({ user })));
   const catalog = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+  const write = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
   const fetchApi = (url: RequestInfo | URL, init?: RequestInit) => {
     const address = String(url);
     switch (new URL(address).pathname) {
       case '/api/auth/login': return login();
       case '/api/auth/me': return profile(address, init);
-      default: return catalog(address, init);
+      default: return init?.method && init.method !== 'GET' ? write(address, init) : catalog(address, init);
     }
   };
-  return { fetchApi, profile, catalog };
+  return { fetchApi, profile, catalog, write };
 }
 
 it('T005 renders all catalog fields from the authenticated event list', async () => {
@@ -345,4 +346,124 @@ it('T013 reports a current unauthorized profile and leaves admin capability disa
   });
   expect(onUnauthorized).toHaveBeenCalledExactlyOnceWith('current-token');
   expect(screen.getByLabelText('Event admin capability').textContent).toBe('false');
+});
+
+const eventDraft = {
+  eventCode: 'MUSIC-02', name: 'Evening concert', venue: 'Main hall', category: 'Music', ticketPrice: '210.50',
+};
+
+function fillNewEvent(form: ReturnType<typeof within>) {
+  for (const [label, value] of [
+    ['Event code', eventDraft.eventCode], ['Event name', eventDraft.name], ['Venue', eventDraft.venue],
+    ['Category', eventDraft.category], ['Start date and time', '2030-06-21T19:30'],
+    ['Ticket price (INR)', eventDraft.ticketPrice], ['Initial seats', '12'],
+  ]) {
+    fireEvent.change(form.getByLabelText(label), { target: { value } });
+  }
+}
+
+function eventAdminFetch() {
+  const mocks = sessionFetch();
+  mocks.profile.mockImplementation(async () => Response.json({ user: { ...user, role: 'admin' } }));
+  return mocks;
+}
+
+it('T014 creates an event with initial seats and refreshes the applied search', async () => {
+  vi.stubEnv('TZ', 'Asia/Kolkata');
+  const created = { ...event, ...eventDraft, id: 'created-event', availableSeats: 12 };
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [created] }));
+  write.mockResolvedValueOnce(Response.json({ event: created }, { status: 201 }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  submitSearch('Music');
+  await screen.findByRole('heading', { name: event.name });
+  fireEvent.click(await screen.findByRole('button', { name: 'Create event' }));
+  const form = within(screen.getByRole('form', { name: 'Create event' }));
+  fillNewEvent(form);
+  fireEvent.click(form.getByRole('button', { name: 'Save event' }));
+
+  await screen.findByRole('heading', { name: created.name });
+  expect(write).toHaveBeenCalledExactlyOnceWith(`${apiBase}/api/events`, expect.objectContaining({
+    method: 'POST', headers: { Authorization: 'Bearer first-token', 'Content-Type': 'application/json' },
+  }));
+  expect(JSON.parse(String(write.mock.calls[0][1]?.body))).toEqual({
+    ...eventDraft, startsAt: '2030-06-21T19:30:00.000+05:30', availableSeats: 12,
+  });
+  expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events/search?name=Music`, expect.anything());
+  expect(screen.queryByRole('form', { name: 'Create event' })).toBeNull();
+});
+
+it('T014 edits through the same form and omits availability from the request', async () => {
+  vi.stubEnv('TZ', 'Asia/Kolkata');
+  const edited = { ...event, name: 'New event name' };
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [edited] }));
+  write.mockResolvedValueOnce(Response.json({ event: edited }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  fireEvent.click(await screen.findByRole('button', { name: `Edit ${event.name}` }));
+
+  const form = within(screen.getByRole('form', { name: 'Edit event' }));
+  expect(form.getByLabelText<HTMLInputElement>('Event code').value).toBe(event.eventCode);
+  expect(form.getByLabelText<HTMLInputElement>('Ticket price (INR)').value).toBe(event.ticketPrice);
+  expect(form.queryByLabelText('Initial seats')).toBeNull();
+  fireEvent.change(form.getByLabelText('Event name'), { target: { value: edited.name } });
+  fireEvent.click(form.getByRole('button', { name: 'Save event' }));
+
+  await screen.findByRole('heading', { name: edited.name });
+  expect(write).toHaveBeenCalledExactlyOnceWith(`${apiBase}/api/events/${event.id}`, expect.objectContaining({
+    method: 'PUT', headers: { Authorization: 'Bearer first-token', 'Content-Type': 'application/json' },
+  }));
+  expect(JSON.parse(String(write.mock.calls[0][1]?.body))).toEqual({
+    eventCode: event.eventCode, name: edited.name, venue: event.venue, category: event.category,
+    startsAt: '2030-06-20T19:00:00.000+05:30', ticketPrice: '125.50',
+  });
+  expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events`, expect.anything());
+});
+
+it('T014 validates the form and retains inputs when the server rejects a save', async () => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
+  write.mockResolvedValueOnce(Response.json({
+    error: { code: 'EVENT_CODE_EXISTS', message: 'That event code is already in use.' },
+  }, { status: 409 }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  fireEvent.click(await screen.findByRole('button', { name: 'Create event' }));
+  const form = within(screen.getByRole('form', { name: 'Create event' }));
+  fillNewEvent(form);
+  fireEvent.change(form.getByLabelText('Initial seats'), { target: { value: '-1' } });
+  fireEvent.change(form.getByLabelText('Ticket price (INR)'), { target: { value: '1.005' } });
+  fireEvent.click(form.getByRole('button', { name: 'Save event' }));
+  expect(await form.findByText('Enter a nonnegative whole seat count.')).toBeTruthy();
+  expect(form.getByText('Enter an INR amount with up to two decimal places.')).toBeTruthy();
+  expect(write).not.toHaveBeenCalled();
+
+  fireEvent.change(form.getByLabelText('Initial seats'), { target: { value: '12' } });
+  fireEvent.change(form.getByLabelText('Ticket price (INR)'), { target: { value: eventDraft.ticketPrice } });
+  fireEvent.click(form.getByRole('button', { name: 'Save event' }));
+  expect((await form.findByRole('alert')).textContent).toBe('That event code is already in use.');
+  expect(form.getByLabelText<HTMLInputElement>('Event name').value).toBe(eventDraft.name);
+  expect(form.getByLabelText<HTMLInputElement>('Ticket price (INR)').value).toBe(eventDraft.ticketPrice);
+  expect(catalog).toHaveBeenCalledOnce();
+  expect(screen.getByRole('heading', { name: event.name })).toBeTruthy();
+});
+
+it('T014 hides create and edit controls from customers', async () => {
+  const { fetchApi, catalog } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  expect(screen.queryByRole('button', { name: 'Create event' })).toBeNull();
+  expect(screen.queryByRole('button', { name: `Edit ${event.name}` })).toBeNull();
 });
