@@ -15,6 +15,17 @@ async function seedBooking(
   return booking;
 }
 
+async function expectInventory(
+  fixtures: ReturnType<typeof bookingFixtures>, bookingId: string, status: 'confirmed' | 'cancelled', seats: number,
+) {
+  const { rows } = await fixtures.pool.query(
+    `SELECT events.available_seats, bookings.status FROM bookings JOIN events ON events.id = bookings.event_id
+     WHERE bookings.id = $1`,
+    [bookingId],
+  );
+  expect(rows).toEqual([{ available_seats: seats, status }]);
+}
+
 test('Story 5 T014 cancels an owned booking, restores seats, and retains its history', async () => {
   const fixtures = bookingFixtures();
   try {
@@ -38,6 +49,31 @@ test('Story 5 T014 cancels an owned booking, restores seats, and retains its his
     const history = await client.get('/api/bookings/me').set('Authorization', `Bearer ${customer.token}`);
     expect(history.status).toBe(200);
     expect(history.body.bookings).toEqual([expect.objectContaining(expectedBooking)]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T015 rejects unauthorized or malformed cancellation requests without changes', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const customer = await createAccount(fixtures);
+    const eventId = await createEvent(fixtures, 3);
+    const booking = await seedBooking(fixtures, customer.id, eventId);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const path = `/api/bookings/${booking.id}/cancel`;
+    const missing = await client.post(path);
+    const invalid = await client.post(path).set('Authorization', 'Bearer invalid-token');
+    for (const response of [missing, invalid]) {
+      expect(response.status).toBe(401);
+      expect(response.body).toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
+      await expectInventory(fixtures, booking.id, 'confirmed', 3);
+    }
+    const malformed = await client.post(`/api/bookings/${booking.id}-invalid/cancel`)
+      .set('Authorization', `Bearer ${customer.token}`);
+    expect(malformed.status).toBe(400);
+    expect(malformed.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+    await expectInventory(fixtures, booking.id, 'confirmed', 3);
   } finally {
     await fixtures.close();
   }
