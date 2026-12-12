@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import Registration from './Registration';
 import Login from './Login';
 import Dashboard from './Dashboard';
+import Events from './pages/Events';
 
 function Home() {
   const [connectionStatus, setConnectionStatus] = useState<'pending' | 'connected' | 'failed'>('pending');
@@ -52,6 +53,9 @@ export default function App() {
       <Route path="/login" element={<Login onSignIn={setToken} />} />
       <Route path="/dashboard" element={token
         ? <Dashboard token={token} onSignOut={() => setToken(null)} onUnauthorized={clearUnauthorizedSession} />
+        : <Navigate to="/login" replace />} />
+      <Route path="/events" element={token
+        ? <Events key={token} token={token} onUnauthorized={clearUnauthorizedSession} />
         : <Navigate to="/login" replace />} />
     </Routes>
   );

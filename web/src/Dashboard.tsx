@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 type PublicUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
 
@@ -39,9 +40,14 @@ export default function Dashboard({ token, onSignOut, onUnauthorized }: Dashboar
           <p>{user.email}</p>
         </div>
       )}
-      <button type="button" onClick={onSignOut} className="mt-6 rounded border border-slate-500 px-4 py-2">
-        Sign out
-      </button>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link to="/events" className="rounded bg-slate-900 px-4 py-2 font-medium text-white">
+          Browse events
+        </Link>
+        <button type="button" onClick={onSignOut} className="rounded border border-slate-500 px-4 py-2">
+          Sign out
+        </button>
+      </div>
     </main>
   );
 }
