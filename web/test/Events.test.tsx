@@ -117,3 +117,67 @@ it('T005 preserves the latest session when an old events request returns 401', a
     headers: { Authorization: 'Bearer new-token' },
   }));
 });
+
+it('T008 applies all filters with local date boundaries and keeps edits in the draft', async () => {
+  vi.stubEnv('TZ', 'America/New_York');
+  const match = { ...event, id: 'matching-event', name: 'Evening Jazz' };
+  const fetchApi = sessionFetch()
+    .mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [match] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+
+  const inputs = [
+    ['Event name', ' Jazz '], ['Venue', ' Hall %_ '], ['Category', 'Music'],
+    ['Start date', '2030-03-10'], ['End date', '2030-03-10'],
+    ['Minimum price (INR)', '10.01'], ['Maximum price (INR)', '125.50'],
+  ];
+  for (const [label, value] of inputs) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  expect(fetchApi).toHaveBeenCalledTimes(3);
+  expect(screen.getByRole('heading', { name: event.name })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+  await screen.findByRole('heading', { name: match.name });
+  expect(screen.queryByRole('heading', { name: event.name })).toBeNull();
+  const [url, init] = fetchApi.mock.lastCall!;
+  const searchUrl = new URL(url);
+  expect(searchUrl.pathname).toBe('/api/events/search');
+  expect(Object.fromEntries(searchUrl.searchParams)).toEqual({
+    name: 'Jazz', venue: 'Hall %_', category: 'Music',
+    startsFrom: '2030-03-10T00:00:00.000-05:00', startsTo: '2030-03-10T23:59:59.999-04:00',
+    minPrice: '10.01', maxPrice: '125.50',
+  });
+  expect(init).toMatchObject({ headers: { Authorization: 'Bearer first-token' } });
+
+  fireEvent.change(screen.getByLabelText('Event name'), { target: { value: 'Different draft' } });
+  expect(fetchApi).toHaveBeenCalledTimes(4);
+  expect(screen.getByRole('heading', { name: match.name })).toBeTruthy();
+});
+
+it('T008 clears draft filters and fetches the unfiltered catalog again', async () => {
+  const match = { ...event, id: 'matching-event', name: 'Filtered event' };
+  const fetchApi = sessionFetch()
+    .mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [match] }))
+    .mockResolvedValueOnce(Response.json({ events: [event] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  const name = screen.getByLabelText<HTMLInputElement>('Event name');
+  fireEvent.change(name, { target: { value: 'Filtered' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+  await screen.findByRole('heading', { name: match.name });
+  expect(new URL(fetchApi.mock.lastCall![0]).search).toBe('?name=Filtered');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  await screen.findByRole('heading', { name: event.name });
+  expect(name.value).toBe('');
+  expect(screen.queryByRole('heading', { name: match.name })).toBeNull();
+  expect(fetchApi).toHaveBeenLastCalledWith(`${apiBase}/api/events`, expect.objectContaining({
+    method: 'GET', headers: { Authorization: 'Bearer first-token' },
+  }));
+});
