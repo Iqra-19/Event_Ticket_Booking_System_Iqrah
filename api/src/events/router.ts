@@ -10,19 +10,37 @@ function priceInPaise(price: string): number {
   return Number(rupees + paise.padEnd(2, '0'));
 }
 
+const timestampInput = string().test(
+  'timestamp', 'Enter a valid date and time with an offset.', (value) => {
+    if (value === undefined) return true;
+    const date = offsetTimestamp.exec(value)?.[1];
+    if (!date || date.startsWith('0000-') || !Number.isFinite(Date.parse(value))) return false;
+    return new Date(value.slice(0, 10) + 'T00:00:00Z').toISOString().slice(0, 10) === date;
+  },
+);
+const priceInput = string().test(
+  'price', 'Enter an INR amount with up to two decimal places.', (value) =>
+    value === undefined || (/^\d+(?:\.\d{1,2})?$/.test(value) && priceInPaise(value) <= maxInteger),
+);
+
 const createInput = object({
   eventCode: string().required(),
   name: string().required(),
   venue: string().required(),
   category: string().required(),
-  startsAt: string().required().test('timestamp', 'Enter a valid start time with an offset.', (value) => {
-    const date = offsetTimestamp.exec(value)?.[1];
-    if (!date || date.startsWith('0000-') || !Number.isFinite(Date.parse(value))) return false;
-    return new Date(value.slice(0, 10) + 'T00:00:00Z').toISOString().slice(0, 10) === date;
-  }),
-  ticketPrice: string().required().test('price', 'Enter an INR amount with up to two decimal places.', (value) =>
-    /^\d+(?:\.\d{1,2})?$/.test(value) && priceInPaise(value) <= maxInteger),
+  startsAt: timestampInput.required(),
+  ticketPrice: priceInput.required(),
   availableSeats: number().required().integer().min(0).max(maxInteger),
+}).required().strict();
+
+const searchInput = object({
+  name: string(),
+  venue: string(),
+  category: string(),
+  startsFrom: timestampInput,
+  startsTo: timestampInput,
+  minPrice: priceInput,
+  maxPrice: priceInput,
 }).required().strict();
 
 type EventRow = {
@@ -60,17 +78,34 @@ export function createEventsRouter(
   const router = Router();
   router.use(requireAuth);
 
-  router.get('/', async (_request, response) => {
+  router.get(['/', '/search'], async (request, response) => {
     try {
+      const filters = await searchInput.validate(request.path === '/' ? {} : request.query);
       const { rows } = await getDatabase().query<EventRow>(
         `SELECT id, event_code, name, venue, category, starts_at, ticket_price_paise, available_seats
          FROM events
          WHERE starts_at > $1
+           AND ($2::text IS NULL OR strpos(lower(name), lower($2)) > 0)
+           AND ($3::text IS NULL OR strpos(lower(venue), lower($3)) > 0)
+           AND ($4::text IS NULL OR category = $4)
+           AND ($5::timestamptz IS NULL OR starts_at >= $5)
+           AND ($6::timestamptz IS NULL OR starts_at <= $6)
+           AND ($7::int IS NULL OR ticket_price_paise >= $7)
+           AND ($8::int IS NULL OR ticket_price_paise <= $8)
          ORDER BY starts_at ASC, id ASC`,
-        [now()],
+        [
+          now(), filters.name?.trim(), filters.venue?.trim(), filters.category?.trim(),
+          filters.startsFrom, filters.startsTo,
+          filters.minPrice === undefined ? null : priceInPaise(filters.minPrice),
+          filters.maxPrice === undefined ? null : priceInPaise(filters.maxPrice),
+        ],
       );
       response.status(200).json({ events: rows.map(serializeEvent) });
-    } catch {
+    } catch (error) {
+      if (error instanceof ValidationError) {
+        response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: error.message } });
+        return;
+      }
       response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Unable to list events.' } });
     }
   });
