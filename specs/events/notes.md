@@ -99,3 +99,24 @@
 - Red commit `8dc7dc8` captured five failing browser tests for the missing admin actions. The customer visibility test passed and was rerun after the controls were added.
 - Green commit `c42f04c` adds admin delete confirmation and the seat quantity form. It shares request and refresh handling with create and edit. Tests verify the empty `204`, positive integer quantity, unchanged list and retained inputs after action errors, active filters after success, and a completed-action notice if the subsequent read fails.
 - All six focused tests, all 58 web tests, TypeScript checking, and the production build passed. The full suite, type checking, and build passed against the exact staged snapshot using mocked API responses.
+## T016 — Verify the story and prepare review evidence
+
+- Verified revision `98067f1`. The API suite passed 81 tests across 15 files using `TEST_DATABASE_URL`. The web suite passed 58 tests across four files. Both TypeScript checks and the production web build passed.
+- The read-only preflight confirmed a distinct Neon development endpoint, an existing `public.users` table, no `public.events` table, and no admin account. The development migration and live browser walkthrough remain pending. Automatic approval review could not run the headless browser preflight because of a usage limit.
+
+| Requirements | Task evidence | Result |
+| --- | --- | --- |
+| FR-001–004 | T002, T003, T010 cover create, invalid payloads, and code conflicts. | Automated checks passed |
+| FR-005–008 | T004, T006, T007 cover upcoming results, filters, and query validation. | Automated checks passed |
+| FR-009–012 | T010–T012 cover update, delete, and atomic seat additions. | Automated checks passed |
+| FR-013–015 | T002, T004, T006, T010–T012 cover sign-in, admin authorization, and missing records. | Automated checks passed |
+| FR-016–019 | T005, T008, T009 cover catalog rendering, filters, and request states. | Mocked browser checks passed |
+| FR-020–023 | T013–T015 cover admin actions, refreshes, errors, and customer visibility. | Mocked browser checks passed |
+
+After requester authorization, rechecked that development and test use distinct endpoints and applied `002_create_events.sql` to development in one transaction. Verified the eight required columns, UUID default and primary key, timestamp precision, both nonnegative constraints, and both event indexes before committing.
+
+The documented seed command provisioned one synthetic admin. Express and Vite responded on localhost, but headless Chrome did not complete the connected-home and signed-out-route preflight before its deadline. The run stopped before sign-in, customer registration, or any demo event writes. The synthetic admin remains in development. Its generated password was held only in process memory and is unavailable after the run.
+
+With requester authorization, reset only the synthetic admin using a generated password that satisfies the sign-in policy. The headless Chrome retry passed against local Express and Vite connected to the verified development branch. The run created and edited a synthetic event, moved availability from 20 to 70, registered and signed in a synthetic customer, located the edited event with a filter, verified that admin controls were hidden, and signed back in as admin to confirm deletion from search and list.
+
+Live verification supplements FR-001, FR-005, FR-006, FR-009–011, FR-016–018, FR-020–021, and FR-023. Connected API tests verify FR-014. The synthetic event was deleted through the UI and both synthetic accounts remain on development. Credentials were held in memory and were not recorded. All 16 tasks are verified and ready for designated reviewer sign-off.

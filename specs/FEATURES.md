@@ -10,4 +10,4 @@ Status follows `Spec` → `Plan` → `Tasks` → `In Progress` → `In Review` �
 | server-setup | — | Done | [Spec](server-setup/spec.md) | [Plan](server-setup/plan.md) | [Tasks](server-setup/tasks.md) | 5/5 tasks verified |
 | client-setup | — | Done | [Spec](client-setup/spec.md) | [Plan](client-setup/plan.md) | [Tasks](client-setup/tasks.md) | 8/8 tasks verified · 2026-12-11 |
 | auth | — | In Review | [Spec](auth/spec.md) | [Plan](auth/plan.md) | [Tasks](auth/tasks.md) | 28/28 tasks verified · [Closeout evidence](auth/notes.md#t028-closeout) |
-| events | — | In Progress | [Spec](events/spec.md) | [Plan](events/plan.md) | [Tasks](events/tasks.md) | 15/16 tasks verified · [T015 evidence](events/notes.md#t015--delete-events-and-add-seats-in-the-browser) |
+| events | — | In Review | [Spec](events/spec.md) | [Plan](events/plan.md) | [Tasks](events/tasks.md) | 16/16 tasks verified · [T016 evidence](events/notes.md#t016--verify-the-story-and-prepare-review-evidence) |

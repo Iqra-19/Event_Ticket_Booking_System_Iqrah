@@ -179,7 +179,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** Run `npm test` and `npm run typecheck` from `api/` and `web/`, then `npm run build` from `web/`; expect all checks to pass. Before the live run, confirm the development target with the requester and obtain authorization to apply `002_create_events.sql` after `001_create_users.sql`. Start the existing API and web dev servers, use an existing demo admin or the documented seed process and a customer account. As admin, create an upcoming synthetic event, edit it, and add seats. As customer, find it by filter and confirm admin controls are absent. Re-enter as admin, delete the demo event and confirm it is absent from list and search. Record walkthrough evidence and outcomes by FR in story notes and prepare the review handoff.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified both package suites and type checks, the web build, and the live admin and customer walkthrough. [T016 evidence](notes.md#t016--verify-the-story-and-prepare-review-evidence)
 
 ## Dependency graph
 
