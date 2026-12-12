@@ -8,6 +8,7 @@ import EventInventoryForm, { type InventoryChange } from './EventInventoryForm';
 import { EventPermissionsProvider, useCanManageEvents } from './EventPermissions';
 import { offsetTimestamp } from './eventDateTime';
 import { type EventSession, writeEvent } from './eventWrite';
+import { useUpcomingBoundary } from './useUpcomingBoundary';
 
 type CatalogEvent = {
   id: string;
@@ -21,6 +22,7 @@ type CatalogEvent = {
 };
 
 type CatalogState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; events: CatalogEvent[] };
+const emptyCatalog: CatalogEvent[] = [];
 
 const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const priceFormat = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR' });
@@ -61,6 +63,7 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
   const [adminAccess, setAdminAccess] = useState<'denied' | 'acknowledged' | null>(null);
   const canManageEvents = useCanManageEvents() && adminAccess === null;
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
+  const now = useUpcomingBoundary(catalog.status === 'ready' ? catalog.events : emptyCatalog);
   const [request, setRequest] = useState(() => ({
     query: typeof filters === 'string' ? new URLSearchParams(filters) : null,
   }));
@@ -247,7 +250,7 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
                   <dt>Availability</dt>
                   <dd>{event.availableSeats === 0 ? 'Sold out' : `${event.availableSeats} available`}</dd>
                 </dl>
-                <EventBooking event={event} token={token} onUnauthorized={onUnauthorized}
+                <EventBooking event={event} upcoming={Date.parse(event.startsAt) > now} token={token} onUnauthorized={onUnauthorized}
                   onBooked={(availableSeats) => setCatalog((current) => current.status === 'ready'
                     ? {
                       status: 'ready',

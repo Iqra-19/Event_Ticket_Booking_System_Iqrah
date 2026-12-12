@@ -2,21 +2,24 @@ import { type FormEvent, useState } from 'react';
 import { formatBookingPrice } from './bookingPrice';
 import type { EventSession } from './eventWrite';
 
-type BookingEvent = { id: string; name: string; availableSeats: number };
+type BookingEvent = { id: string; name: string; startsAt: string; availableSeats: number };
 
 type Props = EventSession & {
   event: BookingEvent;
+  upcoming: boolean;
   onBooked: (availableSeats: number) => void;
 };
 
-export default function EventBooking({ event, token, onUnauthorized, onBooked }: Props) {
+export default function EventBooking({ event, upcoming, token, onUnauthorized, onBooked }: Props) {
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState('1');
   const [total, setTotal] = useState<string>();
   const [error, setError] = useState('');
+  const canBook = upcoming && event.availableSeats > 0;
 
   async function book(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
+    if (!(Date.parse(event.startsAt) > Date.now()) || event.availableSeats < 1) return;
     setError('');
     try {
       const baseUrl = import.meta.env.VITE_API_BASE_URL;
@@ -50,7 +53,7 @@ export default function EventBooking({ event, token, onUnauthorized, onBooked }:
 
   return (
     <div className="mt-4">
-      {open ? (
+      {open && canBook ? (
         <form onSubmit={book} className="space-y-3">
           <label className="grid max-w-32 gap-1 text-sm font-medium">
             Tickets
@@ -70,7 +73,7 @@ export default function EventBooking({ event, token, onUnauthorized, onBooked }:
           </div>
         </form>
       ) : (
-        <button type="button" aria-label={`Book ${event.name}`} disabled={event.availableSeats === 0} onClick={openForm}
+        <button type="button" aria-label={`Book ${event.name}`} disabled={!canBook} onClick={openForm}
           className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
           Book
         </button>
