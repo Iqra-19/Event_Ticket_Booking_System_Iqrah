@@ -210,6 +210,8 @@ The requester approved this task list in the Story 5 conversation on 2026-12-12.
 
 **Verify:** Run npm test and npm run typecheck from api/ and web/, and npm run build from web/. Against the authorized isolated environment with the booking-aware API and schema, sign in to the real browser and book two seats on a disposable 5-seat event. See three seats, open My Bookings and verify the original total, cancel, check the retained Cancelled row, and return to the catalog to see five seats again. Record the walkthrough, test results, and the T006 last-seat evidence in feature notes.
 
+- [x] Verified the full API and web suites, production build, live Chrome walkthrough, and last-seat race evidence. [T018 evidence](notes.md#t018--verify-the-complete-story-5-customer-flow)
+
 ## Dependency graph
 
 ```text

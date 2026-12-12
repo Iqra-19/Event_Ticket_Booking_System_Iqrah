@@ -104,3 +104,11 @@
 
 - Success `ffbaedd` / `0e0260b`, time-bound eligibility `ecef738` / `4a301da`, and rejection feedback `028889c` / `1592287` each recorded a separate Red and Green. Verified a bodyless cancellation, the retained Cancelled row, action removal at event start, and API errors that leave the last known state visible until a fresh request.
 - First-run coverage `9e204d6` verified current and stale cancellation `401` handling. The exact final web snapshot passed type checking, all 92 tests across five files, and the production build.
+
+## T018 — Verify the complete Story 5 customer flow
+
+- Verified revision `eb4be3b` on 2026-12-12. The API typecheck and all 125 Vitest tests across 21 files passed using `TEST_DATABASE_URL` only. The web typecheck, all 92 tests across five files, and the production build passed on the same tracked snapshot.
+- A real headless Chrome browser signed in as a synthetic customer against loopback Vite and Express using the isolated Neon test branch. Booking two tickets at ₹500 each reduced the displayed availability from five to three. My Bookings displayed the two-ticket confirmed booking and its stored ₹1,000 total.
+- Cancellation kept the history row visible as Cancelled and removed its Cancel action. Browsing events again showed five seats available. A database check confirmed five seats and one cancelled booking with the original 100,000 paise total. The synthetic booking, event, and account were removed and the browser profile and local servers were closed.
+- The T006 last-seat test also passed in the final suite. Two authenticated requests raced for one seat. The event row lock serialized the availability checks, so one returned `201`, one returned `409 INSUFFICIENT_SEATS`, and only the winning booking persisted with zero seats remaining. [Last-seat integration test](../../api/test/bookings-input.integration.test.ts)
+- All 18 tasks are verified. The task list links the requirements and their verification evidence for review. [Story 5 tasks](tasks.md)
