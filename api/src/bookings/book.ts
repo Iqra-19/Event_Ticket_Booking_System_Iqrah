@@ -12,7 +12,7 @@ type BookableEvent = {
   available_seats: number;
 };
 
-type BookingRow = {
+export type BookingRow = {
   id: string;
   user_id: string;
   event_id: string;
@@ -27,7 +27,7 @@ function formatPaise(paise: bigint): string {
   return `${paise / 100n}.${String(paise % 100n).padStart(2, '0')}`;
 }
 
-function serializeBooking(booking: BookingRow) {
+export function serializeBooking(booking: BookingRow) {
   return {
     id: booking.id,
     userId: booking.user_id,

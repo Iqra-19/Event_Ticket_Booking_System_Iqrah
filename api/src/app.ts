@@ -4,6 +4,7 @@ import type { Pool } from 'pg';
 import { createAuthRouter, createRequireAuth, requireAdmin } from './auth.ts';
 import { createDatabasePool } from './database.ts';
 import { createEventsRouter } from './events/router.ts';
+import { createBookingsRouter } from './bookings/router.ts';
 
 export function createApp(database?: Pool, signingSecret?: string) {
   const app = express();
@@ -27,6 +28,7 @@ export function createApp(database?: Pool, signingSecret?: string) {
   app.use('/api/events', createEventsRouter(
     getDatabase, createRequireAuth(getDatabase, getSigningSecret), requireAdmin,
   ));
+  app.use('/api/bookings', createBookingsRouter(getDatabase, createRequireAuth(getDatabase, getSigningSecret)));
 
   return app;
 }
