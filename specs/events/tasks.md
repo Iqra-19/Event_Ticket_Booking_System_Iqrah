@@ -89,7 +89,7 @@ The requester approved this task breakdown in the Story 4 conversation.
 
 **Verify:** From `api/`, run `npm test -- -t T007`. Exercise malformed, repeated or otherwise invalid query values and independently reversed date and price bounds. Expect `400 VALIDATION_ERROR` with a meaningful message. Equal date or price bounds remain valid.
 
-- [ ] Complete the scoped work and record verification evidence.
+- [x] Verified invalid and reversed filter rejection and inclusive equal bounds. [T007 evidence](notes.md#t007--reject-invalid-search-requests)
 
 ### T008 — Apply and clear browser filters
 

@@ -45,3 +45,9 @@
 - Red commit `0f3599d` captured authenticated searches returning `404` instead of `200` for both the catalog and no-match cases. Missing and invalid session checks already returned `401` and were recorded as added coverage.
 - Green commit `ee2e8dc` adds authenticated search. It shares the list query's cutoff, start-time and ID order, and event format. Verification covered each named filter, literal case-insensitive text matching, trimmed exact category, independent inclusive bounds, combined matches, sold-out results, and an empty response for no matches.
 - The staged snapshot passed TypeScript checking, all four focused T006 tests, and all 71 API tests across 12 files. The full suite ran serially with one retry allowed and used `TEST_DATABASE_URL`. Reversed-range validation is tracked in T007.
+
+## T007 — Reject invalid search requests
+
+- Red commit `b79c104` captured reversed date and price ranges, unknown and structured parameters, and a blank filter returning `200`. A null character in a text filter returned `500`. Malformed and repeated bounds and equal-bound behavior had passing coverage before the fix.
+- Green commit `492cb79` rejects invalid query shape, blank or unsupported text, and reversed ranges with `400 VALIDATION_ERROR`. Date bounds are compared as instants and price bounds as integer paise. Equal bounds remain inclusive.
+- The exact staged snapshot passed both focused tests, all 73 API tests across 12 files, and TypeScript checking. The full suite ran serially with one retry allowed and used `TEST_DATABASE_URL`.
