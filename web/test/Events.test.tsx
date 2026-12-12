@@ -162,6 +162,37 @@ it('Story 5 T010 validates quantity and estimates the total from the catalog pri
   expect(card.getByText(`Estimated total: ${estimate}`)).toBeTruthy();
 });
 
+it('Story 5 T010 prevents repeat submissions while a booking is pending', async () => {
+  const pending = deferResponse();
+  const { fetchApi, catalog, write } = sessionFetch();
+  catalog
+    .mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }))
+    .mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }));
+  write.mockReturnValueOnce(pending.promise);
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  const bookButton = () => screen.getByRole<HTMLButtonElement>('button', { name: `Book ${event.name}` });
+  await screen.findByRole('heading', { name: event.name });
+  fireEvent.click(bookButton());
+  const confirm = screen.getByRole<HTMLButtonElement>('button', { name: 'Confirm booking' });
+  fireEvent.click(confirm);
+  expect(confirm.disabled).toBe(true);
+  fireEvent.submit(confirm.form!);
+  expect(write).toHaveBeenCalledTimes(1);
+
+  submitSearch('Jazz');
+  await screen.findByRole('heading', { name: event.name });
+  expect(bookButton().disabled).toBe(true);
+  fireEvent.click(bookButton());
+  expect(write).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    pending.resolve(Response.json({ booking: { totalPrice: '125.50' }, availableSeats: 4 }, { status: 201 }));
+    await pending.promise;
+  });
+  expect(bookButton().disabled).toBe(false);
+});
+
 it('T005 redirects a signed-out events visit to sign-in without requesting the catalog', async () => {
   const fetchApi = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }));
   openApp('/events', fetchApi);
