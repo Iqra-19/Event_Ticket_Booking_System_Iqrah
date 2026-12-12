@@ -433,3 +433,74 @@ test.each(['booking', 'deletion'] as const)(
   },
   60_000,
 );
+
+test('Story 5 T008 counts confirmed tickets and preserves restoration capacity', async () => {
+  const fixtures = bookingFixtures();
+  const limit = 2_147_483_647;
+  try {
+    const eventId = await createEvent(fixtures, limit - 5);
+    const [customer, admin] = await Promise.all([createAccount(fixtures), createAccount(fixtures, 'admin')]);
+    await fixtures.pool.query(
+      `INSERT INTO bookings (user_id, event_id, tickets, unit_price_paise, total_price_paise, status)
+       VALUES ($1, $2, 3, 50000, 150000, 'confirmed'), ($1, $2, 4, 50000, 200000, 'cancelled')`,
+      [customer.id, eventId],
+    );
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const add = (seats: number) => client.post(`/api/events/${eventId}/add-seats`)
+      .set('Authorization', `Bearer ${admin.token}`).send({ seats });
+    const atLimit = await add(2);
+    expect(atLimit.status).toBe(200);
+    expect(atLimit.body).toMatchObject({ event: { availableSeats: limit - 3 } });
+    const excess = await add(1);
+    expect(excess.status).toBe(400);
+    expect(excess.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+    const { rows } = await fixtures.pool.query('SELECT available_seats FROM events WHERE id = $1', [eventId]);
+    expect(rows).toEqual([{ available_seats: limit - 3 }]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('Story 5 T008 counts a booking committed while a seat addition waited', async () => {
+  const fixtures = bookingFixtures();
+  const limit = 2_147_483_647;
+  try {
+    const eventId = await createEvent(fixtures, limit - 1);
+    const [customer, admin] = await Promise.all([createAccount(fixtures), createAccount(fixtures, 'admin')]);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const locker = await fixtures.pool.connect();
+    let booking;
+    let addition;
+    try {
+      await locker.query('BEGIN');
+      // Hold the account row to stop the booking at its foreign-key check while it holds the event lock.
+      await locker.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [customer.id]);
+      const { rows: [{ pid }] } = await locker.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      booking = client.post(`/api/events/${eventId}/book`).set('Authorization', `Bearer ${customer.token}`)
+        .send({ tickets: 1 }).then((response) => response);
+      const bookingPid = await waitForBlockedTransaction(fixtures.pool, pid);
+      addition = client.post(`/api/events/${eventId}/add-seats`).set('Authorization', `Bearer ${admin.token}`)
+        .send({ seats: 2 }).then((response) => response);
+      await waitForBlockedTransaction(fixtures.pool, bookingPid);
+    } finally {
+      try {
+        await locker.query('ROLLBACK');
+      } finally {
+        locker.release();
+        await Promise.all([booking, addition]);
+      }
+    }
+    const [booked, added] = await Promise.all([booking, addition]);
+    expect(booked.status).toBe(201);
+    expect(added.status).toBe(400);
+    expect(added.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+    const { rows } = await fixtures.pool.query(
+      `SELECT events.available_seats, bookings.tickets
+       FROM events JOIN bookings ON bookings.event_id = events.id WHERE events.id = $1`,
+      [eventId],
+    );
+    expect(rows).toEqual([{ available_seats: limit - 2, tickets: 1 }]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);

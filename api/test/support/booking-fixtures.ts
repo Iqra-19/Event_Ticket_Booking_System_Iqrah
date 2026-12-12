@@ -2,17 +2,16 @@ import { setTimeout } from 'node:timers/promises';
 import type { Pool } from 'pg';
 import { createEventFixtures } from './event-fixtures.ts';
 
-export async function waitForBlockedTransaction(pool: Pool, blockerPid: number): Promise<void> {
+export async function waitForBlockedTransaction(pool: Pool, blockerPid: number): Promise<number> {
   const deadline = performance.now() + 10_000;
   do {
-    const { rows: [{ waiting }] } = await pool.query<{ waiting: boolean }>(
-      `SELECT EXISTS (
-         SELECT 1 FROM pg_stat_activity
-         WHERE datname = current_database() AND $1 = ANY(pg_blocking_pids(pid))
-       ) AS waiting`,
+    const { rows: [blocked] } = await pool.query<{ pid: number }>(
+      `SELECT pid FROM pg_stat_activity
+       WHERE datname = current_database() AND $1 = ANY(pg_blocking_pids(pid))
+       LIMIT 1`,
       [blockerPid],
     );
-    if (waiting) return;
+    if (blocked) return blocked.pid;
     await setTimeout(50);
   } while (performance.now() < deadline);
   throw new Error('The fixture transaction did not block a query before the deadline.');
