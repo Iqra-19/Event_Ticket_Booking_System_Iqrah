@@ -193,6 +193,32 @@ it('Story 5 T010 prevents repeat submissions while a booking is pending', async 
   expect(bookButton().disabled).toBe(false);
 });
 
+it('Story 5 T010 shows the seat conflict and refreshes the applied search', async () => {
+  const { fetchApi, catalog, write } = sessionFetch();
+  catalog
+    .mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }))
+    .mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }))
+    .mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 1 }] }));
+  const message = 'The event does not have enough available seats.';
+  write.mockResolvedValueOnce(Response.json({ error: { code: 'INSUFFICIENT_SEATS', message } }, { status: 409 }));
+
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  submitSearch('Jazz');
+  const card = within(await screen.findByRole('listitem'));
+  fireEvent.click(card.getByRole('button', { name: `Book ${event.name}` }));
+  fireEvent.change(card.getByLabelText('Tickets'), { target: { value: '2' } });
+  fireEvent.click(card.getByRole('button', { name: 'Confirm booking' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe(message);
+  expect(await screen.findByText('1 available')).toBeTruthy();
+  expect(catalog).toHaveBeenCalledTimes(3);
+  expect(catalog.mock.calls[2][0]).toBe(catalog.mock.calls[1][0]);
+  expect(catalog.mock.calls[2][0]).toBe(`${apiBase}/api/events/search?name=Jazz`);
+});
+
 it('T005 redirects a signed-out events visit to sign-in without requesting the catalog', async () => {
   const fetchApi = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }));
   openApp('/events', fetchApi);
