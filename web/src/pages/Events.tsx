@@ -122,9 +122,11 @@ export default function Events({ token, onUnauthorized }: { token: string; onUna
         </div>
       </form>
       {catalog.status === 'loading' && <p role="status">Loading events…</p>}
-      {catalog.status === 'error' && <p role="alert">Unable to load events.</p>}
+      {catalog.status === 'error' && (
+        <p role="alert">{request.query === null ? 'Unable to load events.' : 'Unable to search events.'}</p>
+      )}
       {catalog.status === 'ready' && (catalog.events.length === 0
-        ? <p>No upcoming events.</p>
+        ? <p role="status">{request.query?.size ? 'No events match your filters.' : 'No upcoming events.'}</p>
         : (
           <ul className="grid gap-4 sm:grid-cols-2">
             {catalog.events.map((event) => (
