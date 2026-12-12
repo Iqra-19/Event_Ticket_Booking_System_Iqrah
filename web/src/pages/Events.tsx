@@ -77,17 +77,25 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
   const [actionNotice, setActionNotice] = useState(created ? 'Event created.' : '');
   const pendingBookings = useRef(new Set<string>());
   const [pendingBookingIds, setPendingBookingIds] = useState<string[]>([]);
+  const [bookingConflict, setBookingConflict] = useState('');
 
   function beginBooking(eventId: string) {
     if (pendingBookings.current.has(eventId)) return false;
     pendingBookings.current.add(eventId);
     setPendingBookingIds([...pendingBookings.current]);
+    setBookingConflict('');
     return true;
   }
 
   function finishBooking(eventId: string) {
     pendingBookings.current.delete(eventId);
     setPendingBookingIds([...pendingBookings.current]);
+  }
+
+  function refreshAfterBookingConflict(message: string) {
+    setBookingConflict(message);
+    setCatalog({ status: 'loading' });
+    setRequest((current) => ({ query: current.query }));
   }
 
   function openAction(nextAction: EventAction) {
@@ -219,6 +227,7 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
           )
       )}
       {actionNotice && <p role="status" className="mb-4">{actionNotice}</p>}
+      {bookingConflict && <p role="alert" className="mb-4 text-red-800">{bookingConflict}</p>}
       <form onSubmit={applyFilters} onReset={clearFilters} className="mb-6 rounded-lg border border-slate-300 p-4">
         <fieldset>
           <legend className="mb-3 font-semibold">Filter events</legend>
@@ -266,6 +275,7 @@ function EventsCatalog({ token, onUnauthorized }: EventSession) {
                 </dl>
                 <EventBooking event={event} upcoming={Date.parse(event.startsAt) > now} token={token} onUnauthorized={onUnauthorized}
                   pending={pendingBookingIds.includes(event.id)} beginBooking={beginBooking} finishBooking={finishBooking}
+                  onInventoryConflict={refreshAfterBookingConflict}
                   onBooked={(availableSeats) => setCatalog((current) => current.status === 'ready'
                     ? {
                       status: 'ready',

@@ -11,10 +11,11 @@ type Props = EventSession & {
   beginBooking: (eventId: string) => boolean;
   finishBooking: (eventId: string) => void;
   onBooked: (availableSeats: number) => void;
+  onInventoryConflict: (message: string) => void;
 };
 
 export default function EventBooking({
-  event, upcoming, pending, beginBooking, finishBooking, token, onUnauthorized, onBooked,
+  event, upcoming, pending, beginBooking, finishBooking, token, onUnauthorized, onBooked, onInventoryConflict,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState('1');
@@ -40,7 +41,16 @@ export default function EventBooking({
         onUnauthorized(token);
         return;
       }
-      if (!response.ok) throw new Error('Unable to book tickets');
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { error?: { code?: string; message?: string } } | null;
+        const message = payload?.error?.message ?? 'Unable to book tickets.';
+        if (payload?.error?.code === 'INSUFFICIENT_SEATS') {
+          onInventoryConflict(message);
+        } else {
+          setError(message);
+        }
+        return;
+      }
       const { booking, availableSeats } = await response.json() as {
         booking: { totalPrice: string }; availableSeats: number;
       };
