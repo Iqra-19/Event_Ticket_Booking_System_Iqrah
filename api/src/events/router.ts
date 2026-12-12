@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import type { Pool } from 'pg';
+import { DatabaseError, type Pool } from 'pg';
 import { number, object, string, ValidationError } from 'yup';
 
 const maxInteger = 2_147_483_647;
@@ -72,6 +72,12 @@ export function createEventsRouter(getDatabase: () => Pool, requireAuth: Request
     } catch (error) {
       if (error instanceof ValidationError) {
         response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: error.message } });
+        return;
+      }
+      if (error instanceof DatabaseError && error.code === '23505' && error.constraint === 'events_event_code_key') {
+        response.status(409).json({
+          error: { code: 'EVENT_CODE_EXISTS', message: 'That event code is already in use.' },
+        });
         return;
       }
       response.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Unable to create the event.' } });
