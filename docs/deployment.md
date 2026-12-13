@@ -132,6 +132,17 @@ Rotate both demo passwords after the screenshots and the final verification, and
 - **Frontend:** in Vercel **Deployments**, promote the previous production deployment.
 - **Take it offline:** remove the Railway service and the Vercel project. The repository and the database are not affected.
 
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| Railway build log says **Railpack could not determine how to build the app** and lists `api/`, `web/`, `docs/` and `specs/` | The service is building the repository root, which has no `package.json`. Set the service's **Root Directory** to `/api` (Settings, Source), set the config file path to `/api/railway.json`, and redeploy. |
+| Railway deploy fails after the build with `Migration failed:` | Read the message in the deploy log. It never includes connection details. Check that `DATABASE_URL` is set on the service and reachable from Railway. |
+| Health check fails and the previous deployment keeps serving | The service must listen on the `PORT` Railway provides (the API already does) and `/api/health` must return 200. Check the deploy log for a startup error. |
+| Browser shows a CORS error on the Vercel site | `CLIENT_ORIGIN` on Railway must equal the Vercel origin exactly, with `https://` and no trailing slash or path. Redeploy the API after changing it. |
+| Vercel site loads but every request fails or shows **Unable to connect to the API** | `VITE_API_BASE_URL` was missing or wrong at build time. Fix it in Vercel and redeploy, because the value is built into the bundle. |
+| A page such as `/events/manage` returns 404 on refresh | `web/vercel.json` was not picked up. Confirm the Vercel project's **Root Directory** is `web`. |
+
 ## Notes
 
 - Railway checks the health path only while a deployment starts. It does not monitor it afterward.
