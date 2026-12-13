@@ -34,7 +34,7 @@ Write the integration tests first against the test database: a fresh schema rece
 
 **Verify** — From `api/`, run the new tests for Red then Green, then `npm test` and `npm run typecheck`. Run `npm run migrate` against the test database twice and expect the second run to apply nothing. Confirm the development database is untouched until T005.
 
-- [ ] Migration runner and start script verified.
+- [x] Migration runner and start script verified. [T002 evidence](notes.md#t002--migration-runner-and-production-start)
 
 ### T003 — Export the AI history unedited
 
