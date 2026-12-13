@@ -135,7 +135,7 @@ The frontend review checked the story's documented stack, semantic heading insid
 
 ### Handover
 
-Use the [local startup instructions](../../readme.md#run-locally) from `485aac7` to show the browser states with Express running and stopped. Point to WEB-04's Red `112dccd` and Green `e47c09a` to show the test failure and the response status fix. The frontend tests stub fetch. T007 made real browser requests to Express. The [Codex session record](../../prompts/client-setup.md) summarizes the milestone prompts and outputs. The Story 2 commits through browser verification were checked for the Codex co-author trailer.
+Use the [local startup instructions](../../README.md#run-locally) from `485aac7` to show the browser states with Express running and stopped. Point to WEB-04's Red `112dccd` and Green `e47c09a` to show the test failure and the response status fix. The frontend tests stub fetch. T007 made real browser requests to Express. The [Codex session record](../../docs/session-notes/client-setup.md) summarizes the milestone prompts and outputs. The Story 2 commits through browser verification were checked for the Codex co-author trailer.
 
 ## Dependency tree
 

@@ -176,4 +176,4 @@ cd api && npm ci && npm run test:coverage
 cd ../web && npm ci && npm run test:coverage
 ```
 
-`api/.env` must contain `TEST_DATABASE_URL`, as described in the [README](../readme.md). Coverage reports are also written as HTML to `api/coverage/` and `web/coverage/`, which Git ignores. The tables above are copied from the text output of those runs.
+`api/.env` must contain `TEST_DATABASE_URL`, as described in the [README](../README.md). Coverage reports are also written as HTML to `api/coverage/` and `web/coverage/`, which Git ignores. The tables above are copied from the text output of those runs.

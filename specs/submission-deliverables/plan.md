@@ -29,7 +29,7 @@ Implement the [approved spec](spec.md). It adds measurement, documentation, expo
 ### Documentation and screenshots (FR-004, FR-005, FR-006)
 
 - Capture screenshots with Playwright against the running app and demo data at 1440 and 390 CSS pixels for the eight screens named in the spec. Save them under `docs/screenshots/` with descriptive names. Use demo accounts only and keep tokens out of the frame.
-- Rewrite `readme.md` with: overview and features, stack, architecture, setup for API and web (database configuration, migrations, admin seeding, demo events), the spec-driven workflow with agent roles and the AI tool setup, test report and screenshots, deployment, and **My AI Usage**. Draft the AI usage section from the project history and the requester-approved reflection, and name every tool and phase.
+- Rewrite `README.md` with: overview and features, stack, architecture, setup for API and web (database configuration, migrations, admin seeding, demo events), the spec-driven workflow with agent roles and the AI tool setup, test report and screenshots, deployment, and **My AI Usage**. Draft the AI usage section from the project history and the requester-approved reflection, and name every tool and phase.
 
 ### Commit attribution (FR-007)
 
@@ -55,7 +55,7 @@ Implement the [approved spec](spec.md). It adds measurement, documentation, expo
 | FR-001 | `prompts/` raw copies, index, redaction script and scan |
 | FR-002 | Coverage dependencies, scripts and config in `api` and `web` |
 | FR-003 | `docs/test-report.md` |
-| FR-004 | `readme.md` |
+| FR-004 | `README.md` |
 | FR-005 | `docs/screenshots/` and README links |
 | FR-006 | README **My AI Usage** |
 | FR-007 | Commit trailer audit in the notes |

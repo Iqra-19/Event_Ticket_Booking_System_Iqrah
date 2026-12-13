@@ -106,11 +106,11 @@ Capture the eight screens at 1440 and 390 CSS pixels from the final app using de
 
 **Satisfies** — [FR-004, FR-006](spec.md#functional-requirements).
 
-Rewrite `readme.md` per the plan, including **My AI Usage** drafted from the project history, the requester-approved reflection, the live URLs, the test report and the screenshots.
+Rewrite `README.md` per the plan, including **My AI Usage** drafted from the project history, the requester-approved reflection, the live URLs, the test report and the screenshots.
 
 **Verify** — Every README link and image resolves. A reviewer following the setup steps from a clean clone reaches a running app. The AI Usage section names each tool, how it was used and the reflection.
 
-- [ ] README verified.
+- [ ] README verified. Written and checked; the live URLs and the earlier prompt histories are added when T006 and T003 finish. [T008 progress](notes.md#t008--readme-in-progress)
 
 ### T009 — Audit attribution and prepare the submission
 
