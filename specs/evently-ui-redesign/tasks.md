@@ -96,7 +96,7 @@ Extend the dashboard with a verified admin welcome band, direct **Manage events*
 
 **Verify** — Run `npm test -- -t "Evently redesign T007"`. Verify admin task links are visible after verification and remain usable during a failed catalog read. Confirm the preview uses live available seats and the customer dashboard exposes no admin controls. Verify the task links remain above the inventory preview on a narrow viewport.
 
-- [ ] Admin dashboard verified.
+- [x] Admin dashboard verified. [T007 evidence](notes.md#t007--admin-dashboard)
 
 ## Customer and admin actions
 

@@ -171,6 +171,78 @@
   overflow-wrap: anywhere;
 }
 
+.evently-welcome-admin,
+.evently-admin-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.evently-welcome-admin {
+  justify-content: space-between;
+  gap: 0.875rem 1.25rem;
+}
+
+.evently-admin-shortcuts {
+  gap: 0.5rem;
+}
+
+.evently-admin-shortcuts a {
+  display: inline-flex;
+  align-items: center;
+}
+
+.evently-welcome-admin + .evently-dashboard-upcoming {
+  margin-top: 1.5rem;
+}
+
+.evently-inventory-preview {
+  border: 1px solid var(--evently-border);
+  border-radius: 0.875rem;
+  background: #fff;
+}
+
+.evently-inventory-preview li {
+  display: grid;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  color: #51456c;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.evently-inventory-preview li + li {
+  border-top: 1px solid var(--evently-border);
+}
+
+.evently-inventory-event p {
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.evently-inventory-event h3 {
+  color: var(--evently-ink);
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.evently-inventory-seats {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+@container (min-width: 36rem) {
+  .evently-inventory-preview li {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+
+  .evently-inventory-seats {
+    text-align: end;
+  }
+}
+
 .evently-dashboard-summary {
   margin-block: 1rem 1.5rem;
 }

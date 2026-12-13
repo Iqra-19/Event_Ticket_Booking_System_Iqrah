@@ -51,7 +51,8 @@ function openCatalog() {
 }
 
 function openManagement() {
-  return fireEvent.click(screen.getByRole('link', { name: 'Manage events' }));
+  const navigation = within(screen.getByRole('navigation', { name: 'Main navigation' }));
+  return fireEvent.click(navigation.getByRole('link', { name: 'Manage events' }));
 }
 
 async function openCreationFromManagement() {

@@ -36,3 +36,9 @@
 - Red commit `3741cff` recorded five expected failures for management entry, permission checks, and recovery. All five focused cases and all 110 web tests passed after implementation. Typecheck and production build passed.
 - The existing creation, edit, add-seats and delete tests now exercise the management entry point. Applied filters survive creation save and cancel, including when creation starts from the sidebar. A forbidden write hides admin controls and preserves the signed-in session.
 - Chrome checks with fixtures at 320, 768 and 1440 CSS pixels verified labeled narrow records, the wide table, accessible row-action names and the active management navigation. The live two-role walkthrough is scheduled in T012.
+
+## T007 — Admin dashboard
+
+- Red commit `cb33500` recorded the expected failures for missing admin shortcuts and inventory recovery. Both focused tests and all 112 web tests passed after implementation. Typecheck and production build passed.
+- The verified admin dashboard shows the next three events using the existing catalog, with start times and available seats. Customer dashboard and session regressions passed with the new admin catalog read.
+- Chrome checked the layout at 320 and 1440 CSS pixels with fixture data. The shortcuts precede the preview and remain available during a simulated catalog failure. The live walkthrough is scheduled in T012.

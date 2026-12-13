@@ -132,7 +132,8 @@ it('T023 shows rejected credentials and leaves the session signed out', async ()
 it('T024 sends the current Bearer token and displays the profile returned by the API', async () => {
   const fetchApi = vi.fn()
     .mockResolvedValueOnce(Response.json({ token: mockToken, user: demoUser }))
-    .mockResolvedValueOnce(Response.json({ user: dashboardUser }));
+    .mockResolvedValueOnce(Response.json({ user: dashboardUser }))
+    .mockResolvedValueOnce(Response.json({ events: [] }));
   openApp('/login', fetchApi);
   submitLogin();
 
@@ -146,7 +147,8 @@ it('T024 sends the current Bearer token and displays the profile returned by the
 it('T025 T029 signs out and prevents a remount from using the old token', async () => {
   const fetchApi = vi.fn()
     .mockResolvedValueOnce(Response.json({ token: mockToken, user: demoUser }))
-    .mockResolvedValueOnce(Response.json({ user: dashboardUser }));
+    .mockResolvedValueOnce(Response.json({ user: dashboardUser }))
+    .mockResolvedValueOnce(Response.json({ events: [] }));
   const app = openApp('/login', fetchApi);
   submitLogin();
   await screen.findByText(dashboardUser.name);
@@ -157,7 +159,7 @@ it('T025 T029 signs out and prevents a remount from using the old token', async 
   app.unmount();
   openApp('/dashboard', fetchApi);
   expect(screen.getByLabelText('Current route').textContent).toBe('/login REPLACE');
-  expect(fetchApi).toHaveBeenCalledTimes(2);
+  expect(fetchApi).toHaveBeenCalledTimes(3);
 });
 
 it('T026 T029 clears the session across remounts after a current 401', async () => {
@@ -184,7 +186,9 @@ it('T026 T029 keeps a newer session across remounts after a stale 401', async ()
     .mockReturnValueOnce(oldRequest)
     .mockResolvedValueOnce(Response.json({ token: nextToken, user: demoUser }))
     .mockResolvedValueOnce(Response.json({ user: dashboardUser }))
-    .mockResolvedValueOnce(Response.json({ user: dashboardUser }));
+    .mockResolvedValueOnce(Response.json({ events: [] }))
+    .mockResolvedValueOnce(Response.json({ user: dashboardUser }))
+    .mockResolvedValueOnce(Response.json({ events: [] }));
   const app = openApp('/login', fetchApi);
   submitLogin();
   await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(2));
@@ -201,7 +205,7 @@ it('T026 T029 keeps a newer session across remounts after a stale 401', async ()
   app.unmount();
   openApp('/dashboard', fetchApi);
   expect(await screen.findByText(dashboardUser.name)).toBeTruthy();
-  expect(fetchApi).toHaveBeenNthCalledWith(5, `${apiBase}/api/auth/me`, expect.objectContaining({
+  expect(fetchApi).toHaveBeenNthCalledWith(6, `${apiBase}/api/auth/me`, expect.objectContaining({
     headers: { Authorization: `Bearer ${nextToken}` },
   }));
 });
@@ -211,7 +215,9 @@ it('T029 restores the Bearer session when the app remounts at the dashboard URL'
   const fetchApi = vi.fn()
     .mockResolvedValueOnce(Response.json({ token: mockToken, user: demoUser }))
     .mockResolvedValueOnce(Response.json({ user: dashboardUser }))
-    .mockResolvedValueOnce(Response.json({ user: dashboardUser }));
+    .mockResolvedValueOnce(Response.json({ events: [] }))
+    .mockResolvedValueOnce(Response.json({ user: dashboardUser }))
+    .mockResolvedValueOnce(Response.json({ events: [] }));
   vi.stubEnv('VITE_API_BASE_URL', apiBase);
   vi.stubGlobal('fetch', fetchApi);
 
@@ -226,7 +232,7 @@ it('T029 restores the Bearer session when the app remounts at the dashboard URL'
     render(<BrowserRouter><App /></BrowserRouter>);
     expect(await screen.findByText(dashboardUser.name)).toBeTruthy();
     expect(window.location.pathname).toBe('/dashboard');
-    expect(fetchApi).toHaveBeenNthCalledWith(3, `${apiBase}/api/auth/me`, expect.objectContaining({
+    expect(fetchApi).toHaveBeenNthCalledWith(4, `${apiBase}/api/auth/me`, expect.objectContaining({
       headers: { Authorization: `Bearer ${mockToken}` },
     }));
   } finally {
