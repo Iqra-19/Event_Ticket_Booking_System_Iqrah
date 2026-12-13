@@ -84,7 +84,7 @@ Convert `ManageEvents`, `EventCreatePage`, `EventDetailsForm`, `EventInventoryFo
 
 **Verify** — Guard Red then Green. Run `npm test -- test/Events.test.tsx` and the full suite. Compare management, creation and edit at 320, 768 and 1440 CSS pixels, the form-open states, the access-denied screen and no price wrapping or page overflow measured in the browser.
 
-- [ ] Admin screens migrated.
+- [x] Admin screens migrated. [T006 evidence](notes.md#t006--admin-management-and-access-screens)
 
 ### T007 — Remove residual CSS and enforce the final guard
 

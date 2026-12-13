@@ -66,7 +66,7 @@ export default function CatalogFilters({ query, filters }: {
 
   return (
     <section className={`group ${panel} mb-4 p-4`} data-expanded={expanded}>
-      <button className={`hidden max-md:inline-flex max-md:items-center ${catalogSecondary}`} type="button" aria-expanded={expanded} aria-controls={formId}
+      <button className={`hidden max-md:inline-flex ${catalogSecondary}`} type="button" aria-expanded={expanded} aria-controls={formId}
         onClick={() => setExpanded((current) => !current)}>
         {expanded ? 'Hide filters' : 'Show filters'}
       </button>

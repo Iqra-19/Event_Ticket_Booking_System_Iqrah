@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import EventAccessDenied from './EventAccessDenied';
 import { useAccountProfile, useEventPermission } from '../context/EventPermissions';
+import { catalogActions, catalogFeedback, catalogHeading, catalogPage, catalogSecondary, catalogTitle } from '../lib/catalogClasses';
 import type { CatalogNavigation } from '../lib/catalogNavigation';
 
 export default function EventAdminGate({ title, filters, children }: {
@@ -18,16 +19,16 @@ export default function EventAdminGate({ title, filters, children }: {
   if (permission === 'admin') return children;
 
   return (
-    <main className="evently-catalog">
-      <div className="evently-catalog-heading"><h1>{title}</h1></div>
+    <main className={catalogPage}>
+      <div className={catalogHeading}><h1 className={catalogTitle}>{title}</h1></div>
       {permission === 'loading' ? (
-        <p role="status" className="evently-catalog-feedback">Checking event permissions…</p>
+        <p role="status" className={catalogFeedback}>Checking event permissions…</p>
       ) : (
-        <div className="evently-catalog-feedback">
+        <div className={catalogFeedback}>
           <p role="alert">Unable to verify event permissions.</p>
-          <div className="evently-catalog-actions">
-            <button className="evently-catalog-secondary" type="button" onClick={retry}>Retry profile</button>
-            <Link className="evently-catalog-secondary" to="/events" state={{ filters } satisfies CatalogNavigation}>
+          <div className={catalogActions}>
+            <button className={catalogSecondary} type="button" onClick={retry}>Retry profile</button>
+            <Link className={catalogSecondary} to="/events" state={{ filters } satisfies CatalogNavigation}>
               Back to events
             </Link>
           </div>
