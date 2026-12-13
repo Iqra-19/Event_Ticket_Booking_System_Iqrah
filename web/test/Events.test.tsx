@@ -437,6 +437,70 @@ function submitSearch(name: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
 }
 
+it('Evently redesign T003 retries the applied search and shows its result count', async () => {
+  const match = { ...event, id: 'search-match', name: 'Evening Jazz' };
+  const { fetchApi, catalog } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ events: [match] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  submitSearch('Jazz');
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Unable to search events.');
+  fireEvent.change(screen.getByLabelText('Event name'), { target: { value: 'Unapplied draft' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+  expect(await screen.findByRole('heading', { name: match.name })).toBeTruthy();
+  expect(screen.getByText('1 event found')).toBeTruthy();
+  expect(screen.getByText('Soonest first')).toBeTruthy();
+  expect(new URL(catalog.mock.lastCall![0]).searchParams.get('name')).toBe('Jazz');
+});
+
+it('Evently redesign T003 identifies invalid ranges and preserves the filter fields', async () => {
+  const { fetchApi, catalog } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] })).mockResolvedValueOnce(Response.json({
+    error: { code: 'VALIDATION_ERROR', message: 'The minimum price must be at or below the maximum price.' },
+  }, { status: 400 }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+  await screen.findByRole('heading', { name: event.name });
+  fireEvent.change(screen.getByLabelText('Minimum price (INR)'), { target: { value: '500' } });
+  fireEvent.change(screen.getByLabelText('Maximum price (INR)'), { target: { value: '200' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+
+  expect(await screen.findByText('The minimum price must be at or below the maximum price.')).toBeTruthy();
+  expect(screen.getByLabelText('Minimum price (INR)')).toHaveProperty('value', '500');
+  expect(screen.getByLabelText('Maximum price (INR)')).toHaveProperty('value', '200');
+});
+
+it('Evently redesign T003 shows a fallback for unfamiliar categories and clears empty searches', async () => {
+  const unknown = { ...event, category: 'An unfamiliar category' };
+  const { fetchApi, catalog } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [unknown] }))
+    .mockResolvedValueOnce(Response.json({ events: [] }))
+    .mockResolvedValueOnce(Response.json({ events: [unknown] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openCatalog();
+
+  const card = (await screen.findByRole('heading', { name: event.name })).closest('li')!;
+  expect(card.querySelector('.evently-event-artwork')).toBeTruthy();
+  expect(within(card).getByText(unknown.category)).toBeTruthy();
+  expect(within(card).getByText('Sold out')).toBeTruthy();
+  expect(within(card).getByRole<HTMLButtonElement>('button', { name: `Book ${event.name}` }).disabled).toBe(true);
+
+  submitSearch('Unmatched');
+  expect(await screen.findByText('No events match your filters.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+  expect(await screen.findByRole('heading', { name: event.name })).toBeTruthy();
+  expect(screen.getByLabelText('Event name')).toHaveProperty('value', '');
+  expect(new URL(catalog.mock.lastCall![0]).pathname).toBe('/api/events');
+});
+
 it.each([
   ['empty', () => Response.json({ events: [] }), 'No upcoming events.'],
   ['error', () => new Response(null, { status: 500 }), 'Unable to load events.'],
