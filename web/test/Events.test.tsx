@@ -1312,3 +1312,36 @@ it('Evently redesign T010 shows the edit form in the workspace with the table an
   expect(screen.getByRole('region', { name: 'Event workspace' }).getAttribute('data-form-open')).toBe('false');
   expect(screen.queryByRole('form', { name: 'Edit event' })).toBeNull();
 });
+
+it('Evently redesign T011 shows current seats beside the addition control', async () => {
+  const stocked = { ...event, availableSeats: 5 };
+  const { fetchApi, catalog } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [stocked] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openManagement();
+  fireEvent.click(await screen.findByRole('button', { name: `Add seats to ${stocked.name}` }));
+  const form = within(screen.getByRole('form', { name: 'Add seats' }));
+  expect(form.getByText(stocked.name)).toBeTruthy();
+  expect(form.getByText('Current seats: 5')).toBeTruthy();
+  expect(screen.getByRole('region', { name: 'Event workspace' }).contains(form.getByLabelText('Seats to add'))).toBe(true);
+});
+
+it.each(['filtered out', 'read failure'])('Evently redesign T011 keeps the named seat result after %s', async (outcome) => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(outcome === 'filtered out'
+      ? Response.json({ events: [] }) : new Response(null, { status: 500 }));
+  write.mockResolvedValueOnce(Response.json({ event: { ...event, availableSeats: 12 } }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openManagement();
+  fireEvent.click(await screen.findByRole('button', { name: `Add seats to ${event.name}` }));
+  const form = within(screen.getByRole('form', { name: 'Add seats' }));
+  fireEvent.change(form.getByLabelText('Seats to add'), { target: { value: '12' } });
+  fireEvent.click(form.getByRole('button', { name: 'Add seats' }));
+
+  expect(await screen.findByText(`Seats added to ${event.name}.`)).toBeTruthy();
+  await waitFor(() => expect(catalog).toHaveBeenCalledTimes(2));
+  expect(screen.getByText(`Seats added to ${event.name}.`)).toBeTruthy();
+});
