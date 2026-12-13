@@ -20,7 +20,7 @@
 
 ## T003 — Catalog components and discovery
 
-- Red commit `fd0e351` recorded two expected failures: the guard for the four files and the artwork test, which now queries `data-testid="event-artwork"` through a role-scoped lookup. After migration, all 131 web tests, typecheck and build pass. Built CSS is 32.2 kB and `index.css` is 961 lines.
+- Red commit `fd0e351` recorded two expected failures: the guard for the four files and the artwork test, which now queries `data-testid="event-artwork"` through a role-scoped lookup. After migration, all 131 web tests, typecheck and build pass. Built CSS is 33.4 kB (it grows while utilities and not-yet-pruned legacy rules coexist; T007 records the final size) and `index.css` is 961 lines.
 - Visual comparison: 45 of 48 captures are identical within tolerance. The remaining differences are sub-pixel anti-aliasing of the scaled ticket mark at 768 pixels and a 0.04% difference in a management heading at 320 pixels, both on screens migrated later. The three focus captures are covered in T002.
 - Shared styles live in `lib/catalogClasses.ts` (page container, heading, results line, actions, panel, feedback, primary and secondary buttons, chip). Management, dashboard and booking screens reuse them as they migrate. Container queries (`@[30rem]:` and `@[59rem]:`) replace the `@container` rules, and `max-md:` with a `group` data attribute replaces the collapsed-filter media rule.
 - Ruling: the unused `::before` cover-image rule and its `--evently-event-cover` variable were dropped. No code or data ever set the variable, and the fallback artwork is unchanged. If approved category artwork is added later, an `<img>` with `onError` fallback is the replacement.
