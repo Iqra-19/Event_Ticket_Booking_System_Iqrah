@@ -21,15 +21,6 @@
   --radius-panel: 0.875rem;
 }
 
-/* Temporary compatibility variables for rules that have not been migrated yet. Removed in T007. */
-:root {
-  --evently-plum: var(--color-plum);
-  --evently-violet: var(--color-violet);
-  --evently-lavender: var(--color-lavender);
-  --evently-ink: var(--color-ink);
-  --evently-border: var(--color-line);
-}
-
 /* Keyboard focus is visible everywhere with the brand outline. */
 @layer base {
   :focus-visible {
@@ -37,13 +28,3 @@
     outline-offset: 3px;
   }
 }
-
-
-
-
-
-
-
-
-
-

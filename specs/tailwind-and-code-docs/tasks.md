@@ -96,7 +96,7 @@ Delete remaining unused rules. Extend the guard so `index.css` fails on any `.ev
 
 **Verify** — Guard Red before the cleanup (while residue exists) and Green after. Run `npm test`, `npm run typecheck` and `npm run build`. Confirm `index.css` is small, and that the production CSS bundle did not grow beyond a reasonable margin compared with the baseline, recording both sizes.
 
-- [ ] Residual CSS removed and guard enforced.
+- [x] Residual CSS removed and guard enforced. [T007 evidence](notes.md#t007--residual-css-and-final-guard)
 
 ## Code documentation
 
