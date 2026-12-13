@@ -1,10 +1,10 @@
 ---
 feature: tailwind-and-code-docs
-status: draft
+status: approved
 owner: ~
 created: 2026-12-13
-approved-by: ~
-approved-date: ~
+approved-by: requester
+approved-date: 2026-12-13
 ---
 
 # Tailwind styling and code documentation
@@ -43,7 +43,7 @@ This feature moves component styling to Tailwind utility classes and documents t
 
 ## Decisions recorded
 
-Recorded from the requester's answers on 2026-12-13, pending formal spec approval.
+Recorded from the requester's answers on 2026-12-13, approved with the spec on 2026-12-13.
 
 - Define the Evently palette, fonts and radii as Tailwind 4 theme tokens in CSS with `@theme`. Do not add a Tailwind config file.
 - Replace the single class-dependent test query (`.evently-event-artwork`) with a role, label or `data-testid` query.

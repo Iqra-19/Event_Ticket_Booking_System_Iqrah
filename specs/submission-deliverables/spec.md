@@ -1,10 +1,10 @@
 ---
 feature: submission-deliverables
-status: draft
+status: approved
 owner: ~
 created: 2026-12-13
-approved-by: ~
-approved-date: ~
+approved-by: requester
+approved-date: 2026-12-13
 ---
 
 # Assessment submission deliverables
@@ -44,7 +44,7 @@ Current gaps: the README has only a run guide and a frontend structure note; `pr
 
 ## Decisions recorded
 
-Recorded from the requester's answers on 2026-12-13, pending formal spec approval.
+Recorded from the requester's answers on 2026-12-13, approved with the spec on 2026-12-13.
 
 - Install `@vitest/coverage-v8` in `api` and `web`.
 - The chat transcripts contain demo credentials shared for browser verification. The requester will rotate those passwords. The exported history still redacts them with a visible marker.
@@ -52,10 +52,6 @@ Recorded from the requester's answers on 2026-12-13, pending formal spec approva
 - The requester approves the My AI Usage reflection, which the author drafts from the project history. It is recorded as requester-approved.
 - Deploy the frontend to Vercel and the API to Render or Railway, so FR-009 is in scope. Deployment is an operation that needs the requester's accounts and settings, and it follows the manual setup step in the workflow.
 
-## Open questions
-
-| Question | Owner | Due |
-| --- | --- | --- |
-| Is the repository public, or will it be submitted as a verified bundle? Was its first commit made after you received the assessment? | requester | before FR-008 work |
-| Which hosted PostgreSQL should the deployed API use: a new Neon database or branch, or the provider's own Postgres? The existing dev and test databases should not be reused. | requester | before the deployment plan |
-| Render or Railway for the API? | requester | before the deployment plan |
+- The repository is public and a verified bundle is also prepared. Its first commit was made after the requester received the assessment.
+- The deployed API may use the existing development database. Because it then shares data with local runs, the demo events and accounts live there, and no other schema changes are made.
+- Deploy the API on Railway.
