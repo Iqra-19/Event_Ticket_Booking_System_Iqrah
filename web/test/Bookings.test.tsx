@@ -48,6 +48,45 @@ function deferResponse() {
   return { promise, resolve };
 }
 
+it('Evently redesign T004 retries history and retains the returned order and stored totals', async () => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history } = historyFetch();
+  const past = {
+    ...booking, id: 'older-booking', eventName: 'Past theatre performance', status: 'cancelled',
+    startsAt: '2026-12-05T13:00:00.000Z', bookedAt: '2026-11-30T12:00:00.000Z', totalPrice: '1750.50',
+  };
+  history.mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ bookings: [booking, past] }));
+  openApp('/bookings', fetchApi);
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Unable to load bookings.');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+  expect(await screen.findByRole('heading', { name: past.eventName })).toBeTruthy();
+  const rows = screen.getAllByRole('listitem');
+  expect(rows.map((row) => within(row).getByRole('heading').textContent)).toEqual([booking.eventName, past.eventName]);
+  expect(within(rows[0]).getByText('Confirmed')).toBeTruthy();
+  expect(within(rows[1]).getByText('Cancelled')).toBeTruthy();
+  const currency = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR' });
+  expect(within(rows[1]).getByText(currency.format(1750.50))).toBeTruthy();
+  expect(within(rows[1]).queryByRole('button', { name: /Cancel/ })).toBeNull();
+  expect(history).toHaveBeenCalledTimes(2);
+  expect(history).toHaveBeenLastCalledWith(`${apiBase}/api/bookings/me`, expect.objectContaining({
+    method: 'GET', headers: { Authorization: 'Bearer current-token' },
+  }));
+});
+
+it('Evently redesign T004 offers discovery from the empty history state', async () => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history } = historyFetch();
+  history.mockResolvedValueOnce(Response.json({ bookings: [] }));
+  openApp('/bookings', fetchApi);
+
+  const empty = await screen.findByText('You have no bookings yet.');
+  const browse = within(empty.parentElement!).getByRole('link', { name: 'Browse events' });
+  expect(browse.getAttribute('href')).toBe('/events');
+});
+
 it('Story 5 T013 displays the signed-in customer’s booking details and stored total', async () => {
   window.sessionStorage.setItem(sessionKey, 'current-token');
   const { fetchApi, history } = historyFetch();
