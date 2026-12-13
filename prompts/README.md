@@ -38,7 +38,7 @@ The Codex sessions for the earliest stories came from a different Codex account 
 
 Six of the exported sessions are the Story 3 sessions already kept in [auth/](auth/). They are not copied again. `auth/` holds an earlier export of the same sessions, which has a few records replaced by `Internal runtime or control record` placeholders. A hand-written summary of one earlier story is kept in [docs/session-notes/](../docs/session-notes/client-setup.md). It is a summary, not chat history, so it lives outside this folder.
 
-The Claude Code main session was still in progress when this folder was last exported. It is exported again before submission.
+The Claude Code main session was exported for the last time just before submission. The steps taken after that export (creating the submission bundle) are not in it.
 
 ## Redactions
 

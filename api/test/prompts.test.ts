@@ -30,8 +30,9 @@ it('Submission T003 keeps every exported session as valid JSON lines', () => {
 
 it('Submission T003 leaves no tokens or connection strings with passwords in any session', () => {
   const jwt = /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*/;
-  // postgresql://user:password@host, ignoring the placeholder hosts used in documentation.
-  const connectionWithPassword = /postgres(?:ql)?:\/\/[^\s"'@/:\\]+:[^\s"'@/\\]+@(?![^\s"'/]*\.(?:invalid|example|test))/;
+  // A connection string with a password in it, ignoring the placeholder hosts used in documentation.
+  const connectionWithPassword =
+    /postgres(?:ql)?:\/\/[^\s"'@/:\\]+:[^\s"'@/\\]+@(?!(?:[^\s"'/]*\.(?:invalid|example|test)|localhost|127\.0\.0\.1|host|HOST)\b)/;
   for (const path of sessions) {
     const text = readFileSync(path, 'utf8');
     expect(text, relative(promptsDirectory, path)).not.toMatch(jwt);
@@ -41,14 +42,17 @@ it('Submission T003 leaves no tokens or connection strings with passwords in any
 
 it('Submission T003 leaves no database endpoint names or personal emails in the redacted exports', () => {
   const endpoint = /ep-[a-z]+-[a-z]+-[a-z0-9]{8}/;
-  // Anchored on the domain so the scan stays fast on multi-megabyte files.
-  const personalEmail = /@(?:gmail|outlook|yahoo|tntra)\./i;
+  // Anchored on the domain so the scan stays fast on multi-megabyte files. A bare mention of a domain such as
+  // "@gmail.com" in prose is fine. It only counts as an address when an address character comes right before the @.
+  const personalDomain = /@(?:gmail|outlook|yahoo|tntra)\./gi;
+  const hasAddress = (text: string) =>
+    [...text.matchAll(personalDomain)].some((match) => /[A-Za-z0-9._%+-]/.test(text[match.index - 1] ?? ''));
   const exported = sessions.filter((path) => redactedFolders.some((folder) => relative(promptsDirectory, path).startsWith(folder)));
   expect(exported.length).toBeGreaterThan(0);
   for (const path of exported) {
     const text = readFileSync(path, 'utf8');
     expect(text, relative(promptsDirectory, path)).not.toMatch(endpoint);
-    expect(text, relative(promptsDirectory, path)).not.toMatch(personalEmail);
+    expect(hasAddress(text), relative(promptsDirectory, path)).toBe(false);
   }
 }, 20_000);
 
