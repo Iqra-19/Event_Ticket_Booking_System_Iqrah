@@ -17,3 +17,6 @@ export const catalogSecondary = `${buttonBase} text-violet hover:bg-lavender`;
 // Small rounded label used for applied filters and event categories.
 export const chip =
   'max-w-full rounded-full bg-[#f0e8fe] px-[0.6rem] py-1 text-[0.75rem] font-[650] text-[#382166] [overflow-wrap:anywhere]';
+
+// Responsive card grid: one column, two from 30rem and three from 59rem of container width.
+export const eventGrid = 'grid gap-[0.875rem] @[30rem]:grid-cols-2 @[59rem]:grid-cols-3';

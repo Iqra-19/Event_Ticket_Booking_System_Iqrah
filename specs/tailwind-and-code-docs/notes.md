@@ -25,3 +25,10 @@
 - Shared styles live in `lib/catalogClasses.ts` (page container, heading, results line, actions, panel, feedback, primary and secondary buttons, chip). Management, dashboard and booking screens reuse them as they migrate. Container queries (`@[30rem]:` and `@[59rem]:`) replace the `@container` rules, and `max-md:` with a `group` data attribute replaces the collapsed-filter media rule.
 - Ruling: the unused `::before` cover-image rule and its `--evently-event-cover` variable were dropped. No code or data ever set the variable, and the fallback artwork is unchanged. If approved category artwork is added later, an `<img>` with `onError` fallback is the replacement.
 - The CSS pruner (`prune_css.py`, kept outside the repository) removes only selectors whose classes no source or test file references. It removed 36 selectors, and shared classes stay until their last consumer migrates.
+
+## T004 — Dashboard
+
+- Red commit `e93ac77` recorded the expected guard failure for `pages/Dashboard.tsx`. After migration the guard, all 131 web tests, typecheck and build pass. `index.css` is 747 lines.
+- Visual comparison: customer and admin dashboards at 320, 768 and 1440 CSS pixels match the baseline. The only differences are the sub-pixel ticket-mark rendering noted in T003.
+- New shared strings: `lib/bookingClasses.ts` (the outlined booking button, reused by T005) and `eventGrid` in `lib/catalogClasses.ts`, which discovery and the dashboard now share. Count tiles take their color from a small helper (`countValueClass`) instead of attribute selectors, and the container-query rules became `@[34rem]:` and `@[36rem]:` variants on the page container.
+- The pruner removed 36 selectors in this step, bringing the legacy rules for dashboard, welcome, counts, inventory preview and event cards out of `index.css`.

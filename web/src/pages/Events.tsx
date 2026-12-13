@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import CatalogFilters, { useCatalogFilters } from '../components/CatalogFilters';
 import CatalogResults from '../components/CatalogResults';
 import type { CatalogNavigation } from '../lib/catalogNavigation';
-import { catalogHeading as headingRow, catalogPage, catalogPrimary, catalogTitle } from '../lib/catalogClasses';
+import { catalogHeading as headingRow, catalogPage, catalogPrimary, catalogTitle, eventGrid } from '../lib/catalogClasses';
 import EventBooking from '../components/EventBooking';
 import EventCard from '../components/EventCard';
 import { type CatalogEvent, useCatalog } from '../hooks/useCatalog';
@@ -68,7 +68,7 @@ export default function Events({ token, onUnauthorized }: EventSession) {
       <CatalogResults catalog={catalog} filtered={Boolean(query?.size)} refresh={refresh}
         clearFilters={() => filters.clear()}>
         {catalog.status === 'ready' && (
-          <ul className="grid gap-[0.875rem] @[30rem]:grid-cols-2 @[59rem]:grid-cols-3">
+          <ul className={eventGrid}>
             {catalog.events.map((event) => {
               const upcoming = Date.parse(event.startsAt) > now;
               return (

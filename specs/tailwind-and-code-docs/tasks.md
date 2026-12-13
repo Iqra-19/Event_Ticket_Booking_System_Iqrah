@@ -60,7 +60,7 @@ Convert `Dashboard`, including count tiles, welcome band, admin shortcuts and th
 
 **Verify** — Guard Red then Green. Run `npm test -- test/Dashboard.test.tsx` and the full suite. Compare the customer and admin dashboards at 320 and 1440 CSS pixels, including count wrapping and shortcuts above the preview.
 
-- [ ] Dashboard migrated.
+- [x] Dashboard migrated. [T004 evidence](notes.md#t004--dashboard)
 
 ### T005 — Migrate booking and booking history components
 
