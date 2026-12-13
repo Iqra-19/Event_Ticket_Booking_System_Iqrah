@@ -80,10 +80,13 @@ test('Submission T002 records a migration without running it when its table alre
   const usersSql = readFileSync(join(migrationsDirectory, '001_create_users.sql'), 'utf8');
   const client = await pool.connect();
   try {
-    await client.query(`SET search_path TO ${schema}`);
+    // SET LOCAL lasts for this transaction only, so it cannot leak into shared pooled connections.
+    await client.query('BEGIN');
+    await client.query(`SET LOCAL search_path TO ${schema}`);
     await client.query(usersSql);
+    await client.query('COMMIT');
   } finally {
-    client.release(true);
+    client.release();
   }
 
   const result = await runMigrations(pool, { directory: migrationsDirectory, schema });
@@ -91,4 +94,20 @@ test('Submission T002 records a migration without running it when its table alre
   expect(result.adopted).toEqual(['001_create_users.sql']);
   expect(result.applied).toEqual(['002_create_events.sql', '003_create_bookings.sql']);
   expect(await recordedMigrations()).toHaveLength(3);
+});
+
+test('Submission T002 leaves the search path of other connections untouched', async () => {
+  await runMigrations(pool, { directory: migrationsDirectory, schema });
+
+  // Hosted PostgreSQL poolers share server connections between clients, so a session-level SET would show up here.
+  const seen = await Promise.all(Array.from({ length: 12 }, async () => {
+    const client = await pool.connect();
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return (await client.query<{ search_path: string }>('SHOW search_path')).rows[0].search_path;
+    } finally {
+      client.release();
+    }
+  }));
+  expect(seen.filter((path) => path.includes(schema))).toEqual([]);
 });
