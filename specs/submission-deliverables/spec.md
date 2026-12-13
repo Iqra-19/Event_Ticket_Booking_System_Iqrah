@@ -26,12 +26,13 @@ Current gaps: the README has only a run guide and a frontend structure note; `pr
 | FR-005 | Add screenshots | **Given** the running app, **when** screenshots are captured at desktop and mobile widths for sign-in, customer dashboard, discovery, booking panel, My Bookings, admin dashboard, management and creation, **then** they are committed under `docs/screenshots/` and referenced in the README. Screenshots show no credentials or personal data beyond demo accounts. |
 | FR-006 | Write the My AI Usage section | **Given** the README, **when** the section is read, **then** it names each AI tool, describes how each was used by phase (specs, plans, tests, implementation, review, debugging), and includes the requester's own reflection on the effect on their workflow. The requester supplies or approves the reflection. |
 | FR-007 | Keep commit attribution consistent | **Given** AI-assisted commits, **when** the history is inspected, **then** each carries a co-author trailer naming the tool in the assessment's format. The treatment of the existing differently formatted trailers is decided before any history rewrite. |
+| FR-009 | Deploy the application | **Given** the final repository, **when** deployment is complete, **then** the frontend runs on Vercel and the API on Render or Railway against a hosted PostgreSQL database with migrations applied. The deployed frontend loads, direct links and refreshes on SPA routes work, the API health check reports connected, CORS allows only the deployed frontend origin, and the demo admin and customer can sign in. Secrets and connection strings exist only in provider settings, `.env.example` files list placeholders, and the README links the live URLs. |
 | FR-008 | Prepare the submission | **Given** the final repository, **when** it is checked, **then** the working tree is clean of unintended files, the repository can be shared as a link or as a verified bundle, and the requester has confirmed the freshness rules in the assessment. |
 
 ## Non-goals
 
 - Changing application behavior.
-- Deploying the application, unless the requester asks for it as an optional follow-up.
+- Paid infrastructure, custom domains, CI/CD pipelines and monitoring.
 - Rewriting or summarizing any chat history.
 
 ## Verification at implementation review
@@ -41,13 +42,20 @@ Current gaps: the README has only a run guide and a frontend structure note; `pr
 - Every README link and screenshot resolves, and a fresh clone follows the setup steps to a running app.
 - `git bundle create` and `git bundle verify` succeed in a scratch location.
 
+## Decisions recorded
+
+Recorded from the requester's answers on 2026-12-13, pending formal spec approval.
+
+- Install `@vitest/coverage-v8` in `api` and `web`.
+- The chat transcripts contain demo credentials shared for browser verification. The requester will rotate those passwords. The exported history still redacts them with a visible marker.
+- Leave the existing `Co-Authored-By: Claude …` trailers as they are. They are valid trailers, and history is not rewritten. New AI-assisted commits keep using a valid co-author trailer.
+- The requester approves the My AI Usage reflection, which the author drafts from the project history. It is recorded as requester-approved.
+- Deploy the frontend to Vercel and the API to Render or Railway, so FR-009 is in scope. Deployment is an operation that needs the requester's accounts and settings, and it follows the manual setup step in the workflow.
+
 ## Open questions
 
 | Question | Owner | Due |
 | --- | --- | --- |
-| Coverage needs `@vitest/coverage-v8` in both packages. May it be installed? | requester | before plan approval |
-| The Claude Code transcripts contain the demo admin and customer passwords you shared in chat. Redact them with a visible marker, or rotate the passwords first? | requester | before FR-001 work |
-| Rewrite the 12 `Co-Authored-By: Claude …` trailers to the assessment's exact form, which rewrites pushed history, or leave them as they are? | requester | before FR-007 work |
-| Is the repository public, or will it be submitted as a bundle? Was its first commit made after you received the assessment? | requester | before FR-008 work |
-| Please supply or approve the reflection for My AI Usage. | requester | before FR-006 work |
-| Is an optional deployment wanted? | requester | optional |
+| Is the repository public, or will it be submitted as a verified bundle? Was its first commit made after you received the assessment? | requester | before FR-008 work |
+| Which hosted PostgreSQL should the deployed API use: a new Neon database or branch, or the provider's own Postgres? The existing dev and test databases should not be reused. | requester | before the deployment plan |
+| Render or Railway for the API? | requester | before the deployment plan |

@@ -41,9 +41,9 @@ This feature moves component styling to Tailwind utility classes and documents t
 - A script reports any non-test source file that lacks a header comment. The diff for FR-005 areas is reviewed for comments that explain why.
 - The spec and frontend standards reviews run before the feature is marked complete.
 
-## Open questions
+## Decisions recorded
 
-| Question | Owner | Due |
-| --- | --- | --- |
-| Do you prefer Tailwind theme tokens in CSS (`@theme`) or a config file? Tailwind 4 uses the CSS form by default. | requester | before plan approval |
-| May the single class-dependent test query (`.evently-event-artwork`) change to a role or `data-testid` query? | requester | before plan approval |
+Recorded from the requester's answers on 2026-12-13, pending formal spec approval.
+
+- Define the Evently palette, fonts and radii as Tailwind 4 theme tokens in CSS with `@theme`. Do not add a Tailwind config file.
+- Replace the single class-dependent test query (`.evently-event-artwork`) with a role, label or `data-testid` query.
