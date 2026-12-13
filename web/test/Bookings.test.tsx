@@ -261,3 +261,66 @@ it.each(['current', 'superseded'] as const)('Story 5 T017 handles a cancellation
     expect(screen.queryByRole('alert')).toBeNull();
   }
 });
+
+it('Evently redesign T009 names the booking, dismisses without a request and restores focus', async () => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history, cancel } = historyFetch();
+  history.mockResolvedValueOnce(Response.json({ bookings: [booking] }));
+  openApp('/bookings', fetchApi);
+  const row = within(await screen.findByRole('listitem'));
+  const trigger = row.getByRole('button', { name: `Cancel ${booking.eventName}` });
+  fireEvent.click(trigger);
+  const confirmation = within(row.getByRole('group', { name: 'Confirm cancellation' }));
+  expect(confirmation.getByText(/Jazz Night/)).toBeTruthy();
+  expect(confirmation.getByText(/2 tickets/)).toBeTruthy();
+  expect(cancel).not.toHaveBeenCalled();
+
+  fireEvent.click(confirmation.getByRole('button', { name: 'Keep booking' }));
+  expect(row.queryByRole('group', { name: 'Confirm cancellation' })).toBeNull();
+  expect(document.activeElement).toBe(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+
+  fireEvent.click(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+  fireEvent.keyDown(row.getByRole('group', { name: 'Confirm cancellation' }), { key: 'Escape' });
+  expect(row.queryByRole('group', { name: 'Confirm cancellation' })).toBeNull();
+  expect(document.activeElement).toBe(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+  expect(cancel).not.toHaveBeenCalled();
+});
+
+it('Evently redesign T009 sends one bodyless POST after confirmation and blocks repeats', async () => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history, cancel } = historyFetch();
+  const pending = deferResponse();
+  history.mockResolvedValueOnce(Response.json({ bookings: [booking] }));
+  cancel.mockReturnValueOnce(pending.promise);
+  openApp('/bookings', fetchApi);
+  const row = within(await screen.findByRole('listitem'));
+  fireEvent.click(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+  const confirm = row.getByRole('button', { name: 'Confirm cancellation' });
+  fireEvent.click(confirm);
+  fireEvent.click(confirm);
+  expect(cancel).toHaveBeenCalledExactlyOnceWith(`${apiBase}/api/bookings/${booking.id}/cancel`, {
+    method: 'POST', headers: { Authorization: 'Bearer current-token' },
+  });
+  await act(async () => {
+    pending.resolve(Response.json({ booking: { id: booking.id, eventId: booking.eventId, status: 'cancelled' } }));
+    await pending.promise;
+  });
+  expect(await row.findByText('Cancelled')).toBeTruthy();
+  expect(row.queryByRole('group', { name: 'Confirm cancellation' })).toBeNull();
+});
+
+it('Evently redesign T009 sends no request when the event starts while confirmation is open', async () => {
+  vi.useFakeTimers();
+  const start = Date.parse(booking.startsAt);
+  vi.setSystemTime(start - 100);
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history, cancel } = historyFetch();
+  history.mockResolvedValueOnce(Response.json({ bookings: [booking] }));
+  await act(async () => { openApp('/bookings', fetchApi); });
+  fireEvent.click(screen.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+  expect(screen.getByRole('button', { name: 'Confirm cancellation' })).toBeTruthy();
+  await act(async () => { vi.advanceTimersByTime(100); });
+  expect(screen.queryByRole('button', { name: 'Confirm cancellation' })).toBeNull();
+  expect(screen.queryByRole('group', { name: 'Confirm cancellation' })).toBeNull();
+  expect(cancel).not.toHaveBeenCalled();
+});
