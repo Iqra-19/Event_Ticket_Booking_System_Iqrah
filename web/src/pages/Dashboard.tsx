@@ -1,3 +1,5 @@
+// Dashboard: a welcome band, then customer counts and upcoming events, or admin shortcuts and an inventory preview.
+
 import { Link } from 'react-router-dom';
 import EventCard from '../components/EventCard';
 import { useAccountProfile, useCanManageEvents } from '../context/EventPermissions';
@@ -45,11 +47,14 @@ export default function Dashboard(session: EventSession) {
   );
 }
 
+// Admin preview: the next three events with their live available seats.
 function AdminDashboard({ session }: { session: EventSession }) {
   const { catalog, refresh } = useCatalog(session);
   return <UpcomingPreview catalog={catalog} refresh={refresh} management />;
 }
 
+// Customer counts come from the personal booking history and the catalog. A failed source shows "Unavailable"
+// for its own counts only, so the rest of the page keeps working.
 function CustomerDashboard({ session }: { session: EventSession }) {
   const { catalog, refresh: refreshEvents } = useCatalog(session);
   const { history, refresh: refreshBookings } = useBookingHistory(session);

@@ -1,3 +1,5 @@
+// Form for creating or editing an event's details. Creation also asks for the initial seat count.
+
 import { Field, Form, Formik } from 'formik';
 import { useEffect, useId, useState } from 'react';
 import { object, string } from 'yup';
@@ -31,6 +33,7 @@ const detailFields = {
 };
 const detailsSchema = object(detailFields);
 
+// Creation is stricter: the start must be a future minute, and the length limits match what the API accepts.
 const createSchema = detailsSchema.shape({
   eventCode: detailFields.eventCode.max(50, 'Use at most 50 characters.'),
   name: detailFields.name.max(150, 'Use at most 150 characters.'),
@@ -62,10 +65,15 @@ const fields = [
 
 const minuteMs = 60_000;
 
+// The earliest start offered to new events, so a start can never be "now" or in the past by the time it is saved.
 function nextMinute(now: number) {
   return now - now % minuteMs + minuteMs;
 }
 
+/**
+ * Edits keep the event's original timestamp unchanged unless the start was changed, preserving its seconds and
+ * milliseconds. Seat availability is never edited here: it only changes through bookings and the add-seats action.
+ */
 export default function EventDetailsForm({ event, onSave, onCancel }: {
   event?: EventDetails;
   onSave: (details: EventDetails & { availableSeats?: number }) => Promise<void>;

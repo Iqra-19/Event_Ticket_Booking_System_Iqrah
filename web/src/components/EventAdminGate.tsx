@@ -1,3 +1,5 @@
+// Guard for admin pages: renders its children only after the account is verified as an admin.
+
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import EventAccessDenied from './EventAccessDenied';
@@ -5,6 +7,7 @@ import { useAccountProfile, useEventPermission } from '../context/EventPermissio
 import { catalogActions, catalogFeedback, catalogHeading, catalogPage, catalogSecondary, catalogTitle } from '../lib/catalogClasses';
 import type { CatalogNavigation } from '../lib/catalogNavigation';
 
+/** Customers and revoked admins see Access denied. While the role is unknown, only a status or retry is shown. */
 export default function EventAdminGate({ title, filters, children }: {
   title: string;
   filters?: string | null;

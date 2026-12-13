@@ -1,3 +1,5 @@
+// Event filters: draft values in the form, applied values in the URL query, and the chips that show what is applied.
+
 import { type FormEvent, useId, useState } from 'react';
 import { catalogActions, catalogPrimary, catalogSecondary, chip, panel } from '../lib/catalogClasses';
 import { offsetTimestamp } from '../lib/eventDateTime';
@@ -12,6 +14,8 @@ const filterFields = [
   { name: 'maxPrice', label: 'Maximum price (INR)', inputMode: 'decimal' },
 ] as const;
 
+// Converts a date picked in the browser's time zone to the start of that day, or the last millisecond of it for an end
+// date, so "to 20 June" includes events that evening. The result carries an explicit UTC offset.
 function localDateBoundary(value: string, endOfDay: boolean) {
   const [year, month, day] = value.split('-').map(Number);
   const boundary = new Date(0);
@@ -20,6 +24,10 @@ function localDateBoundary(value: string, endOfDay: boolean) {
   return offsetTimestamp(new Date(boundary.getTime() - (endOfDay ? 1 : 0)));
 }
 
+/**
+ * Keeps what the user is typing (draft) separate from what is applied. Nothing is requested until they apply, and
+ * clearing resets both.
+ */
 export function useCatalogFilters(initialQuery: URLSearchParams | null, load: (query: URLSearchParams | null) => void) {
   const [draft, setDraft] = useState<Record<string, string>>(() =>
     Object.fromEntries(filterFields.map((field) => {
@@ -53,6 +61,7 @@ export function useCatalogFilters(initialQuery: URLSearchParams | null, load: (q
   return { draft, apply, clear, change };
 }
 
+/** On narrow screens the form collapses behind a toggle, while applied filters stay visible as chips. */
 export default function CatalogFilters({ query, filters }: {
   query: URLSearchParams | null;
   filters: ReturnType<typeof useCatalogFilters>;

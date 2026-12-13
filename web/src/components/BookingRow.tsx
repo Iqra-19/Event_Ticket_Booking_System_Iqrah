@@ -1,3 +1,5 @@
+// One booking as a labelled row: event, start, tickets, stored total and a text status, with room for actions.
+
 import type { ReactNode } from 'react';
 import { formatBookingPrice } from '../lib/bookingPrice';
 import TicketMark from './TicketMark';
@@ -5,6 +7,7 @@ import type { Booking } from '../hooks/useBookingHistory';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+// The status is text, not only color. The total is the price paid at booking time, not the event's current price.
 // A booking row stacks on narrow containers and spreads into columns once its container is wide enough.
 // The compact variant is the history preview beside the booking panel, drawn as divider-separated lines.
 const rowBase = 'grid min-w-0 items-start gap-[0.875rem] [overflow-wrap:anywhere]';

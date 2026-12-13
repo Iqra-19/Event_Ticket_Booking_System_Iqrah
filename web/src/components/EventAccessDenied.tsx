@@ -1,3 +1,5 @@
+// Screen shown to signed-in users who are not admins when they open an admin page or an admin write is rejected.
+
 import { Link } from 'react-router-dom';
 import type { CatalogNavigation } from '../lib/catalogNavigation';
 

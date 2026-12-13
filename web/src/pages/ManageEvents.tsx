@@ -1,3 +1,5 @@
+// Admin event management: the filtered catalog table with Edit, Add seats and Delete, and the form workspace beside it.
+
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { formatBookingPrice } from '../lib/bookingPrice';
@@ -32,6 +34,7 @@ type EventEditor = { mode: 'edit'; event: CatalogEvent };
 type InventoryEditor = { mode: InventoryChange['mode']; event: CatalogEvent };
 type EventAction = EventEditor | InventoryEditor;
 
+/** Creation (/events/new) reuses the same workspace, so the table stays visible next to the form on wide screens. */
 export default function ManageEvents(session: EventSession) {
   const { state } = useLocation();
   const { filters, created } = (state ?? {}) as CatalogNavigation;
@@ -62,6 +65,7 @@ export function ManagementCatalog({ session, initialFilters, created, creating =
   });
   const [action, setAction] = useState<EventAction | null>(null);
   const [notice, setNotice] = useState(created ? 'Event created.' : '');
+  // True while any write is in flight. Row actions are disabled so a second action cannot start for the same event.
   const [writing, setWriting] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -71,6 +75,7 @@ export function ManagementCatalog({ session, initialFilters, created, creating =
     if (created) heading.current?.focus();
   }, [created]);
 
+  // When a form closes, focus goes back to the control that opened it, or to the heading if that row has gone.
   useEffect(() => {
     if (action || !returnFocus.current) return;
     returnFocus.current = false;

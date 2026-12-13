@@ -1,3 +1,5 @@
+// Frame for every signed-in screen: sidebar navigation, account block with sign-out, and the profile provider.
+
 import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
 import EventlyWordmark from '../components/EventlyWordmark';
 import type { CatalogNavigation } from '../lib/catalogNavigation';
@@ -12,6 +14,10 @@ const navLink =
 const accountButton =
   'flex min-h-11 items-center rounded-control px-[0.65rem] py-[0.4rem] text-[0.875rem] font-semibold leading-[1.3] text-inherit hover:bg-[#41345f]';
 
+/**
+ * The route decides the permission scope, so entering management or creation checks the admin role again.
+ * Admin links appear only for a verified admin.
+ */
 export default function SignedInLayout({ onSignOut, ...session }: Props) {
   const { state } = useLocation();
   const discovery = Boolean(useMatch('/events'));

@@ -1,6 +1,9 @@
+// Hook that loads the upcoming event catalog (or a filtered search of it) and keeps it in sync with bookings.
+
 import { useEffect, useRef, useState } from 'react';
 import type { EventSession } from '../lib/eventWrite';
 
+/** An event as returned by the events API. Prices are two-decimal rupee strings. */
 export type CatalogEvent = {
   id: string;
   eventCode: string;
@@ -12,11 +15,16 @@ export type CatalogEvent = {
   availableSeats: number;
 };
 
+/** The three states a screen must handle: loading, failed with a message, or ready with events. */
 export type CatalogState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; events: CatalogEvent[] };
 
+/**
+ * Loads events for the signed-in user. Starting a new load aborts the previous request, so a slow earlier response
+ * can never overwrite newer results. A 401 ends the session, and a 400 from search shows the API's own message.
+ */
 export function useCatalog({ token, onUnauthorized }: EventSession, initialFilters?: string | null) {
   const [catalog, setCatalog] = useState<CatalogState>({ status: 'loading' });
   const [request, setRequest] = useState(() => ({
@@ -36,6 +44,8 @@ export function useCatalog({ token, onUnauthorized }: EventSession, initialFilte
     setRequest((current) => ({ query: current.query }));
   }
 
+  // Patches one event's seat count after a booking. If a load is already running, reload instead, because the
+  // incoming list is newer than the local patch.
   function updateAvailability(eventId: string, availableSeats: number) {
     if (activeLoad.current) {
       refresh();
@@ -62,6 +72,7 @@ export function useCatalog({ token, onUnauthorized }: EventSession, initialFilte
           headers: { Authorization: `Bearer ${token}` },
           signal,
         });
+        // Results of an aborted request are dropped silently, whatever they contain.
         if (signal.aborted) return;
         if (response.status === 401) {
           onUnauthorized(token);

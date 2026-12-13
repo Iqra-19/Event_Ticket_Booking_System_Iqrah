@@ -1,7 +1,10 @@
+// Confirmation form for the two inventory actions on an event: add seats, or delete the event.
+
 import { type FormEvent, useId, useState } from 'react';
 
 export type InventoryChange = { mode: 'delete' } | { mode: 'add-seats'; seats: number };
 
+/** The submit guard stops repeat submissions, and an API rejection stays in the form so the admin can adjust it. */
 export default function EventInventoryForm({ eventName, currentSeats, mode, onConfirm, onCancel }: {
   eventName: string;
   currentSeats: number;

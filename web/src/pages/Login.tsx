@@ -1,3 +1,5 @@
+// Sign-in screen: validates the form, posts to the login endpoint and hands the token to the app session.
+
 import { Field, Form, Formik } from 'formik';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -9,6 +11,7 @@ import { useAuthSubmission } from '../hooks/useAuthSubmission';
 const initialValues = { email: '', password: '' };
 const loginFailure = 'Unable to sign in. Try again.';
 const passwordEncoder = new TextEncoder();
+// Matches the API's limits. bcrypt only reads 72 bytes, so longer passwords are rejected up front.
 const loginSchema = object({
   email: string().trim().lowercase().required('Enter an email address.')
     .email('Enter a valid email address.').max(254, 'Use at most 254 characters.'),
@@ -38,6 +41,7 @@ export default function Login({ onSignIn }: { onSignIn: (token: string) => void 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(details),
     }).catch(() => undefined);
+    // One message for every credential failure, so the screen never reveals whether an email is registered.
     if (response?.status === 401) {
       setSubmissionError('Invalid email or password.');
       return;

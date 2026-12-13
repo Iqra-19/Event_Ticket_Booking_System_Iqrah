@@ -1,3 +1,5 @@
+// Registration screen: validates the form and creates a customer account, then sends the user to sign in.
+
 import { Field, Form, Formik } from 'formik';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';

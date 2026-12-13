@@ -1,3 +1,5 @@
+// Event discovery: filters, the event grid, and the booking panel opened from a card.
+
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import CatalogFilters, { useCatalogFilters } from '../components/CatalogFilters';
@@ -12,6 +14,10 @@ import { useUpcomingBoundary } from '../hooks/useUpcomingBoundary';
 
 const emptyCatalog: CatalogEvent[] = [];
 
+/**
+ * One booking can run at a time for the whole page. Closing the booking panel returns focus to the card's Book
+ * button, or to the page heading when that card is no longer available.
+ */
 export default function Events({ token, onUnauthorized }: EventSession) {
   const { state } = useLocation();
   const { filters: initialFilters } = (state ?? {}) as CatalogNavigation;

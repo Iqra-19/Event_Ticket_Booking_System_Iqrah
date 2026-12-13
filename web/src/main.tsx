@@ -1,3 +1,5 @@
+// Browser entry point: mounts the React app inside the router on the page's #root element.
+
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';

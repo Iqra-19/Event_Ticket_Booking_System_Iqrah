@@ -1,3 +1,5 @@
+// Shared page frame for sign-in and registration: wordmark, title, the form, and a link to the other screen.
+
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import EventlyWordmark from '../components/EventlyWordmark';

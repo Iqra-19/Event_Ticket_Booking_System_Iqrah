@@ -1,3 +1,5 @@
+// The Book tickets panel: quantity stepper, exact estimated total, booking request and a recent-bookings preview.
+
 import { type FormEvent, type RefObject, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BookingRow from './BookingRow';
@@ -14,6 +16,7 @@ const stepperButton = 'bg-[#f0eafa] text-[1.125rem] font-bold text-violet disabl
 
 const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+// The catalog and the in-flight guard live in the parent page, so only one booking can run at a time across all cards.
 type Props = EventSession & {
   selectedEvent: CatalogEvent;
   latestEvent: CatalogEvent | undefined;
@@ -28,6 +31,10 @@ type Props = EventSession & {
   onClose: () => void;
 };
 
+/**
+ * The booking form works from the latest catalog copy of the event, so availability and the start time stay current
+ * while it is open. The estimate is computed locally, but the total shown after booking is the API's own.
+ */
 export default function EventBooking({
   selectedEvent, latestEvent, catalogStatus, now, heading, pending, beginBooking, finishBooking,
   token, onUnauthorized, onBooked, refreshCatalog, onClose,
@@ -52,6 +59,7 @@ export default function EventBooking({
 
   async function book(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
+    // The start time is checked against the real clock again at submit, in case the event began while the panel was open.
     if (!canBook || Date.parse(event.startsAt) <= Date.now() || !validQuantity || !beginBooking()) return;
     setError('');
 
@@ -71,6 +79,7 @@ export default function EventBooking({
         const payload = await response.json().catch(() => null) as { error?: { code?: string; message?: string } } | null;
         const code = payload?.error?.code;
         setError(payload?.error?.message ?? 'Unable to book tickets.');
+        // The server is the authority: close the form for a started or removed event and reload fresh availability.
         if (code === 'EVENT_STARTED' || code === 'EVENT_NOT_FOUND') setClosedByServer(true);
         if (code === 'INSUFFICIENT_SEATS' || code === 'EVENT_STARTED' || code === 'EVENT_NOT_FOUND') refreshCatalog();
         return;

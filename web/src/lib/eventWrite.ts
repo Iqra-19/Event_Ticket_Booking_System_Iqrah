@@ -1,5 +1,12 @@
+// Shared helper for admin event writes (create, edit, delete, add seats) and the way their results are interpreted.
+
 export type EventSession = { token: string; onUnauthorized: (token: string) => void };
 
+/**
+ * Sends one write to /api/events. A 401 ends the matching session, a 403 means the account lost admin rights, and
+ * other failures throw the API's own message (or the fallback) so forms can show it next to the controls.
+ * `onSaved` receives the parsed response body so callers can read values the API computed.
+ */
 export async function writeEvent({ token, onUnauthorized }: EventSession, {
   path, method, body, fallback, onSaved,
 }: {

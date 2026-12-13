@@ -1,3 +1,5 @@
+// Read-only card for one event: category artwork, identity, venue, start, price and availability.
+
 import type { ReactNode } from 'react';
 import { formatBookingPrice } from '../lib/bookingPrice';
 import type { CatalogEvent } from '../hooks/useCatalog';
@@ -6,6 +8,7 @@ import TicketMark from './TicketMark';
 
 const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+/** Actions (such as a Book button) are passed in as children, so the same card serves discovery and the dashboard. */
 export default function EventCard({ event, children, headingLevel = 2 }: {
   event: CatalogEvent;
   children?: ReactNode;

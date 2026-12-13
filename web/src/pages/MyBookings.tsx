@@ -1,3 +1,5 @@
+// My Bookings: the user's booking history with cancellation behind an inline confirmation.
+
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BookingRow from '../components/BookingRow';
@@ -8,10 +10,15 @@ import { useUpcomingBoundary } from '../hooks/useUpcomingBoundary';
 
 const emptyBookings: Booking[] = [];
 
+// A booking can be cancelled only while it is confirmed and its event has not started.
 function canCancel(booking: Booking, now: number) {
   return booking.status === 'confirmed' && Date.parse(booking.startsAt) > now;
 }
 
+/**
+ * Cancelling asks for confirmation naming the event and ticket count. The start time is checked again when the
+ * request is sent, so a confirmation left open past the start does nothing. One request per booking at a time.
+ */
 export default function MyBookings({ token, onUnauthorized }: EventSession) {
   const { history, refresh, markCancelled } = useBookingHistory({ token, onUnauthorized });
   const now = useUpcomingBoundary(history.status === 'ready' ? history.bookings : emptyBookings);

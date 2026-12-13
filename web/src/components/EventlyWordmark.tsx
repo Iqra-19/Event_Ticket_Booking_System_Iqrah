@@ -1,3 +1,5 @@
+// The Evently wordmark: ticket glyph plus name, linking to the given route.
+
 import { Link } from 'react-router-dom';
 import TicketMark from './TicketMark';
 

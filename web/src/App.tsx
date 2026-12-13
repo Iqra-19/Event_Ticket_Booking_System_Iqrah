@@ -1,3 +1,6 @@
+// Application shell: public routes (home, register, sign in) and the signed-in routes behind a session guard.
+// The access token lives in sessionStorage, so a session belongs to one browser tab and ends when it closes.
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import SignedInLayout from './layouts/SignedInLayout';
@@ -9,6 +12,7 @@ import EventCreatePage from './pages/EventCreatePage';
 import ManageEvents from './pages/ManageEvents';
 import MyBookings from './pages/MyBookings';
 
+// Landing page. It also checks the API health endpoint so a misconfigured API address is visible straight away.
 function Home() {
   const [connectionStatus, setConnectionStatus] = useState<'pending' | 'connected' | 'failed'>('pending');
 
@@ -44,8 +48,10 @@ function Home() {
   );
 }
 
+// sessionStorage (not localStorage) keeps the token per tab and out of long-lived browser storage.
 const sessionKey = 'event-ticket-booking.access-token';
 
+// Storage can throw (private mode, blocked cookies), so a failed read simply means "signed out".
 function readSessionToken() {
   try {
     return window.sessionStorage.getItem(sessionKey);
@@ -56,6 +62,7 @@ function readSessionToken() {
 
 export default function App() {
   const [token, setToken] = useState(readSessionToken);
+  // Mirrors the current token synchronously, so a late response can be compared with the session that is active now.
   const activeToken = useRef(token);
   const updateSession = useCallback((nextToken: string | null) => {
     activeToken.current = nextToken;
@@ -67,6 +74,8 @@ export default function App() {
       // Keep the current page session usable if browser storage is unavailable.
     }
   }, []);
+  // A 401 only ends the session if it was received for the token still in use. A slow response for an earlier
+  // sign-in must not sign out the newer session.
   const clearUnauthorizedSession = useCallback((rejectedToken: string) => {
     if (activeToken.current === rejectedToken) updateSession(null);
   }, [updateSession]);
@@ -77,6 +86,7 @@ export default function App() {
       <Route path="/register" element={<Registration />} />
       <Route path="/login" element={<Login onSignIn={updateSession} />} />
       <Route element={token
+        // Keying by token remounts everything per session, discarding the previous user's cached data and requests.
         ? <SignedInLayout key={token} token={token} onSignOut={() => updateSession(null)} onUnauthorized={clearUnauthorizedSession} />
         : <Navigate to="/login" replace />}
       >

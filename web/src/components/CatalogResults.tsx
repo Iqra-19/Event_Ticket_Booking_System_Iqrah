@@ -1,7 +1,10 @@
+// Shows the result count and the loading, error, empty and no-matches states for an event list.
+
 import type { ReactNode } from 'react';
 import type { CatalogState } from '../hooks/useCatalog';
 import { catalogFeedback, catalogResults, catalogSecondary } from '../lib/catalogClasses';
 
+/** Renders its children (the events) only when there are results, and otherwise the right message and next action. */
 export default function CatalogResults({ catalog, filtered, refresh, clearFilters, children }: {
   catalog: CatalogState;
   filtered: boolean;

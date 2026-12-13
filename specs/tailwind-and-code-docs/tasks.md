@@ -122,7 +122,7 @@ Add `web/test/documentation.test.ts` that fails for any non-test file in `web/sr
 
 **Verify** — Run `npm test -- test/documentation.test.ts` for Red then Green, then `npm test`, `npm run typecheck` and `npm run build`. Confirm by diff that only comments changed.
 
-- [ ] Web source documented.
+- [x] Web source documented. [T009 evidence](notes.md#t009--web-source-documentation)
 
 ## Review
 

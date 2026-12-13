@@ -1,3 +1,5 @@
+// Route for /events/new: the admin-guarded management workspace opened in creation mode.
+
 import { useLocation } from 'react-router-dom';
 import type { CatalogNavigation } from '../lib/catalogNavigation';
 import EventAdminGate from '../components/EventAdminGate';
