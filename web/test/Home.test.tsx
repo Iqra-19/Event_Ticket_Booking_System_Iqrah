@@ -81,3 +81,22 @@ it('Landing T002 renders the landing page on the root path and on unknown paths'
   expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
   await screen.findByText('API connected');
 });
+
+it('Landing T003 keeps a polite live region and reserved space around the connection status', async () => {
+  openLanding();
+
+  const status = await screen.findByRole('status');
+  const area = status.parentElement as HTMLElement;
+  // The wrapper exists from the first render, so assistive technology hears the status when it is added to it.
+  expect(area.getAttribute('aria-live')).toBe('polite');
+  // Reserved height keeps the page from shifting when the status appears.
+  expect(area.className).toContain('min-h-8');
+});
+
+it('Landing T003 gives the header wordmark a link at least 40 pixels tall', async () => {
+  openLanding();
+
+  const wordmark = screen.getByRole('link', { name: 'Evently' });
+  expect(wordmark.className).toContain('py-2');
+  await screen.findByText('API connected');
+});
