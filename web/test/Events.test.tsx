@@ -207,7 +207,7 @@ it('Story 5 T010 shows the seat conflict and refreshes the applied search', asyn
   openCatalog();
   await screen.findByRole('heading', { name: event.name });
   submitSearch('Jazz');
-  const card = within(await screen.findByRole('listitem'));
+  const card = within((await screen.findByRole('heading', { name: event.name })).closest('li')!);
   fireEvent.click(card.getByRole('button', { name: `Book ${event.name}` }));
   fireEvent.change(card.getByLabelText('Tickets'), { target: { value: '2' } });
   fireEvent.click(card.getByRole('button', { name: 'Confirm booking' }));

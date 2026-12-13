@@ -48,7 +48,7 @@ Extract reusable catalog reads and filter state from the events page for managem
 
 **Verify** — Run `npm test -- test/Events.test.tsx -t "Evently redesign T003"`, then rerun the file without the filter. Confirm all seven search keys and local date boundaries, draft versus applied values, clear and retry, newest request wins, and sold-out events stay visible. Force an unknown category and image error and verify card data and booking controls remain reachable. Check the grid and collapsed filters at 320, 768 and 1440 CSS pixels.
 
-- [ ] Catalog, filters and discovery cards verified.
+- [x] Catalog, filters and discovery cards verified. [T003 evidence](notes.md#t003--catalog-reads-filters-and-discovery)
 
 ### T004 — Share booking history reads and redesign My Bookings
 

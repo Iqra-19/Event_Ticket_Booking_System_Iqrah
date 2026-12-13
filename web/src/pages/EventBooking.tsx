@@ -84,7 +84,7 @@ export default function EventBooking({
           {validQuantity && <p className="text-sm">Estimated total: {estimateBookingPrice(event.ticketPrice, tickets)}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={!validQuantity || pending}
-              className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
+              className="evently-catalog-primary">
               Confirm booking
             </button>
             <button type="button" disabled={pending} onClick={() => setOpen(false)}
@@ -95,7 +95,7 @@ export default function EventBooking({
         </form>
       ) : (
         <button type="button" aria-label={`Book ${event.name}`} disabled={!canBook || pending} onClick={openForm}
-          className="rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50">
+          className="evently-catalog-primary">
           Book
         </button>
       )}

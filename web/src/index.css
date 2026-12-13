@@ -308,3 +308,262 @@
     padding: 2rem;
   }
 }
+
+.evently-catalog {
+  container-type: inline-size;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.evently-catalog-heading,
+.evently-catalog-results,
+.evently-catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.evently-catalog-heading,
+.evently-catalog-results {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.evently-catalog-heading h1 {
+  font-size: 1.75rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.evently-filter-panel,
+.evently-catalog-feedback,
+.evently-event-card {
+  border: 1px solid var(--evently-border);
+  border-radius: 0.875rem;
+  background: #fff;
+}
+
+.evently-filter-panel,
+.evently-catalog-feedback {
+  padding: 1rem;
+}
+
+.evently-filter-panel {
+  margin-bottom: 1rem;
+}
+
+.evently-filter-panel legend {
+  margin-bottom: 0.65rem;
+  font-weight: 700;
+}
+
+.evently-filter-toggle {
+  display: none;
+}
+
+.evently-filter-fields,
+.evently-event-grid {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.evently-filter-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.evently-filter-fields input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #85799e;
+  border-radius: 0.5rem;
+  font-weight: 400;
+}
+
+.evently-catalog-actions,
+.evently-catalog-feedback button {
+  margin-top: 0.875rem;
+}
+
+.evently-catalog-primary,
+.evently-catalog-secondary,
+.evently-filter-toggle {
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--evently-violet);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.evently-catalog-primary {
+  background: var(--evently-violet);
+  color: #fff;
+}
+
+.evently-catalog-primary:not(:disabled):hover {
+  background: #472889;
+}
+
+.evently-catalog-primary:disabled {
+  border-color: #e0d9ec;
+  background: #e0d9ec;
+  color: #51456c;
+}
+
+.evently-catalog-secondary,
+.evently-filter-toggle {
+  color: var(--evently-violet);
+}
+
+.evently-catalog-secondary:hover,
+.evently-filter-toggle:hover {
+  background: var(--evently-lavender);
+}
+
+.evently-applied-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.875rem;
+}
+
+.evently-applied-filters li,
+.evently-event-artwork > span {
+  max-width: 100%;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #f0e8fe;
+  color: #382166;
+  font-size: 0.75rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.evently-catalog-results {
+  color: #51456c;
+  font-size: 0.875rem;
+}
+
+.evently-event-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.evently-event-artwork {
+  position: relative;
+  min-height: 7rem;
+  padding: 0.65rem;
+  border-radius: 0.8125rem 0.8125rem 0 0;
+  background: #e5dbf8;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.evently-event-artwork > span {
+  display: inline-block;
+}
+
+.evently-event-artwork::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--evently-event-cover, none) center / cover no-repeat;
+  content: '';
+}
+
+.evently-event-artwork-mark {
+  position: absolute;
+  z-index: -2;
+  right: 1.25rem;
+  bottom: 1.25rem;
+}
+
+.evently-event-artwork-mark .evently-ticket-mark {
+  margin: 1.3rem 1.25rem 1rem;
+  scale: 2.7;
+}
+
+.evently-event-content {
+  padding: 0.875rem 1rem 1rem;
+}
+
+.evently-event-code {
+  color: #51456c;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.evently-event-content h2 {
+  margin-block: 0.25rem 0.65rem;
+  font-size: 1.125rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.evently-event-details {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.65rem;
+  color: #51456c;
+  font-size: 0.875rem;
+}
+
+.evently-event-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.evently-event-price dd:first-of-type {
+  color: var(--evently-violet);
+  font-size: 1.125rem;
+  font-weight: 750;
+}
+
+.evently-sold-out,
+.evently-catalog-feedback [role='alert'] {
+  color: #922346;
+}
+
+@media (width < 48rem) {
+  .evently-filter-toggle {
+    display: inline-flex;
+  }
+
+  .evently-filter-panel :is(form, .evently-applied-filters) {
+    margin-block: 0.875rem 0;
+  }
+
+  .evently-filter-panel[data-expanded='false'] form {
+    display: none;
+  }
+}
+
+@container (min-width: 30rem) {
+  .evently-filter-fields,
+  .evently-event-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 59rem) {
+  .evently-event-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .evently-filter-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

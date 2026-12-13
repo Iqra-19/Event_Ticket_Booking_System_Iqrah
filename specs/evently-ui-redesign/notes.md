@@ -12,3 +12,9 @@
 - Red commit `bb04f41` recorded three expected failures for cross-links between the forms, duplicate registration submission, and retry feedback after a failed sign-in request.
 - All three focused cases and all 97 web tests passed after implementation. Typecheck and production build passed. Existing tests cover validation, duplicate email, generic credential rejection, payloads and redirects.
 - Chrome checks at 320 and 1440 CSS pixels verified visible keyboard focus, tab order to submit, required labels, linked errors and no horizontal overflow on both forms. Request behavior was tested with mocked API responses. The live walkthrough remains part of T012.
+
+## T003 — Catalog reads, filters and discovery
+
+- Red commit `5e4e18d` recorded the expected failures for search retry, validation feedback and the artwork fallback. All three cases and the full web suite of 100 tests passed after implementation. Typecheck and production build passed.
+- Chrome checks with fixture events at 320, 768 and 1440 CSS pixels confirmed one, two and three columns, mobile filter expansion, visible card details and disabled sold-out booking. An invalid cover image left the fallback and booking control usable. The repository has no approved category images, so the cards use the reference's ticket mark on a neutral field.
+- Existing tests verified all seven query keys, local date boundaries, filter draft behavior, stale responses, booking inventory changes and admin writes. The live API walkthrough is scheduled in T012.
