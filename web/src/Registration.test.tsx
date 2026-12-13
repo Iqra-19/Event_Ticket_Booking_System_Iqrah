@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from './App';
@@ -88,6 +88,33 @@ function submitRegistration(values: typeof validRegistration) {
   }
   fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 }
+
+it('Evently redesign T002 links registration and sign-in in both directions', () => {
+  const fetchApi = openRegistration();
+
+  fireEvent.click(screen.getByRole('link', { name: 'Sign in' }));
+  expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('link', { name: 'Create an account' }));
+  expect(screen.getByRole('heading', { name: 'Create an account' })).toBeTruthy();
+  expect(fetchApi).not.toHaveBeenCalled();
+});
+
+it('Evently redesign T002 sends only one registration while a request is pending', async () => {
+  let respond!: (response: Response) => void;
+  const request = new Promise<Response>((resolve) => { respond = resolve; });
+  const fetchApi = openRegistration(vi.fn().mockReturnValue(request));
+  const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Create account' });
+  submitRegistration(validRegistration);
+  await waitFor(() => expect(fetchApi).toHaveBeenCalledOnce());
+
+  expect(submit.disabled).toBe(true);
+  await act(async () => { fireEvent.submit(submit.form!); });
+  expect(fetchApi).toHaveBeenCalledOnce();
+  expect(submit.disabled).toBe(true);
+
+  respond(new Response(null, { status: 201 }));
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+});
 
 it('T007 shows required errors for all empty fields and stays on registration', async () => {
   const fetchApi = openRegistration();

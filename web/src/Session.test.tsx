@@ -95,6 +95,20 @@ it('T020 replaces a signed-out dashboard visit with sign-in', async () => {
   expect(fetchApi).not.toHaveBeenCalled();
 });
 
+it('Evently redesign T002 keeps entered credentials and allows retry after a failed request', async () => {
+  const fetchApi = vi.fn()
+    .mockRejectedValueOnce(new Error('Network unavailable'))
+    .mockResolvedValueOnce(Response.json({ token: mockToken, user: demoUser }))
+    .mockResolvedValueOnce(Response.json({ user: demoUser }));
+  openApp('/login', fetchApi);
+  submitLogin();
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Unable to sign in. Try again.');
+  expect(screen.getByLabelText('Email')).toHaveProperty('value', validLogin.email);
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeTruthy();
+});
+
 it('T023 shows rejected credentials and leaves the session signed out', async () => {
   const fetchApi = vi.fn().mockResolvedValue(Response.json({
     error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' },
