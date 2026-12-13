@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { object, string } from 'yup';
 import AuthLayout from '../layouts/AuthLayout';
+import { authForm, authInput, authLabel, authSubmit, fieldError, submissionError as submissionErrorClass } from '../lib/authClasses';
 import { useAuthSubmission } from '../hooks/useAuthSubmission';
 
 const initialValues = { email: '', password: '' };
@@ -59,24 +60,24 @@ export default function Login({ onSignIn }: { onSignIn: (token: string) => void 
     <AuthLayout title="Sign in" switchPrompt="New to Evently?" switchTo="/register" switchLabel="Create an account">
       <Formik initialValues={initialValues} validationSchema={loginSchema} onSubmit={submit}>
         {({ isSubmitting, touched, errors }) => (
-          <Form noValidate className="evently-auth-form">
+          <Form noValidate className={authForm}>
             {loginFields.map(({ name, label, type, autoComplete }) => {
               const message = touched[name] && errors[name];
               const errorId = `login-${name}-error`;
               return (
                 <div key={name}>
-                  <label>
+                  <label className={authLabel}>
                     {label}
-                    <Field name={name} type={type} autoComplete={autoComplete} required
+                    <Field name={name} type={type} autoComplete={autoComplete} required className={authInput}
                       aria-invalid={message ? true : undefined}
                       aria-describedby={message ? errorId : undefined} />
                   </label>
-                  {message && <p id={errorId} role="alert" className="evently-field-error">{message}</p>}
+                  {message && <p id={errorId} role="alert" className={fieldError}>{message}</p>}
                 </div>
               );
             })}
-            {submissionError && <p role="alert" className="evently-auth-error">{submissionError}</p>}
-            <button type="submit" disabled={pending || isSubmitting}>
+            {submissionError && <p role="alert" className={submissionErrorClass}>{submissionError}</p>}
+            <button type="submit" className={authSubmit} disabled={pending || isSubmitting}>
               {pending ? 'Signing in…' : 'Sign in'}
             </button>
           </Form>

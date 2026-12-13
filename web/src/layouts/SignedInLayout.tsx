@@ -6,6 +6,12 @@ import type { EventSession } from '../lib/eventWrite';
 
 type Props = EventSession & { onSignOut: () => void };
 
+// Navigation links stack in a three-column strip on narrow screens and become a left-aligned list from md up.
+const navLink =
+  'flex min-h-11 items-center justify-center rounded-control px-0.5 py-[0.4rem] text-center text-[0.825rem] font-semibold leading-[1.3] text-inherit not-aria-[current=page]:hover:bg-[#41345f] aria-[current=page]:bg-violet md:justify-start md:px-[0.65rem] md:text-left md:text-[0.875rem]';
+const accountButton =
+  'flex min-h-11 items-center rounded-control px-[0.65rem] py-[0.4rem] text-[0.875rem] font-semibold leading-[1.3] text-inherit hover:bg-[#41345f]';
+
 export default function SignedInLayout({ onSignOut, ...session }: Props) {
   const { state } = useLocation();
   const discovery = Boolean(useMatch('/events'));
@@ -30,40 +36,40 @@ function SignedInShell({ onSignOut, showProfileFeedback, creationFilters }: Pick
   const canManage = useCanManageEvents();
 
   return (
-    <div className="evently-shell">
-      <a className="evently-skip-link" href="#evently-content">Skip to content</a>
-      <header className="evently-sidebar">
+    <div className="min-h-screen bg-lavender text-ink md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+      <a className="fixed left-2 top-2 z-[2] -translate-y-[150%] rounded-control bg-white px-4 py-[0.65rem] text-ink focus:translate-y-0" href="#main-content">Skip to content</a>
+      <header className="flex flex-col gap-3 bg-plum p-4 text-white md:sticky md:top-0 md:min-h-screen md:gap-6 md:self-start [&_:focus-visible]:outline-[#e7daff]">
         <EventlyWordmark to="/dashboard" />
-        <nav aria-label="Main navigation" className="evently-navigation">
-          <NavLink to="/dashboard">Dashboard</NavLink>
-          <NavLink to="/events" end>Browse events</NavLink>
-          <NavLink to="/bookings">My Bookings</NavLink>
+        <nav aria-label="Main navigation" className="grid grid-cols-3 gap-1 md:grid-cols-1">
+          <NavLink className={navLink} to="/dashboard">Dashboard</NavLink>
+          <NavLink className={navLink} to="/events" end>Browse events</NavLink>
+          <NavLink className={navLink} to="/bookings">My Bookings</NavLink>
           {canManage && (
             <>
-              <NavLink to="/events/manage">Manage events</NavLink>
-              <NavLink to="/events/new" state={{ filters: creationFilters } satisfies CatalogNavigation}>Add event</NavLink>
+              <NavLink className={navLink} to="/events/manage">Manage events</NavLink>
+              <NavLink className={navLink} to="/events/new" state={{ filters: creationFilters } satisfies CatalogNavigation}>Add event</NavLink>
             </>
           )}
         </nav>
-        <div className="evently-account">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-t border-[#5e5077] pt-[0.65rem] text-[0.875rem] md:mt-auto md:grid md:justify-stretch">
           {profile.status === 'ready' && (
-            <div className="evently-account-info">
+            <div className="grid min-w-0 flex-1 [overflow-wrap:anywhere]">
               <strong>{profile.user.name}</strong>
-              {!adminAccessRevoked && <span className="evently-account-role">{profile.user.role}</span>}
-              <span className="evently-account-email">{profile.user.email}</span>
+              {!adminAccessRevoked && <span className="text-[0.8125rem] capitalize text-[#e0d4f4]">{profile.user.role}</span>}
+              <span className="text-[0.8125rem] text-[#e0d4f4]">{profile.user.email}</span>
             </div>
           )}
           {showProfileFeedback && profile.status === 'loading' && <p role="status">Loading profile…</p>}
           {showProfileFeedback && profile.status === 'error' && (
             <div>
               <p role="alert">Unable to load your profile.</p>
-              <button type="button" onClick={retry}>Retry profile</button>
+              <button type="button" className={accountButton} onClick={retry}>Retry profile</button>
             </div>
           )}
-          <button type="button" onClick={onSignOut}>Sign out</button>
+          <button type="button" className={accountButton} onClick={onSignOut}>Sign out</button>
         </div>
       </header>
-      <div className="evently-workspace" id="evently-content" tabIndex={-1}>
+      <div className="min-w-0" id="main-content" tabIndex={-1}>
         <Outlet />
       </div>
     </div>

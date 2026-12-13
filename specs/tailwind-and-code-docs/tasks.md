@@ -36,7 +36,7 @@ Convert `AuthLayout`, `SignedInLayout`, `EventlyWordmark`, `Login` and `Registra
 
 **Verify** — Add the five files to the guard and run `npm test -- test/styling.test.tsx` for Red, then Green after migration. Run `npm test -- src/App.test.tsx src/Session.test.tsx src/Registration.test.tsx` and then the full suite unchanged. Compare sign-in, registration and the shell against the baseline at 320 and 1440 CSS pixels, including visible focus.
 
-- [ ] Layouts and authentication migrated.
+- [x] Layouts and authentication migrated. [T002 evidence](notes.md#t002--layouts-wordmark-and-authentication)
 
 ### T003 — Migrate catalog components and discovery
 
