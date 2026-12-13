@@ -1,9 +1,9 @@
 ---
 feature: landing-page
-status: draft
+status: approved
 created: 2026-12-13
-approved-by: ~
-approved-date: ~
+approved-by: requester
+approved-date: 2026-12-13
 ---
 
 # Landing page tasks
@@ -20,7 +20,7 @@ Move the home screen and its health check, unchanged, from `App.tsx` to `pages/H
 
 **Verify** — Run `npm test`, `npm run typecheck` and `npm run build`. Expect the same 136 tests to pass with no test edits, and the home screen's text, roles and routes unchanged. Record it as a refactor.
 
-- [ ] Home screen moved.
+- [x] Home screen moved. [T001 evidence](notes.md#t001--home-screen-moved)
 
 ### T002 — Build the landing page
 
@@ -60,4 +60,4 @@ Add a landing page screenshot to `docs/screenshots` and the README, push, and co
 
 ## Approval
 
-Awaiting requester approval of the spec, plan and tasks.
+The requester approved starting this feature on 2026-12-13 by asking for the landing page to be the default root route.

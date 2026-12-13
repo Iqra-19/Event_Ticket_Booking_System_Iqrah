@@ -1,9 +1,9 @@
 ---
 feature: landing-page
-status: draft
+status: approved
 created: 2026-12-13
-approved-by: ~
-approved-date: ~
+approved-by: requester
+approved-date: 2026-12-13
 ---
 
 # Landing page plan

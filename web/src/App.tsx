@@ -1,53 +1,17 @@
 // Application shell: public routes (home, register, sign in) and the signed-in routes behind a session guard.
 // The access token lives in sessionStorage, so a session belongs to one browser tab and ends when it closes.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { useCallback, useRef, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import SignedInLayout from './layouts/SignedInLayout';
 import Registration from './pages/Registration';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Events from './pages/Events';
+import Home from './pages/Home';
 import EventCreatePage from './pages/EventCreatePage';
 import ManageEvents from './pages/ManageEvents';
 import MyBookings from './pages/MyBookings';
-
-// Landing page. When an API address is configured it also checks the health endpoint and reports whether the API
-// is reachable.
-function Home() {
-  const [connectionStatus, setConnectionStatus] = useState<'pending' | 'connected' | 'failed'>('pending');
-
-  useEffect(() => {
-    const baseUrl = import.meta.env.VITE_API_BASE_URL;
-    if (!baseUrl) return;
-
-    fetch(`${baseUrl.replace(/\/+$/, '')}/api/health`, { method: 'GET' })
-      .then(async (response) => {
-        if (!response.ok) {
-          setConnectionStatus('failed');
-          return;
-        }
-
-        const health = await response.json();
-        if (health?.status === 'ok') {
-          setConnectionStatus('connected');
-        }
-      })
-      .catch(() => {
-        setConnectionStatus('failed');
-      });
-  }, []);
-
-  return (
-    <main>
-      <h1>Event Ticket Booking</h1>
-      {connectionStatus === 'connected' && <p>API connected</p>}
-      {connectionStatus === 'failed' && <p role="alert">Unable to connect to the API</p>}
-      <Link className="underline" to="/register">Create an account</Link>
-      <Link className="ml-4 underline" to="/login">Sign in</Link>
-    </main>
-  );
-}
 
 // sessionStorage (not localStorage) keeps the token per tab and out of long-lived browser storage.
 const sessionKey = 'event-ticket-booking.access-token';
@@ -83,6 +47,8 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/" element={<Home />} />
+      {/* Unknown addresses fall back to the landing page, as they always have. */}
       <Route path="*" element={<Home />} />
       <Route path="/register" element={<Registration />} />
       <Route path="/login" element={<Login onSignIn={updateSession} />} />

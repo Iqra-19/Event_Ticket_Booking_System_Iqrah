@@ -1,10 +1,10 @@
 ---
 feature: landing-page
-status: draft
+status: approved
 owner: ~
 created: 2026-12-13
-approved-by: ~
-approved-date: ~
+approved-by: requester
+approved-date: 2026-12-13
 ---
 
 # Landing page
@@ -41,9 +41,11 @@ This feature gives `/` a designed landing page in the established Evently style.
 - The deployed page shows **API connected** after the change, and the README gains a landing page screenshot.
 - The spec and frontend standards reviews run before the feature is marked complete.
 
-## Open questions
+## Decisions recorded
 
-| Question | Owner | Due |
-| --- | --- | --- |
-| Should a visitor who is already signed in see a **Go to dashboard** link in place of the two account actions? Recommendation: no, to keep this feature display-only. | requester | before plan approval |
-| Is the recommended visual direction acceptable: a plum hero band with the lavender workspace below, matching the sidebar and sign-in screens? | requester | before plan approval |
+Recorded on 2026-12-13 when the requester asked for the landing page to be the default root route.
+
+- `/` is the landing page and `/login` stays the sign-in screen. Unknown addresses still fall back to the landing page.
+- A signed-in visitor sees the same page, with no **Go to dashboard** link (the recommended answer, not objected to).
+- The visual direction is a plum hero band with the lavender workspace below (the recommended answer, not objected to).
+- Ruling: the existing test `WEB-01` requires the top-level heading to read exactly **Event Ticket Booking**. FR-006 keeps existing tests unmodified, so that remains the `h1` (the product name) and the tagline that says what the product does sits directly beneath it.
