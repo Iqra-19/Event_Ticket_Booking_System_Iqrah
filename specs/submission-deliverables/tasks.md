@@ -84,7 +84,7 @@ The requester creates the Railway API service (root `api`) and the Vercel projec
 
 **Verify** — The Railway health endpoint reports ok. The Vercel app loads and a direct link and a refresh stay on the page. CORS allows only the Vercel origin. Demo admin and customer sign in, one booking and cancellation complete, and the live URLs are recorded in the notes.
 
-- [ ] Live deployment verified.
+- [ ] Live deployment verified. API on Railway is live and verified; the Vercel frontend and the CORS origin are still to do. [T006 progress](notes.md#t006--deployment-in-progress)
 
 ## Documentation and submission
 
