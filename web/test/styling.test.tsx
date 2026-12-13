@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 
-const source = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+// Tests run from web/, so source paths resolve against the working directory.
+const source = (path: string) => readFileSync(resolve(process.cwd(), 'src', path), 'utf8');
 
 // Files whose styling has moved to Tailwind utilities. Each migration task adds its files here.
 const migrated: string[] = [];

@@ -1,9 +1,9 @@
 ---
 feature: tailwind-and-code-docs
-status: draft
+status: approved
 created: 2026-12-13
-approved-by: ~
-approved-date: ~
+approved-by: requester
+approved-date: 2026-12-13
 ---
 
 # Tailwind styling and code documentation tasks
@@ -22,7 +22,7 @@ Capture the baseline: customer and admin at 320, 768 and 1440 CSS pixels for sig
 
 **Verify** — Run `npm test -- test/styling.test.tsx`: Red before the tokens exist, Green after. Run `npm test`, `npm run typecheck` and `npm run build` and expect no change in results (129 passing). Confirm the baseline set of captures exists and the app looks identical.
 
-- [ ] Tokens, guard scaffold and baseline verified.
+- [x] Tokens, guard scaffold and baseline verified. [T001 evidence](notes.md#t001--theme-tokens-guard-and-baseline)
 
 ## Component migration
 
@@ -140,4 +140,4 @@ Run all checks in both packages. Capture the full screen set again for both role
 
 ## Approval
 
-Awaiting requester approval of this task breakdown.
+The requester approved starting implementation of this feature, beginning with T001, in this conversation on 2026-12-13.

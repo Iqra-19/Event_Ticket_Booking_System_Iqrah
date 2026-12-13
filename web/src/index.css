@@ -1,5 +1,26 @@
 @import 'tailwindcss';
 
+/* Evently design tokens. Utilities such as bg-plum, text-violet and rounded-panel come from these. */
+@theme {
+  --color-plum: #272044;
+  --color-violet: #5b35af;
+  --color-violet-dark: #472889;
+  --color-lavender: #f3f1fa;
+  --color-ink: #20173d;
+  --color-muted: #51456c;
+  --color-line: #ddd5f2;
+  --color-line-strong: #85799e;
+  --color-tint: #eee6fb;
+  --color-success: #20582f;
+  --color-success-tint: #e5f4e9;
+  --color-danger: #922346;
+  --color-danger-dark: #7a1c39;
+  --color-danger-tint: #fbe5eb;
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 0.875rem;
+}
+
 .evently-shell,
 .evently-auth {
   --evently-plum: #272044;
