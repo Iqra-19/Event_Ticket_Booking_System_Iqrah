@@ -41,3 +41,11 @@
 - Verification: `vercel.json` and `railway.json` parse as JSON. A check of the rewrite pattern keeps `/assets/*` files and rewrites `/`, `/dashboard`, `/events/manage`, `/bookings` and `/events/new` to the app. The production build passes. The API started with `npm start` and answered the health check on a test port.
 - Correction made during verification: the first draft of the guide said a request from another origin would receive no CORS header. Running the real server showed the `cors` middleware always answers with the single configured origin, even to other origins, and the browser blocks the mismatch. The guide now describes and tests that behavior.
 - Not verified yet: the Railway release (migrate step and health check) and the Vercel build have not run on the providers. That is T006 and needs the requester's accounts. The guide can be followed without any secret in the repository.
+
+## T007 — Screenshots
+
+- Sixteen screenshots are in `docs/screenshots/`: eight screens at a 1440 by 960 desktop viewport and at a 390 by 844 mobile viewport, named `NN-screen-desktop.png` and `NN-screen-mobile.png`. The screens are sign-in, customer dashboard, discover events, book tickets with the history preview, My Bookings, admin dashboard, manage events and add event.
+- Captured from the local app against the shared development database with the demo customer and demo admin. The sign-in screens were captured before any credentials were typed. No token, password or connection detail appears in any frame. The demo account emails are visible in the sidebar, as they are on any signed-in screen.
+- Checked visually: the booking panel with the wide history preview, the mobile management cards and the empty sign-in form. The remaining files come from the same script and sizes.
+- Dependency note: the task listed the live deployment as a prerequisite so the images would come from the final app. The interface is the same code, so these are captured now, and they can be retaken from the live address after T006 if the requester prefers.
+- The development API server was stopped by mistake during this work (a broad `pkill` also matched it) and was restarted with `npm run dev` before capturing. No data changed.

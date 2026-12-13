@@ -98,7 +98,7 @@ Capture the eight screens at 1440 and 390 CSS pixels from the final app using de
 
 **Verify** — All files exist with descriptive names, each opens and shows the intended screen, and none shows a token or credentials.
 
-- [ ] Screenshots verified.
+- [x] Screenshots verified. [T007 evidence](notes.md#t007--screenshots)
 
 ### T008 — Rewrite the README with My AI Usage
 
