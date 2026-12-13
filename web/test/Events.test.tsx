@@ -66,6 +66,7 @@ function sessionFetch() {
     .mockResolvedValueOnce(Response.json({ token: 'new-token', user }));
   const profile = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve(Response.json({ user })));
   const catalog = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+  const history = vi.fn(async () => Response.json({ bookings: [] }));
   const write = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
   const fetchApi = (url: RequestInfo | URL, init?: RequestInit) => {
     const address = String(url);
@@ -73,7 +74,9 @@ function sessionFetch() {
       case '/api/health': return Promise.resolve(Response.json({ status: 'ok' }));
       case '/api/auth/login': return login();
       case '/api/auth/me': return profile(address, init);
-      case '/api/bookings/me': return Promise.resolve(Response.json({ bookings: [] }));
+      case '/api/bookings/me':
+        return screen.queryByLabelText('Current route')?.textContent === '/events'
+          ? history() : Promise.resolve(Response.json({ bookings: [] }));
       case '/api/events':
         if (init?.method === 'POST') return write(address, init);
         if (screen.queryByLabelText('Current route')?.textContent === '/dashboard') {
@@ -83,8 +86,110 @@ function sessionFetch() {
       default: return init?.method && init.method !== 'GET' ? write(address, init) : catalog(address, init);
     }
   };
-  return { fetchApi, profile, catalog, write };
+  return { fetchApi, profile, catalog, history, write };
 }
+
+it('Evently redesign T008 steps quantities and keeps large INR estimates exact', async () => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  const { fetchApi, catalog } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({
+    events: [{ ...event, availableSeats: 2_147_483_647, ticketPrice: '21474836.47' }],
+  }));
+  openApp('/events', fetchApi);
+  fireEvent.click(await screen.findByRole('button', { name: `Book ${event.name}` }));
+
+  const panel = within(screen.getByRole('region', { name: 'Book tickets' }));
+  const less = panel.getByRole<HTMLButtonElement>('button', { name: 'Decrease tickets' });
+  const more = panel.getByRole<HTMLButtonElement>('button', { name: 'Increase tickets' });
+  const quantity = panel.getByRole<HTMLInputElement>('spinbutton', { name: 'Tickets' });
+  expect(less.disabled).toBe(true);
+  fireEvent.click(more);
+  expect(quantity.value).toBe('2');
+  fireEvent.click(less);
+  expect(quantity.value).toBe('1');
+  fireEvent.change(quantity, { target: { value: '2147483647' } });
+  expect(more.disabled).toBe(true);
+  const estimate = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR' })
+    .formatToParts(46_116_860_141_324_206n).map((part) => part.type === 'fraction' ? '09' : part.value).join('');
+  expect(panel.getByText(`Estimated total: ${estimate}`)).toBeTruthy();
+});
+
+it('Evently redesign T008 retains the booked event and refreshes three history rows after success', async () => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  const { fetchApi, catalog, history, write } = sessionFetch();
+  const receipt = (name: string, index: number) => ({
+    id: String(index), eventName: name, venue: event.venue, startsAt: event.startsAt, tickets: 1,
+    totalPrice: '125.50', bookedAt: '2026-12-12T10:00:00Z', status: 'confirmed',
+  });
+  const past = ['First reservation', 'Second reservation', 'Third reservation', 'Fourth reservation'].map(receipt);
+  history.mockResolvedValueOnce(Response.json({ bookings: past }))
+    .mockResolvedValueOnce(Response.json({ bookings: [receipt(event.name, 4), ...past] }));
+  catalog.mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }))
+    .mockResolvedValueOnce(Response.json({ events: [] }));
+  const pending = deferResponse();
+  write.mockReturnValueOnce(pending.promise);
+  openApp('/events', fetchApi);
+  fireEvent.click(await screen.findByRole('button', { name: `Book ${event.name}` }));
+
+  const panel = within(screen.getByRole('region', { name: 'Book tickets' }));
+  const preview = await screen.findByRole('list', { name: 'Recent bookings' });
+  expect(within(preview).getAllByRole('heading').map((heading) => heading.textContent)).toEqual(past.slice(0, 3).map((row) => row.eventName));
+  fireEvent.click(panel.getByRole('button', { name: 'Confirm booking' }));
+  submitSearch('Another event');
+  expect(await screen.findByText('No events match your filters.')).toBeTruthy();
+  await act(async () => { pending.resolve(Response.json({ booking: { totalPrice: '130.00' }, availableSeats: 4 }, { status: 201 })); });
+
+  const refreshed = await screen.findByRole('list', { name: 'Recent bookings' });
+  expect(within(refreshed).getAllByRole('heading').map((heading) => heading.textContent))
+    .toEqual([event.name, 'First reservation', 'Second reservation']);
+  expect(panel.getByText(event.name)).toBeTruthy();
+  expect(panel.getByText(/Booking confirmed/)).toBeTruthy();
+  expect(panel.getByText('4 seats available after booking.')).toBeTruthy();
+  expect(panel.getByRole('link', { name: 'View My Bookings' }).getAttribute('href')).toBe('/bookings');
+  expect(history).toHaveBeenCalledTimes(2);
+});
+
+it('Evently redesign T008 keeps booking usable when recent history fails and restores focus on dismissal', async () => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  const { fetchApi, catalog, history, write } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }))
+    .mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }));
+  history.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  openApp('/events', fetchApi);
+  await screen.findByRole('button', { name: `Book ${event.name}` });
+  submitSearch('Jazz');
+  const trigger = await screen.findByRole('button', { name: `Book ${event.name}` });
+  fireEvent.click(trigger);
+  expect(await screen.findByText('Unable to load recent bookings.')).toBeTruthy();
+  const panel = within(screen.getByRole('region', { name: 'Book tickets' }));
+  expect(panel.getByRole('button', { name: 'Confirm booking' })).toHaveProperty('disabled', false);
+  expect(panel.getByRole('link', { name: 'View My Bookings' }).getAttribute('href')).toBe('/bookings');
+  fireEvent.keyDown(panel.getByRole('button', { name: 'Cancel' }), { key: 'Escape' });
+
+  expect(screen.queryByRole('region', { name: 'Book tickets' })).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  expect(screen.getByLabelText('Event name')).toHaveProperty('value', 'Jazz');
+  expect(catalog).toHaveBeenCalledTimes(2);
+  expect(write).not.toHaveBeenCalled();
+});
+
+it('Evently redesign T008 blocks confirmation while the panel stays open at the event start', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.parse(event.startsAt) - 50);
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  const { fetchApi, catalog, write } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 5 }] }));
+  await act(async () => { openApp('/events', fetchApi); });
+  fireEvent.click(screen.getByRole('button', { name: `Book ${event.name}` }));
+  const panel = within(screen.getByRole('region', { name: 'Book tickets' }));
+  const confirm = panel.getByRole<HTMLButtonElement>('button', { name: 'Confirm booking' });
+  expect(confirm.disabled).toBe(false);
+  await act(async () => { vi.advanceTimersByTime(50); });
+  expect(confirm.disabled).toBe(true);
+  expect(panel.getByText('This event has started.')).toBeTruthy();
+  fireEvent.submit(confirm.form!);
+  expect(write).not.toHaveBeenCalled();
+});
 
 it('T005 renders all catalog fields from the authenticated event list', async () => {
   const { fetchApi, catalog } = sessionFetch();
