@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { BrowserRouter, Link, MemoryRouter, useLocation, useNavigationType } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from './App';
@@ -43,6 +43,48 @@ function openApp(path: string, fetchApi = vi.fn().mockResolvedValue(Response.jso
     </MemoryRouter>,
   );
 }
+
+it('Evently redesign T001 shares the account profile across dashboard and booking history', async () => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', mockToken);
+  const fetchApi = vi.fn()
+    .mockResolvedValueOnce(Response.json({ user: demoUser }))
+    .mockResolvedValueOnce(Response.json({ bookings: [] }));
+  openApp('/dashboard', fetchApi);
+
+  const navigation = screen.getByRole('navigation', { name: 'Main navigation' });
+  expect(within(navigation).getByRole('link', { name: 'Dashboard' }).getAttribute('aria-current')).toBe('page');
+  await screen.findByText(demoUser.name);
+  fireEvent.click(within(navigation).getByRole('link', { name: 'My Bookings' }));
+
+  expect(await screen.findByRole('heading', { name: 'My Bookings' })).toBeTruthy();
+  expect(await screen.findByText('You have no bookings yet.')).toBeTruthy();
+  expect(screen.getByText(demoUser.name)).toBeTruthy();
+  expect(within(navigation).getByRole('link', { name: 'My Bookings' }).getAttribute('aria-current')).toBe('page');
+  expect(within(navigation).getByRole('link', { name: 'Dashboard' }).hasAttribute('aria-current')).toBe(false);
+  expect(fetchApi.mock.calls.map(([url]) => url)).toEqual([
+    `${apiBase}/api/auth/me`, `${apiBase}/api/bookings/me`,
+  ]);
+});
+
+it('Evently redesign T001 keeps navigation available and retries a failed profile read', async () => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', mockToken);
+  const fetchApi = vi.fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ user: demoUser }));
+  openApp('/dashboard', fetchApi);
+
+  const navigation = screen.getByRole('navigation', { name: 'Main navigation' });
+  expect(within(navigation).getByRole('link', { name: 'Browse events' }).getAttribute('href')).toBe('/events');
+  expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Unable to load your profile.');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry profile' }));
+
+  expect(await screen.findByText(demoUser.name)).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(fetchApi).toHaveBeenCalledTimes(2);
+  expect(fetchApi).toHaveBeenLastCalledWith(`${apiBase}/api/auth/me`, expect.objectContaining({
+    headers: { Authorization: `Bearer ${mockToken}` },
+  }));
+});
 
 it('T020 replaces a signed-out dashboard visit with sign-in', async () => {
   const fetchApi = vi.fn().mockResolvedValue(Response.json({ status: 'ok' }));
