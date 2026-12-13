@@ -24,3 +24,9 @@
 - Red commit `b05d7c1` recorded the expected failure for the missing history retry. The empty-state navigation test passed on the baseline and was retained as coverage.
 - Both focused tests and all 102 web tests passed. Typecheck and production build passed. Existing tests verified live start-time eligibility, a retained cancellation row, the original POST contract and current versus superseded session behavior.
 - Chrome checks with mocked history at 320, 768 and 1440 CSS pixels verified retry, status labels, eligibility, long-name wrapping and the largest supported stored total on one line. The live walkthrough is scheduled in T012.
+
+## T005 — Customer dashboard
+
+- Red commit `a774028` recorded the expected failures for missing counts, upcoming preview, and independent resource recovery. All three focused cases and all 105 web tests passed after implementation. Typecheck and production build passed.
+- Chrome checks with API fixtures at 320 and 1440 CSS pixels verified two and four count columns, all four counts, the first three events in catalog order, and the discovery link. A simulated catalog failure kept the booking counts and navigation usable. The live walkthrough is scheduled in T012.
+- The dashboard uses the signed-in profile and the existing catalog and personal booking history endpoints. It uses the neutral ticket artwork from discovery for event previews.

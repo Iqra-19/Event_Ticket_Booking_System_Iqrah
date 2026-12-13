@@ -48,6 +48,8 @@ it('Evently redesign T001 shares the account profile across dashboard and bookin
   window.sessionStorage.setItem('event-ticket-booking.access-token', mockToken);
   const fetchApi = vi.fn()
     .mockResolvedValueOnce(Response.json({ user: demoUser }))
+    .mockResolvedValueOnce(Response.json({ events: [] }))
+    .mockResolvedValueOnce(Response.json({ bookings: [] }))
     .mockResolvedValueOnce(Response.json({ bookings: [] }));
   openApp('/dashboard', fetchApi);
 
@@ -62,7 +64,7 @@ it('Evently redesign T001 shares the account profile across dashboard and bookin
   expect(within(navigation).getByRole('link', { name: 'My Bookings' }).getAttribute('aria-current')).toBe('page');
   expect(within(navigation).getByRole('link', { name: 'Dashboard' }).hasAttribute('aria-current')).toBe(false);
   expect(fetchApi.mock.calls.map(([url]) => url)).toEqual([
-    `${apiBase}/api/auth/me`, `${apiBase}/api/bookings/me`,
+    `${apiBase}/api/auth/me`, `${apiBase}/api/events`, `${apiBase}/api/bookings/me`, `${apiBase}/api/bookings/me`,
   ]);
 });
 
@@ -70,7 +72,9 @@ it('Evently redesign T001 keeps navigation available and retries a failed profil
   window.sessionStorage.setItem('event-ticket-booking.access-token', mockToken);
   const fetchApi = vi.fn()
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
-    .mockResolvedValueOnce(Response.json({ user: demoUser }));
+    .mockResolvedValueOnce(Response.json({ user: demoUser }))
+    .mockResolvedValueOnce(Response.json({ events: [] }))
+    .mockResolvedValueOnce(Response.json({ bookings: [] }));
   openApp('/dashboard', fetchApi);
 
   const navigation = screen.getByRole('navigation', { name: 'Main navigation' });
@@ -80,8 +84,9 @@ it('Evently redesign T001 keeps navigation available and retries a failed profil
 
   expect(await screen.findByText(demoUser.name)).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
-  expect(fetchApi).toHaveBeenCalledTimes(2);
-  expect(fetchApi).toHaveBeenLastCalledWith(`${apiBase}/api/auth/me`, expect.objectContaining({
+  const profileReads = fetchApi.mock.calls.filter(([url]) => url === `${apiBase}/api/auth/me`);
+  expect(profileReads).toHaveLength(2);
+  expect(profileReads[1][1]).toEqual(expect.objectContaining({
     headers: { Authorization: `Bearer ${mockToken}` },
   }));
 });

@@ -148,6 +148,7 @@
 }
 
 .evently-dashboard {
+  container-type: inline-size;
   max-width: 84rem;
   margin-inline: auto;
   padding: 1.5rem 1rem;
@@ -168,6 +169,103 @@
   font-size: 1.2rem;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.evently-dashboard-summary {
+  margin-block: 1rem 1.5rem;
+}
+
+.evently-dashboard-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.evently-dashboard-count {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--evently-border);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.evently-dashboard-count dt {
+  color: #51456c;
+  font-size: 0.875rem;
+}
+
+.evently-dashboard-count dd {
+  color: var(--evently-violet);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.evently-dashboard-count[data-status='confirmed'] dd {
+  color: #20582f;
+}
+
+.evently-dashboard-count[data-status='cancelled'] dd {
+  color: #8b2746;
+}
+
+.evently-dashboard-count dd.evently-dashboard-count-state {
+  color: #51456c;
+  font-size: 0.875rem;
+}
+
+.evently-dashboard-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.evently-dashboard-section-heading h2 {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.evently-dashboard-section-heading a {
+  color: var(--evently-violet);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.evently-dashboard-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--evently-border);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.evently-dashboard-summary .evently-dashboard-feedback {
+  margin-top: 0.75rem;
+}
+
+.evently-dashboard-feedback [role='alert'] {
+  color: #922346;
+}
+
+@container (min-width: 34rem) {
+  .evently-dashboard-counts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .evently-auth {
@@ -501,7 +599,7 @@
   font-weight: 700;
 }
 
-.evently-event-content h2 {
+.evently-event-content :is(h2, h3) {
   margin-block: 0.25rem 0.65rem;
   font-size: 1.125rem;
   font-weight: 750;

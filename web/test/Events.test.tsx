@@ -62,6 +62,13 @@ function sessionFetch() {
     switch (new URL(address).pathname) {
       case '/api/auth/login': return login();
       case '/api/auth/me': return profile(address, init);
+      case '/api/bookings/me': return Promise.resolve(Response.json({ bookings: [] }));
+      case '/api/events':
+        if (init?.method === 'POST') return write(address, init);
+        if (screen.queryByLabelText('Current route')?.textContent === '/dashboard') {
+          return Promise.resolve(Response.json({ events: [] }));
+        }
+        return catalog(address, init);
       default: return init?.method && init.method !== 'GET' ? write(address, init) : catalog(address, init);
     }
   };

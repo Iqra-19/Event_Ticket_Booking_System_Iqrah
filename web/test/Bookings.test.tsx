@@ -28,6 +28,12 @@ function historyFetch() {
     switch (new URL(address).pathname) {
       case '/api/auth/login': return Promise.resolve(Response.json({ token: 'new-token', user }));
       case '/api/auth/me': return Promise.resolve(Response.json({ user }));
+      case '/api/events': return Promise.resolve(Response.json({ events: [] }));
+      case '/api/bookings/me':
+        if (screen.queryByRole('heading', { name: 'Dashboard', level: 1 })) {
+          return Promise.resolve(Response.json({ bookings: [] }));
+        }
+        return history(address, init);
       default: return init?.method === 'POST' ? cancel(address, init) : history(address, init);
     }
   };

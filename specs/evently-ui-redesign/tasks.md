@@ -72,7 +72,7 @@ Build the welcome band, four counts and next-three-event preview. Use the resolv
 
 **Verify** — Run `npm test -- -t "Evently redesign T005"`. Expect all four counts to match returned data, upcoming previews to follow catalog order, zero to reflect a successful empty result, and a failed resource to leave the other section and navigation usable. Check count wrapping and the event preview at 320 and 1440 CSS pixels.
 
-- [ ] Customer dashboard verified.
+- [x] Customer dashboard verified. [T005 evidence](notes.md#t005--customer-dashboard)
 
 ### T006 — Add the verified admin management route and catalog
 

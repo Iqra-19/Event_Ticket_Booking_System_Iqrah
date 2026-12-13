@@ -4,7 +4,12 @@ import type { CatalogEvent } from './useCatalog';
 
 const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-export default function EventCard({ event, children }: { event: CatalogEvent; children?: ReactNode }) {
+export default function EventCard({ event, children, headingLevel = 2 }: {
+  event: CatalogEvent;
+  children?: ReactNode;
+  headingLevel?: 2 | 3;
+}) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
   return (
     <li className="evently-event-card">
       <div className="evently-event-artwork">
@@ -15,7 +20,7 @@ export default function EventCard({ event, children }: { event: CatalogEvent; ch
       </div>
       <div className="evently-event-content">
         <p className="evently-event-code">{event.eventCode}</p>
-        <h2>{event.name}</h2>
+        <Heading>{event.name}</Heading>
         <dl className="evently-event-details">
           <dt>Venue</dt><dd>{event.venue}</dd>
           <dt>Starts</dt><dd><time dateTime={event.startsAt}>{startFormat.format(new Date(event.startsAt))}</time></dd>

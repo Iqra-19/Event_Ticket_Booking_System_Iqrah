@@ -79,7 +79,7 @@ export default function App() {
         ? <SignedInLayout key={token} token={token} onSignOut={() => updateSession(null)} onUnauthorized={clearUnauthorizedSession} />
         : <Navigate to="/login" replace />}
       >
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={token && <Dashboard token={token} onUnauthorized={clearUnauthorizedSession} />} />
         <Route path="/events" element={token && <Events token={token} onUnauthorized={clearUnauthorizedSession} />} />
         <Route path="/events/new" element={token && <EventCreatePage token={token} onUnauthorized={clearUnauthorizedSession} />} />
         <Route path="/bookings" element={token && <MyBookings token={token} onUnauthorized={clearUnauthorizedSession} />} />
