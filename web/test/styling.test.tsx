@@ -6,7 +6,13 @@ import { expect, it } from 'vitest';
 const source = (path: string) => readFileSync(resolve(process.cwd(), 'src', path), 'utf8');
 
 // Files whose styling has moved to Tailwind utilities. Each migration task adds its files here.
-const migrated: string[] = [];
+const migrated: string[] = [
+  'layouts/AuthLayout.tsx',
+  'layouts/SignedInLayout.tsx',
+  'components/EventlyWordmark.tsx',
+  'pages/Login.tsx',
+  'pages/Registration.tsx',
+];
 
 const paletteTokens = [
   'plum', 'violet', 'violet-dark', 'lavender', 'ink', 'muted', 'line', 'line-strong', 'tint',
