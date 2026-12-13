@@ -185,6 +185,7 @@ it('Story 5 T017 cancels an eligible booking and retains its visible history row
   openApp('/bookings', fetchApi);
   const row = within(await screen.findByRole('listitem'));
   fireEvent.click(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+  fireEvent.click(row.getByRole('button', { name: 'Confirm cancellation' }));
   expect(await row.findByText('Cancelled')).toBeTruthy();
   expect(row.getByRole('heading', { name: booking.eventName })).toBeTruthy();
   expect(row.getByText(booking.venue)).toBeTruthy();
@@ -223,6 +224,7 @@ it('Story 5 T017 shows the rejection and retains the last server-confirmed row u
   openApp('/bookings', fetchApi);
   const row = within(await screen.findByRole('listitem'));
   fireEvent.click(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+  fireEvent.click(row.getByRole('button', { name: 'Confirm cancellation' }));
   expect((await row.findByRole('alert')).textContent).toBe(message);
   expect(row.getByText('Confirmed')).toBeTruthy();
   expect(row.queryByText('Cancelled')).toBeNull();
@@ -242,6 +244,7 @@ it.each(['current', 'superseded'] as const)('Story 5 T017 handles a cancellation
   cancel.mockReturnValueOnce(pending.promise);
   openApp('/bookings', fetchApi);
   fireEvent.click(await screen.findByRole('button', { name: `Cancel ${booking.eventName}` }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm cancellation' }));
   if (session === 'superseded') {
     fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));

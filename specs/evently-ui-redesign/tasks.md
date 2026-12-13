@@ -122,7 +122,7 @@ Add a confirmation with event name and ticket count. Reuse current eligibility c
 
 **Verify** — Run `npm test -- test/Bookings.test.tsx -t "Evently redesign T009"`, then rerun the file without the filter. Dismiss without a request, verify a confirmed action sends one bodyless POST, and advance the clock to the exact start while confirmation is open and expect no request. A successful response keeps a **Cancelled** row, while rejection shows an error and preserves the last confirmed status. Manually verify keyboard dismissal and focus restoration.
 
-- [ ] Cancellation confirmation verified.
+- [x] Cancellation confirmation verified. [T009 evidence](notes.md#t009--cancellation-confirmation)
 
 ### T010 — Bring creation and editing into the admin layout
 

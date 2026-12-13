@@ -1241,6 +1241,34 @@
   flex-basis: 100%;
 }
 
+.evently-booking-confirm {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #e5b3c1;
+  border-radius: 0.5rem;
+  background: #fdf3f6;
+}
+
+.evently-booking-confirm p {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.evently-booking-danger {
+  border-color: #922346;
+  background: #922346;
+  color: #fff;
+}
+
+.evently-booking-danger:not(:disabled):hover {
+  background: #7a1c39;
+}
+
 .evently-booking-feedback .evently-booking-button {
   margin-top: 0.75rem;
 }

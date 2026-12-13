@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BookingRow from './BookingRow';
 import type { EventSession } from './eventWrite';
@@ -17,10 +17,26 @@ export default function MyBookings({ token, onUnauthorized }: EventSession) {
   const requests = useRef(new Set<string>());
   const [pendingBookings, setPendingBookings] = useState<string[]>([]);
   const [cancellationErrors, setCancellationErrors] = useState<Record<string, string>>({});
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const triggers = useRef(new Map<string, HTMLButtonElement>());
+  const restoreFocusTo = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (restoreFocusTo.current && confirmingId === null) {
+      triggers.current.get(restoreFocusTo.current)?.focus();
+      restoreFocusTo.current = null;
+    }
+  }, [confirmingId]);
+
+  function dismiss(id: string) {
+    restoreFocusTo.current = id;
+    setConfirmingId(null);
+  }
 
   async function cancel(booking: Booking) {
     const { id } = booking;
     if (!canCancel(booking, Date.now()) || requests.current.has(id)) return;
+    setConfirmingId(null);
     requests.current.add(id);
     setPendingBookings([...requests.current]);
     setCancellationErrors((current) => ({ ...current, [id]: '' }));
@@ -72,12 +88,26 @@ export default function MyBookings({ token, onUnauthorized }: EventSession) {
         <ul className="evently-booking-list" aria-label="Booking history">
           {history.bookings.map((booking) => (
             <BookingRow key={booking.id} booking={booking}>
-              {canCancel(booking, now) && (
+              {canCancel(booking, now) && confirmingId !== booking.id && (
                 <button type="button" aria-label={`Cancel ${booking.eventName}`}
-                  disabled={pendingBookings.includes(booking.id)} onClick={() => void cancel(booking)}
+                  ref={(node) => { if (node) triggers.current.set(booking.id, node); else triggers.current.delete(booking.id); }}
+                  disabled={pendingBookings.includes(booking.id)} onClick={() => setConfirmingId(booking.id)}
                   className="evently-booking-button">
                   Cancel
                 </button>
+              )}
+              {canCancel(booking, now) && confirmingId === booking.id && (
+                <div role="group" aria-label="Confirm cancellation" className="evently-booking-confirm"
+                  onKeyDown={(event) => { if (event.key === 'Escape') dismiss(booking.id); }}>
+                  <p>Cancel {booking.eventName} ({booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'})?</p>
+                  <button type="button" autoFocus className="evently-booking-button evently-booking-danger"
+                    onClick={() => void cancel(booking)}>
+                    Confirm cancellation
+                  </button>
+                  <button type="button" className="evently-booking-button" onClick={() => dismiss(booking.id)}>
+                    Keep booking
+                  </button>
+                </div>
               )}
               {cancellationErrors[booking.id] && (
                 <p role="alert" className="evently-booking-error">{cancellationErrors[booking.id]}</p>

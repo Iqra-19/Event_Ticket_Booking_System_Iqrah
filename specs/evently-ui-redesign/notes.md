@@ -48,3 +48,10 @@
 - Red commit `6243fb7` recorded four expected failures for the missing panel, quantity controls, recent history, and start-time handling in the open panel. All four focused cases and all 116 web tests passed after implementation. Typecheck and production build passed.
 - Existing booking tests verified one POST while pending, the unchanged payload, exact INR amounts, stale response handling, the applied search after a seat conflict, and current versus superseded session behavior. An insufficient-seat rejection keeps the selection and quantity, refreshes availability, and blocks confirmation until the quantity fits.
 - Chrome checks with fixtures at 320, 768 and 1440 CSS pixels verified the editable quantity, history link, side-by-side preview at wide width, refreshed history after confirmation, and focus restoration on dismissal. The live API walkthrough is scheduled in T012.
+
+## T009 — Cancellation confirmation
+
+- Red commit `06be3d6` recorded three expected failures for the missing confirmation, single bodyless POST after confirming, and the start boundary passing while confirmation is open. All three focused cases and all 119 web tests passed after implementation. Typecheck and production build passed.
+- The confirmation is inline in the affected row (a labeled group naming the event and ticket count) with **Confirm cancellation** and **Keep booking**. Escape and **Keep booking** dismiss without a request and return focus to **Cancel**. Confirmation hides when the event starts, so no request is sent at or after the boundary.
+- The existing cancellation tests now go through the confirmation and keep their request, success, rejection and 401 assertions. Row-level errors and status stay beside the reservation.
+- Verification gap: keyboard dismissal and focus restoration are asserted in jsdom only. The browser check at 320 and 1440 CSS pixels and the live walkthrough are scheduled in T012.
