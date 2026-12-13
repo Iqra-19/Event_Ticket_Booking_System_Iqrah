@@ -60,6 +60,7 @@ function sessionFetch() {
   const fetchApi = (url: RequestInfo | URL, init?: RequestInit) => {
     const address = String(url);
     switch (new URL(address).pathname) {
+      case '/api/health': return Promise.resolve(Response.json({ status: 'ok' }));
       case '/api/auth/login': return login();
       case '/api/auth/me': return profile(address, init);
       case '/api/bookings/me': return Promise.resolve(Response.json({ bookings: [] }));
@@ -667,6 +668,92 @@ function eventAdminFetch() {
   mocks.profile.mockImplementation(async () => Response.json({ user: { ...user, role: 'admin' } }));
   return mocks;
 }
+
+it('Evently redesign T006 redirects a signed-out visit to management before requesting data', async () => {
+  const { fetchApi, profile, catalog } = sessionFetch();
+  openApp('/events/manage', fetchApi);
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+  expect(profile).not.toHaveBeenCalled();
+  expect(catalog).not.toHaveBeenCalled();
+});
+
+it('Evently redesign T006 denies a customer entry and leaves discovery and booking available', async () => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  const { fetchApi, catalog } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 2 }] }));
+  openApp('/events/manage', fetchApi);
+
+  expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Manage events' })).toBeNull();
+  expect(catalog).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('link', { name: 'Back to events' }));
+  expect(await screen.findByRole('button', { name: `Book ${event.name}` })).toHaveProperty('disabled', false);
+  expect(screen.queryByRole('button', { name: `Edit ${event.name}` })).toBeNull();
+});
+
+it('Evently redesign T006 verifies the admin before showing the catalog and its row actions', async () => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  const { fetchApi, profile, catalog } = eventAdminFetch();
+  const pendingProfile = deferResponse();
+  const pendingCatalog = deferResponse();
+  profile.mockReturnValueOnce(pendingProfile.promise);
+  catalog.mockReturnValueOnce(pendingCatalog.promise)
+    .mockImplementation(async () => Response.json({ events: [] }));
+  openApp('/events/manage', fetchApi);
+
+  expect(screen.getByText('Checking event permissions…')).toBeTruthy();
+  expect(catalog).not.toHaveBeenCalled();
+  await act(async () => { pendingProfile.resolve(Response.json({ user: { ...user, role: 'admin' } })); });
+  expect(screen.getByText('Loading events…')).toBeTruthy();
+  await act(async () => { pendingCatalog.resolve(Response.json({ events: [event] })); });
+  const table = within(await screen.findByRole('table', { name: 'Upcoming events' }));
+  expect(table.getByRole('columnheader', { name: 'Actions' })).toBeTruthy();
+  expect(table.getByText(event.eventCode)).toBeTruthy();
+  expect(table.getByText(event.venue)).toBeTruthy();
+  expect(table.getByRole('button', { name: `Add seats to ${event.name}` })).toBeTruthy();
+  expect(table.getByRole('button', { name: `Delete ${event.name}` })).toBeTruthy();
+  expect(table.queryByRole('button', { name: /^Book / })).toBeNull();
+
+  submitSearch('Unmatched');
+  expect(await screen.findByText('No events match your filters.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+  expect(await screen.findByText('No upcoming events.')).toBeTruthy();
+});
+
+it('Evently redesign T006 retries a failed profile check before loading the catalog', async () => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  const { fetchApi, profile, catalog } = eventAdminFetch();
+  profile.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  catalog.mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ events: [event] }));
+  openApp('/events/manage', fetchApi);
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Unable to verify event permissions.');
+  expect(catalog).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry profile' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('Unable to load events.');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('table', { name: 'Upcoming events' })).toBeTruthy();
+});
+
+it('Evently redesign T006 removes admin navigation after a rejected write and keeps the session', async () => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
+  write.mockResolvedValueOnce(new Response(null, { status: 403 }));
+  openApp('/events/manage', fetchApi);
+
+  const navigation = within(await screen.findByRole('navigation', { name: 'Main navigation' }));
+  fireEvent.click(await screen.findByRole('button', { name: `Delete ${event.name}` }));
+  expect(navigation.getByRole('link', { name: 'Manage events' })).toBeTruthy();
+  fireEvent.click(within(screen.getByRole('form', { name: 'Delete event' })).getByRole('button', { name: 'Delete event' }));
+
+  expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeTruthy();
+  expect(navigation.queryByRole('link', { name: 'Manage events' })).toBeNull();
+  expect(navigation.queryByRole('link', { name: 'Add event' })).toBeNull();
+  expect(window.sessionStorage.getItem('event-ticket-booking.access-token')).toBe('first-token');
+  expect(write).toHaveBeenCalledOnce();
+});
 
 it('T014 T018 T021 creates an event at minute precision and refreshes the applied search', async () => {
   vi.stubEnv('TZ', 'Asia/Kolkata');
