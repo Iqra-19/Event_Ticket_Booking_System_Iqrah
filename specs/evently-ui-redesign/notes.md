@@ -30,3 +30,9 @@
 - Red commit `a774028` recorded the expected failures for missing counts, upcoming preview, and independent resource recovery. All three focused cases and all 105 web tests passed after implementation. Typecheck and production build passed.
 - Chrome checks with API fixtures at 320 and 1440 CSS pixels verified two and four count columns, all four counts, the first three events in catalog order, and the discovery link. A simulated catalog failure kept the booking counts and navigation usable. The live walkthrough is scheduled in T012.
 - The dashboard uses the signed-in profile and the existing catalog and personal booking history endpoints. It uses the neutral ticket artwork from discovery for event previews.
+
+## T006 — Admin management entry and catalog
+
+- Red commit `3741cff` recorded five expected failures for management entry, permission checks, and recovery. All five focused cases and all 110 web tests passed after implementation. Typecheck and production build passed.
+- The existing creation, edit, add-seats and delete tests now exercise the management entry point. Applied filters survive creation save and cancel, including when creation starts from the sidebar. A forbidden write hides admin controls and preserves the signed-in session.
+- Chrome checks with fixtures at 320, 768 and 1440 CSS pixels verified labeled narrow records, the wide table, accessible row-action names and the active management navigation. The live two-role walkthrough is scheduled in T012.

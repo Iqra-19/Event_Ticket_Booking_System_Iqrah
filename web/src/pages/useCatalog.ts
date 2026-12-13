@@ -12,7 +12,7 @@ export type CatalogEvent = {
   availableSeats: number;
 };
 
-type CatalogState =
+export type CatalogState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; events: CatalogEvent[] };

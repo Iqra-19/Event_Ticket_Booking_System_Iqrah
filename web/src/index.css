@@ -630,6 +630,152 @@
   font-weight: 750;
 }
 
+.evently-management-notice {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #bbdcc6;
+  border-radius: 0.75rem;
+  background: #e5f4e9;
+  color: #20582f;
+}
+
+.evently-management-table {
+  width: 100%;
+  table-layout: fixed;
+  border: 1px solid var(--evently-border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 0.875rem;
+  background: #fff;
+  font-size: 0.875rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.evently-management-table th,
+.evently-management-table td {
+  padding: 0.75rem;
+  vertical-align: middle;
+}
+
+.evently-management-table th {
+  border-bottom: 1px solid var(--evently-border);
+  background: #eee8f9;
+  font-weight: 700;
+}
+
+.evently-management-table th:first-child {
+  width: 11%;
+  border-start-start-radius: 0.8125rem;
+}
+
+.evently-management-table th:nth-child(2) {
+  width: 28%;
+}
+
+.evently-management-table th:nth-child(3),
+.evently-management-table th:nth-child(4) {
+  width: 13%;
+}
+
+.evently-management-table th:nth-child(5) {
+  width: 12%;
+}
+
+.evently-management-table th:last-child {
+  border-start-end-radius: 0.8125rem;
+}
+
+.evently-management-table tbody tr + tr td {
+  border-top: 1px solid var(--evently-border);
+}
+
+.evently-management-table h2 {
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.evently-management-category,
+.evently-management-label {
+  color: #51456c;
+}
+
+.evently-management-label {
+  display: none;
+}
+
+.evently-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.evently-management-actions button {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid #a895c6;
+  border-radius: 0.45rem;
+  color: var(--evently-violet);
+  font-weight: 650;
+}
+
+.evently-management-actions button:hover {
+  background: var(--evently-lavender);
+}
+
+.evently-management-actions button:last-child {
+  color: #922346;
+}
+
+@container (width < 52rem) {
+  .evently-management-table,
+  .evently-management-table tbody {
+    display: block;
+    border: 0;
+    background: transparent;
+  }
+
+  .evently-management-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .evently-management-table tbody tr {
+    display: grid;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+    padding: 0.875rem;
+    border: 1px solid var(--evently-border);
+    border-radius: 0.875rem;
+    background: #fff;
+  }
+
+  .evently-management-table tbody td,
+  .evently-management-table tbody tr + tr td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .evently-management-label {
+    display: inline-block;
+    min-width: 6rem;
+    margin-inline-end: 0.375rem;
+  }
+
+  .evently-management-actions {
+    margin-top: 0.4rem;
+  }
+
+  .evently-management-actions button {
+    min-height: 2.75rem;
+  }
+}
+
 .evently-sold-out,
 .evently-catalog-feedback [role='alert'] {
   color: #922346;

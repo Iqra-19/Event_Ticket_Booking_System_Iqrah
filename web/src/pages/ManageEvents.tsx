@@ -1,0 +1,160 @@
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { formatBookingPrice } from './bookingPrice';
+import CatalogFilters, { useCatalogFilters } from './CatalogFilters';
+import CatalogResults from './CatalogResults';
+import EventAdminGate from './EventAdminGate';
+import type { CatalogNavigation } from './EventCreatePage';
+import EventDetailsForm, { type EventDetails } from './EventDetailsForm';
+import EventInventoryForm, { type InventoryChange } from './EventInventoryForm';
+import { useAccountProfile } from './EventPermissions';
+import { type EventSession, writeEvent } from './eventWrite';
+import { type CatalogEvent, useCatalog } from './useCatalog';
+
+const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+type EventEditor = { mode: 'edit'; event: CatalogEvent };
+type InventoryEditor = { mode: InventoryChange['mode']; event: CatalogEvent };
+type EventAction = EventEditor | InventoryEditor;
+
+export default function ManageEvents(session: EventSession) {
+  const { state } = useLocation();
+  const { filters, created } = (state ?? {}) as CatalogNavigation;
+
+  return (
+    <EventAdminGate title="Manage events" filters={filters}>
+      <ManagementCatalog session={session} initialFilters={filters} created={created} />
+    </EventAdminGate>
+  );
+}
+
+function ManagementCatalog({ session, initialFilters, created }: {
+  session: EventSession;
+  initialFilters?: string | null;
+  created?: boolean;
+}) {
+  const navigate = useNavigate();
+  const { revokeAdminAccess } = useAccountProfile();
+  const { catalog, query, load, refresh } = useCatalog(session, initialFilters);
+  const appliedFilters = query?.toString() || null;
+  const filters = useCatalogFilters(query, (nextQuery) => {
+    load(nextQuery);
+    const nextFilters = nextQuery?.toString() || null;
+    if (nextFilters !== appliedFilters) {
+      navigate('/events/manage', { replace: true, state: { filters: nextFilters } satisfies CatalogNavigation });
+    }
+  });
+  const [action, setAction] = useState<EventAction | null>(null);
+  const [notice, setNotice] = useState(created ? 'Event created.' : '');
+
+  function openAction(nextAction: EventAction) {
+    setNotice('');
+    setAction(nextAction);
+  }
+
+  async function applyEventWrite(currentAction: EventAction, notice: string, options: Parameters<typeof writeEvent>[1]) {
+    const result = await writeEvent(session, options);
+    if (result === 'forbidden') revokeAdminAccess();
+    if (result !== 'saved') return;
+    setAction((current) => current === currentAction ? null : current);
+    setNotice(notice);
+    refresh();
+  }
+
+  function saveEvent(editor: EventEditor, details: EventDetails & { availableSeats?: number }) {
+    return applyEventWrite(editor, 'Event updated.', {
+      path: `/${encodeURIComponent(editor.event.id)}`,
+      method: 'PUT',
+      body: details,
+      fallback: 'Unable to save the event.',
+    });
+  }
+
+  function changeInventory(editor: InventoryEditor, change: InventoryChange) {
+    const path = `/${encodeURIComponent(editor.event.id)}`;
+    if (change.mode === 'delete') {
+      return applyEventWrite(editor, 'Event deleted.', { path, method: 'DELETE', fallback: 'Unable to delete the event.' });
+    }
+    return applyEventWrite(editor, 'Seats added.', {
+      path: `${path}/add-seats`, method: 'POST', body: { seats: change.seats }, fallback: 'Unable to add seats.',
+    });
+  }
+
+  return (
+    <main className="evently-catalog">
+      <div className="evently-catalog-heading">
+        <h1>Manage events</h1>
+        <Link to="/events/new" state={{ filters: appliedFilters } satisfies CatalogNavigation}
+          className="evently-catalog-primary">Add event</Link>
+      </div>
+      {action && (action.mode === 'edit' ? (
+        <EventDetailsForm key={action.event.id} event={action.event}
+          onSave={(details) => saveEvent(action, details)} onCancel={() => setAction(null)} />
+      ) : (
+        <EventInventoryForm key={`${action.mode}-${action.event.id}`} mode={action.mode} eventName={action.event.name}
+          onConfirm={(change) => changeInventory(action, change)} onCancel={() => setAction(null)} />
+      ))}
+      {notice && <p role="status" className="evently-management-notice">{notice}</p>}
+      <CatalogFilters filters={filters} query={query} />
+      <CatalogResults catalog={catalog} filtered={Boolean(query?.size)} refresh={refresh}
+        clearFilters={() => filters.clear()}>
+        {catalog.status === 'ready' && <ManagementTable events={catalog.events} onAction={openAction} />}
+      </CatalogResults>
+    </main>
+  );
+}
+
+function ManagementTable({ events, onAction }: { events: CatalogEvent[]; onAction: (action: EventAction) => void }) {
+  return (
+    <table className="evently-management-table" aria-label="Upcoming events" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Code</th>
+          <th scope="col" role="columnheader">Event name</th>
+          <th scope="col" role="columnheader">Date and time</th>
+          <th scope="col" role="columnheader">Price</th>
+          <th scope="col" role="columnheader">Seats</th>
+          <th scope="col" role="columnheader">Actions</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        {events.map((event) => (
+          <tr key={event.id} role="row">
+            <td role="cell"><span className="evently-management-label" aria-hidden="true">Code</span>{event.eventCode}</td>
+            <td role="cell">
+              <div>
+                <h2>{event.name}</h2>
+                <p className="evently-management-category">{event.category}</p>
+                <p>{event.venue}</p>
+              </div>
+            </td>
+            <td role="cell">
+              <span className="evently-management-label" aria-hidden="true">Date and time</span>
+              <time dateTime={event.startsAt}>{startFormat.format(new Date(event.startsAt))}</time>
+            </td>
+            <td role="cell">
+              <span className="evently-management-label" aria-hidden="true">Price</span>
+              <span>{formatBookingPrice(event.ticketPrice)}</span>
+            </td>
+            <td role="cell">
+              <span className="evently-management-label" aria-hidden="true">Seats</span>
+              <span className={event.availableSeats === 0 ? 'evently-sold-out' : undefined}>
+                {event.availableSeats === 0 ? 'Sold out' : `${event.availableSeats} available`}
+              </span>
+            </td>
+            <td role="cell">
+              <div className="evently-management-actions">
+                <button type="button" aria-label={`Edit ${event.name}`}
+                  onClick={() => onAction({ mode: 'edit', event })}>Edit</button>
+                <button type="button" aria-label={`Add seats to ${event.name}`}
+                  onClick={() => onAction({ mode: 'add-seats', event })}>Add seats</button>
+                <button type="button" aria-label={`Delete ${event.name}`}
+                  onClick={() => onAction({ mode: 'delete', event })}>Delete</button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

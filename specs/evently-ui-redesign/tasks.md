@@ -84,7 +84,7 @@ Add `/events/manage` with the shared admin guard, reference table, responsive re
 
 **Verify** — Run `npm test -- test/Events.test.tsx -t "Evently redesign T006"`, then rerun the file without the filter. Verify signed-out, customer, verified admin, profile failure and revoked-role cases. Expect customers to retain discovery, the admin catalog to distinguish loading, empty, no matches and error, and existing row actions to retain their request and outcome behavior. Check accessible action names and table-to-record reflow.
 
-- [ ] Admin management entry and catalog verified.
+- [x] Admin management entry and catalog verified. [T006 evidence](notes.md#t006--admin-management-entry-and-catalog)
 
 ### T007 — Build the admin dashboard
 

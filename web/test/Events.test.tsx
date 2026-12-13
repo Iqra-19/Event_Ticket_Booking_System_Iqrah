@@ -50,6 +50,15 @@ function openCatalog() {
   return fireEvent.click(screen.getByRole('link', { name: 'Browse events' }));
 }
 
+function openManagement() {
+  return fireEvent.click(screen.getByRole('link', { name: 'Manage events' }));
+}
+
+async function openCreationFromManagement() {
+  const link = await waitFor(() => within(screen.getByRole('main')).getByRole('link', { name: 'Add event' }));
+  fireEvent.click(link);
+}
+
 function sessionFetch() {
   const login = vi.fn()
     .mockResolvedValueOnce(Response.json({ token: 'first-token', user }))
@@ -765,11 +774,11 @@ it('T014 T018 T021 creates an event at minute precision and refreshes the applie
   write.mockResolvedValueOnce(Response.json({ event: created }, { status: 201 }));
   openApp('/login', fetchApi);
   await signIn();
-  openCatalog();
+  openManagement();
   await screen.findByRole('heading', { name: event.name });
   submitSearch('Music');
   await screen.findByRole('heading', { name: event.name });
-  fireEvent.click(await screen.findByRole('link', { name: 'Add event' }));
+  await openCreationFromManagement();
   expect(screen.getByLabelText('Current route').textContent).toBe('/events/new');
   expect(await screen.findByRole('heading', { name: 'Add event' })).toBeTruthy();
   expect(screen.queryByRole('heading', { name: 'Upcoming events' })).toBeNull();
@@ -785,7 +794,7 @@ it('T014 T018 T021 creates an event at minute precision and refreshes the applie
     ...eventDraft, startsAt: '2030-06-21T19:30+05:30', availableSeats: 12,
   });
   expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events/search?name=Music`, expect.anything());
-  expect(screen.getByLabelText('Current route').textContent).toBe('/events');
+  expect(screen.getByLabelText('Current route').textContent).toBe('/events/manage');
   expect(screen.getByText('Event created.')).toBeTruthy();
   expect(screen.getByLabelText<HTMLInputElement>('Event name').value).toBe('Music');
   expect(screen.queryByRole('form', { name: 'Create event' })).toBeNull();
@@ -800,7 +809,7 @@ it('T014 edits through the same form and omits availability from the request', a
   write.mockResolvedValueOnce(Response.json({ event: edited }));
   openApp('/login', fetchApi);
   await signIn();
-  openCatalog();
+  openManagement();
   fireEvent.click(await screen.findByRole('button', { name: `Edit ${event.name}` }));
 
   const form = within(screen.getByRole('form', { name: 'Edit event' }));
@@ -829,8 +838,8 @@ it('T014 T018 validates the form and retains inputs on the creation page after a
   }, { status: 409 }));
   openApp('/login', fetchApi);
   await signIn();
-  openCatalog();
-  fireEvent.click(await screen.findByRole('link', { name: 'Add event' }));
+  openManagement();
+  await openCreationFromManagement();
   const form = within(await screen.findByRole('form', { name: 'Create event' }));
   fillNewEvent(form);
   fireEvent.change(form.getByLabelText('Initial seats'), { target: { value: '-1' } });
@@ -866,9 +875,10 @@ it('T018 returns to the filtered catalog on cancel without saving', async () => 
   catalog.mockImplementation(async () => Response.json({ events: [event] }));
   openApp('/login', fetchApi);
   await signIn();
-  openCatalog();
+  openManagement();
+  await screen.findByRole('table', { name: 'Upcoming events' });
   submitSearch('Music');
-  fireEvent.click(await screen.findByRole('link', { name: 'Add event' }));
+  fireEvent.click(await within(screen.getByRole('navigation', { name: 'Main navigation' })).findByRole('link', { name: 'Add event' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
 
   await screen.findByRole('heading', { name: event.name });
@@ -925,9 +935,9 @@ it.each([
   }, { status: 403 }));
   openApp('/login', fetchApi);
   await signIn();
-  openCatalog();
+  openManagement();
   if (formName === 'Create event') {
-    fireEvent.click(await screen.findByRole('link', { name: 'Add event' }));
+    await openCreationFromManagement();
   } else {
     const action = formName === 'Add seats' ? 'Add seats to' : formName.split(' ')[0];
     fireEvent.click(await screen.findByRole('button', { name: `${action} ${event.name}` }));
@@ -1044,7 +1054,7 @@ it('T015 confirms delete, accepts an empty 204, and reloads the applied search',
   write.mockResolvedValueOnce(new Response(null, { status: 204 }));
   openApp('/login', fetchApi);
   await signIn();
-  openCatalog();
+  openManagement();
   await screen.findByRole('heading', { name: event.name });
   submitSearch('Jazz');
   await screen.findByRole('heading', { name: event.name });
@@ -1073,7 +1083,7 @@ it('T015 validates the seat quantity and reloads the applied search after adding
   write.mockResolvedValueOnce(Response.json({ event: updated }));
   openApp('/login', fetchApi);
   await signIn();
-  openCatalog();
+  openManagement();
   await screen.findByRole('heading', { name: event.name });
   submitSearch('Jazz');
   await screen.findByRole('heading', { name: event.name });
@@ -1107,7 +1117,7 @@ it.each([
   }, { status: 400 }));
   openApp('/login', fetchApi);
   await signIn();
-  openCatalog();
+  openManagement();
   fireEvent.click(await screen.findByRole('button', { name: actionName }));
   const form = within(screen.getByRole('form', { name: formName }));
   if (formName === 'Add seats') fireEvent.change(form.getByLabelText('Seats to add'), { target: { value: '12' } });
@@ -1127,7 +1137,7 @@ it('T015 reports a failed refresh while keeping the completed delete outcome', a
   write.mockResolvedValueOnce(new Response(null, { status: 204 }));
   openApp('/login', fetchApi);
   await signIn();
-  openCatalog();
+  openManagement();
   fireEvent.click(await screen.findByRole('button', { name: `Delete ${event.name}` }));
   const form = within(screen.getByRole('form', { name: 'Delete event' }));
   fireEvent.click(form.getByRole('button', { name: 'Delete event' }));

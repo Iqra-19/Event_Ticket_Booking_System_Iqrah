@@ -6,6 +6,7 @@ import Login from './Login';
 import Dashboard from './Dashboard';
 import Events from './pages/Events';
 import EventCreatePage from './pages/EventCreatePage';
+import ManageEvents from './pages/ManageEvents';
 import MyBookings from './pages/MyBookings';
 
 function Home() {
@@ -81,6 +82,7 @@ export default function App() {
       >
         <Route path="/dashboard" element={token && <Dashboard token={token} onUnauthorized={clearUnauthorizedSession} />} />
         <Route path="/events" element={token && <Events token={token} onUnauthorized={clearUnauthorizedSession} />} />
+        <Route path="/events/manage" element={token && <ManageEvents token={token} onUnauthorized={clearUnauthorizedSession} />} />
         <Route path="/events/new" element={token && <EventCreatePage token={token} onUnauthorized={clearUnauthorizedSession} />} />
         <Route path="/bookings" element={token && <MyBookings token={token} onUnauthorized={clearUnauthorizedSession} />} />
       </Route>

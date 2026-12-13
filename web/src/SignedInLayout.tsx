@@ -1,26 +1,33 @@
 import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
 import EventlyWordmark from './EventlyWordmark';
-import { EventPermissionsProvider, useAccountProfile } from './pages/EventPermissions';
+import type { CatalogNavigation } from './pages/EventCreatePage';
+import { EventPermissionsProvider, useAccountProfile, useCanManageEvents } from './pages/EventPermissions';
 import type { EventSession } from './pages/eventWrite';
 
 type Props = EventSession & { onSignOut: () => void };
 
 export default function SignedInLayout({ onSignOut, ...session }: Props) {
-  const { key } = useLocation();
-  const catalog = useMatch('/events');
-  const createEvent = useMatch('/events/new');
-  // Both routes currently expose admin writes and need a fresh role check on entry.
-  const scope = catalog || createEvent ? key : 'account';
+  const { state } = useLocation();
+  const discovery = Boolean(useMatch('/events'));
+  const manage = Boolean(useMatch('/events/manage'));
+  const create = Boolean(useMatch('/events/new'));
+  const scope = manage ? 'management' : create ? 'creation' : discovery ? 'discovery' : 'account';
+  const { filters } = (state ?? {}) as CatalogNavigation;
 
   return (
     <EventPermissionsProvider {...session} scope={scope}>
-      <SignedInShell onSignOut={onSignOut} showProfileFeedback={!createEvent} />
+      <SignedInShell onSignOut={onSignOut} showProfileFeedback={!manage && !create}
+        creationFilters={manage ? filters : undefined} />
     </EventPermissionsProvider>
   );
 }
 
-function SignedInShell({ onSignOut, showProfileFeedback }: Pick<Props, 'onSignOut'> & { showProfileFeedback: boolean }) {
-  const { profile, retry } = useAccountProfile();
+function SignedInShell({ onSignOut, showProfileFeedback, creationFilters }: Pick<Props, 'onSignOut'> & {
+  showProfileFeedback: boolean;
+  creationFilters?: string | null;
+}) {
+  const { profile, retry, adminAccessRevoked } = useAccountProfile();
+  const canManage = useCanManageEvents();
 
   return (
     <div className="evently-shell">
@@ -29,14 +36,20 @@ function SignedInShell({ onSignOut, showProfileFeedback }: Pick<Props, 'onSignOu
         <EventlyWordmark to="/dashboard" />
         <nav aria-label="Main navigation" className="evently-navigation">
           <NavLink to="/dashboard">Dashboard</NavLink>
-          <NavLink to="/events">Browse events</NavLink>
+          <NavLink to="/events" end>Browse events</NavLink>
           <NavLink to="/bookings">My Bookings</NavLink>
+          {canManage && (
+            <>
+              <NavLink to="/events/manage">Manage events</NavLink>
+              <NavLink to="/events/new" state={{ filters: creationFilters } satisfies CatalogNavigation}>Add event</NavLink>
+            </>
+          )}
         </nav>
         <div className="evently-account">
           {profile.status === 'ready' && (
             <div className="evently-account-info">
               <strong>{profile.user.name}</strong>
-              <span className="evently-account-role">{profile.user.role}</span>
+              {!adminAccessRevoked && <span className="evently-account-role">{profile.user.role}</span>}
               <span className="evently-account-email">{profile.user.email}</span>
             </div>
           )}

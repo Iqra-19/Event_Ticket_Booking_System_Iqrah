@@ -1,10 +1,15 @@
-import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 
 type Permission = 'loading' | 'admin' | 'customer' | 'error';
 type PublicUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
 type Profile = { status: 'ready'; user: PublicUser } | { status: 'loading' | 'error' };
 const loadingProfile: Profile = { status: 'loading' };
-const EventPermissionsContext = createContext<{ profile: Profile; retry: () => void } | null>(null);
+const EventPermissionsContext = createContext<{
+  profile: Profile;
+  adminAccessRevoked: boolean;
+  revokeAdminAccess: () => void;
+  retry: () => void;
+} | null>(null);
 
 export function useAccountProfile() {
   const account = useContext(EventPermissionsContext);
@@ -18,7 +23,8 @@ export function useEventPermission(): Permission {
 }
 
 export function useCanManageEvents() {
-  return useEventPermission() === 'admin';
+  const { profile, adminAccessRevoked } = useAccountProfile();
+  return profile.status === 'ready' && profile.user.role === 'admin' && !adminAccessRevoked;
 }
 
 export function EventPermissionsProvider({ token, scope = '', onUnauthorized, children }: {
@@ -28,7 +34,9 @@ export function EventPermissionsProvider({ token, scope = '', onUnauthorized, ch
   children: ReactNode;
 }) {
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ token: string; scope: string; attempt: number; profile: Profile }>();
+  const request = useMemo(() => ({ token, scope, attempt }), [token, scope, attempt]);
+  const [result, setResult] = useState<{ request: typeof request; profile: Profile }>();
+  const [revokedToken, setRevokedToken] = useState<string | null>(null);
 
   useEffect(() => {
     const baseUrl = import.meta.env.VITE_API_BASE_URL;
@@ -36,7 +44,9 @@ export function EventPermissionsProvider({ token, scope = '', onUnauthorized, ch
     const { signal } = controller;
 
     function finish(profile: Profile) {
-      if (!signal.aborted) setResult({ token, scope, attempt, profile });
+      if (signal.aborted) return;
+      setResult({ request, profile });
+      if (profile.status === 'ready') setRevokedToken(null);
     }
 
     async function resolveProfile() {
@@ -63,13 +73,16 @@ export function EventPermissionsProvider({ token, scope = '', onUnauthorized, ch
 
     void resolveProfile().catch(() => finish({ status: 'error' }));
     return () => controller.abort();
-  }, [token, scope, attempt, onUnauthorized]);
+  }, [request, token, onUnauthorized]);
 
-  const profile = result?.token === token && result.scope === scope && result.attempt === attempt
-    ? result.profile
-    : loadingProfile;
+  const profile = result?.request === request ? result.profile : loadingProfile;
   return (
-    <EventPermissionsContext value={{ profile, retry: () => setAttempt((current) => current + 1) }}>
+    <EventPermissionsContext value={{
+      profile,
+      adminAccessRevoked: revokedToken === token,
+      revokeAdminAccess: () => setRevokedToken(token),
+      retry: () => setAttempt((current) => current + 1),
+    }}>
       {children}
     </EventPermissionsContext>
   );
