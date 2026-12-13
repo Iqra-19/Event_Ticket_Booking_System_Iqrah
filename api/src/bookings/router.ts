@@ -1,3 +1,5 @@
+// Routes for a signed-in user's bookings: history of their own bookings and cancellation.
+
 import { Router, type RequestHandler } from 'express';
 import type { Pool } from 'pg';
 import { string, ValidationError } from 'yup';
@@ -8,10 +10,12 @@ type BookingHistoryRow = BookingRow & { event_name: string; venue: string; start
 
 const bookingIdInput = string().required().uuid('Enter a valid booking ID.').strict();
 
+/** Every route here requires a valid token. The clock is injectable so cancellation boundaries are testable. */
 export function createBookingsRouter(getDatabase: () => Pool, requireAuth: RequestHandler, now: () => Date = () => new Date()) {
   const router = Router();
   router.use(requireAuth);
 
+  // Newest bookings first. Event name, venue and start time are joined in so the history needs no second request.
   router.get('/me', async (_request, response) => {
     try {
       const { rows } = await getDatabase().query<BookingHistoryRow>(
@@ -32,6 +36,7 @@ export function createBookingsRouter(getDatabase: () => Pool, requireAuth: Reque
     }
   });
 
+  // Ownership is enforced by the cancel operation, which returns 403 for someone else's booking.
   router.post('/:id/cancel', async (request, response) => {
     try {
       const bookingId = await bookingIdInput.validate(request.params.id);

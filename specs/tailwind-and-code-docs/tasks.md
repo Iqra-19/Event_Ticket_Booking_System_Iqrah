@@ -110,7 +110,7 @@ Add `api/test/documentation.test.ts` that fails for any non-test file in `api/sr
 
 **Verify** — From `api/`, run `npm test -- test/documentation.test.ts` for Red then Green, then `npm test` and `npm run typecheck` with unchanged results (127 passing plus the new guard). Confirm by diff that only comments changed.
 
-- [ ] API source documented.
+- [x] API source documented. [T008 evidence](notes.md#t008--api-source-documentation)
 
 ### T009 — Document the web source
 

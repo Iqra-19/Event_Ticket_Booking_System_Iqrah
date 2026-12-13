@@ -1,3 +1,6 @@
+// Event routes: browse and search upcoming events, book tickets, and (for admins) create, edit, delete and add seats.
+// Every route requires a signed-in user. Admin-only routes also pass through requireAdmin.
+
 import { Router, type RequestHandler, type Response } from 'express';
 import { DatabaseError, type Pool } from 'pg';
 import { number, object, string, ValidationError } from 'yup';
@@ -5,8 +8,10 @@ import { BookingError, bookTickets } from '../bookings/book.ts';
 import { withTransaction } from '../database/transaction.ts';
 
 const maxInteger = 2_147_483_647;
+// Timestamps must carry an explicit UTC offset (Z or +05:30), so the server's own time zone never changes the meaning.
 const offsetTimestamp = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 
+// Converts a validated rupee string such as "125.5" to integer paise (12550) using string math, never floats.
 function priceInPaise(price: string): number {
   const [rupees, paise = ''] = price.split('.');
   return Number(rupees + paise.padEnd(2, '0'));
@@ -25,6 +30,8 @@ const priceInput = string().test(
     value === undefined || (/^\d+(?:\.\d{1,2})?$/.test(value) && priceInPaise(value) <= maxInteger),
 );
 
+// Fields an admin may change on an existing event. Seat availability is deliberately absent: it only changes through
+// booking, cancellation and the add-seats route, so it always matches the booking records.
 const editInput = object({
   eventCode: string().required(),
   name: string().required(),
@@ -33,12 +40,14 @@ const editInput = object({
   startsAt: timestampInput.required(),
   ticketPrice: priceInput.required(),
 }).required().strict();
+// Creating adds the length limits, an initial seat count and the rule that the start must be in the future.
 const createInput = editInput.shape({
   eventCode: string().required().max(50),
   name: string().required().max(150),
   venue: string().required().max(200),
   category: string().required().max(80),
   startsAt: timestampInput.required().test(
+    // The current time comes in through the validation context so tests can control it.
     'future-start', 'Enter a start date and time in the future.', (value, { options }) =>
       Date.parse(value) > options.context?.now,
   ),
@@ -64,6 +73,8 @@ function normalizeEventDetails({ eventCode, name, venue, category, startsAt, tic
   };
 }
 
+// Maps validation failures to 400 and a duplicate event code to 409. Anything else becomes a generic 500
+// so database details never reach the client.
 function sendEventWriteError(response: Response, error: unknown, fallback: string) {
   if (error instanceof ValidationError) {
     response.status(400).json({ error: { code: 'VALIDATION_ERROR', message: error.message } });
@@ -87,6 +98,8 @@ const searchText = string()
   .test('text', 'The search filter contains an unsupported character.', (value) =>
     value === undefined || !value.includes('\u0000'));
 
+// Accepts only the documented filters. Unknown keys are rejected so a misspelled filter is reported instead of
+// silently returning every event.
 const searchInput = object({
   name: searchText,
   venue: searchText,
@@ -108,6 +121,7 @@ type EventRow = {
   available_seats: number;
 };
 
+// Public JSON shape for an event. The price is converted from paise back to a two-decimal rupee string.
 function serializeEvent(event: EventRow) {
   const rupees = Math.floor(event.ticket_price_paise / 100);
   const paise = String(event.ticket_price_paise % 100).padStart(2, '0');
@@ -123,6 +137,7 @@ function serializeEvent(event: EventRow) {
   };
 }
 
+/** Builds the events router. The clock is injectable so upcoming and started events are testable. */
 export function createEventsRouter(
   getDatabase: () => Pool,
   requireAuth: RequestHandler,
@@ -132,6 +147,7 @@ export function createEventsRouter(
   const router = Router();
   router.use(requireAuth);
 
+  // The plain list and the search share one query. Only upcoming events are returned, soonest first.
   router.get(['/', '/search'], async (request, response) => {
     try {
       const filters = await searchInput.validate(request.path === '/' ? {} : request.query);
@@ -147,6 +163,9 @@ export function createEventsRouter(
       const { rows } = await getDatabase().query<EventRow>(
         `SELECT id, event_code, name, venue, category, starts_at, ticket_price_paise, available_seats
          FROM events
+         -- Each filter is optional: a null parameter switches its condition off.
+         -- Name and venue use strpos on lowercased text, a case-insensitive substring match where % and _ are
+         -- ordinary characters. Category is an exact match and the date and price bounds are inclusive.
          WHERE starts_at > $1
            AND ($2::text IS NULL OR strpos(lower(name), lower($2)) > 0)
            AND ($3::text IS NULL OR strpos(lower(venue), lower($3)) > 0)
@@ -191,6 +210,7 @@ export function createEventsRouter(
     }
   });
 
+  // Booking is open to any signed-in user. The seat and start-time rules live in bookTickets.
   router.post('/:id/book', async (request, response) => {
     try {
       const eventId = await eventIdInput.validate(request.params.id);
@@ -218,6 +238,7 @@ export function createEventsRouter(
     try {
       const id = await eventIdInput.validate(request.params.id);
       const body = request.body ?? {};
+      // Reject instead of ignoring, so a client that tries to set seats directly learns that it cannot.
       if (Object.hasOwn(body, 'availableSeats')) {
         throw new ValidationError('Seat availability cannot be changed through event details.');
       }
@@ -239,10 +260,12 @@ export function createEventsRouter(
     }
   });
 
+  // An event with any booking, confirmed or cancelled, cannot be deleted: its history must stay intact.
   router.delete('/:id', requireAdmin, async (request, response) => {
     try {
       const id = await eventIdInput.validate(request.params.id);
       const outcome = await withTransaction(getDatabase(), async (client) => {
+        // Lock the event first so a booking cannot slip in between the history check and the delete.
         const { rowCount } = await client.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [id]);
         if (rowCount === 0) return 'missing';
 
@@ -272,6 +295,8 @@ export function createEventsRouter(
     }
   });
 
+  // Adds seats to an event. The total capacity (available plus confirmed tickets) must stay within the 32-bit
+  // limit, because cancelling a booking later returns its tickets to the available count.
   router.post('/:id/add-seats', requireAdmin, async (request, response) => {
     try {
       const id = await eventIdInput.validate(request.params.id);

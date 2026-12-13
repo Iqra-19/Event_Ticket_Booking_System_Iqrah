@@ -1,3 +1,6 @@
+// Authentication: account registration, sign-in with signed JWTs, and the middleware that protects other routes.
+// Tokens carry only the account id. The role is always read from the database, never trusted from the token.
+
 import { compare, hash, truncates } from 'bcryptjs';
 import { Router, type RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
@@ -9,7 +12,8 @@ type StoredUser = PublicUser & { password_hash: string };
 
 const accountIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
-// Generated from a discarded random value with the same bcrypt cost as registration.
+// Compared against when the email is unknown, so an unknown email and a wrong password take the same time
+// and cannot be told apart. Generated from a discarded random value with the same bcrypt cost as registration.
 const dummyPasswordHash = '$2b$10$cE1npfAmfXrcKWkwKWQN9OVOj7ZghDM.h.62sUApq2N6Hk9m9Jk3a';
 
 const accountEmailInput = string()
@@ -18,6 +22,8 @@ const accountEmailInput = string()
   .email('Enter a valid email address.')
   .max(254, 'Use at most 254 characters.');
 
+// Validation for registration. bcrypt silently ignores bytes beyond 72, so longer passwords are rejected
+// instead of being truncated. The role may not be supplied: the server decides it.
 export const registrationInput = object({
   name: string()
     .typeError('Name must be text.')
@@ -41,6 +47,8 @@ const loginInput = object({
     .test('password-byte-length', 'Use at most 72 UTF-8 bytes.', (value) => !truncates(value)),
 }).strict();
 
+// Returns the account id from a valid Bearer token, or undefined. The algorithm is pinned to HS256 so a token
+// cannot pick a weaker one, and tokens without an expiry or with a malformed subject are refused.
 function readTokenSubject(authorization: string | undefined, secret: string | undefined): string | undefined {
   const token = authorization?.match(/^Bearer +(\S+)$/i)?.[1];
   if (!token || !secret?.trim()) return;
@@ -56,6 +64,10 @@ function readTokenSubject(authorization: string | undefined, secret: string | un
   }
 }
 
+/**
+ * Middleware that requires a valid token and loads the account from the database on every request.
+ * Because the role is read fresh, demoting or deleting an account takes effect immediately.
+ */
 export function createRequireAuth(getDatabase: () => Pool, getSigningSecret: () => string | undefined): RequestHandler {
   return async (request, response, next) => {
     const subject = readTokenSubject(request.get('Authorization'), getSigningSecret());
@@ -83,6 +95,7 @@ export function createRequireAuth(getDatabase: () => Pool, getSigningSecret: () 
   };
 }
 
+/** Runs after the auth middleware and rejects any account that is not an admin. */
 export const requireAdmin: RequestHandler = (_request, response, next) => {
   if (response.locals.user?.role !== 'admin') {
     response.status(403).json({ error: { code: 'FORBIDDEN', message: 'Admin access is required.' } });
@@ -91,6 +104,7 @@ export const requireAdmin: RequestHandler = (_request, response, next) => {
   next();
 };
 
+/** Public routes to register and sign in, plus a protected route that returns the current account. */
 export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () => string | undefined): Router {
   const router = Router();
 
@@ -103,11 +117,13 @@ export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () =
         password,
         role,
       }, { abortEarly: false });
+      // Public registration always creates a customer. Admin accounts are only created by the seed script.
       const passwordHash = await hash(input.password, 10);
 
       const { rows: [user] } = await getDatabase().query<PublicUser>(
         `INSERT INTO users (name, email, password_hash, role)
          VALUES ($1, $2, $3, 'customer')
+         -- Insert-or-skip in one statement: two simultaneous sign-ups cannot both create the same email.
          ON CONFLICT ON CONSTRAINT users_email_key DO NOTHING
          RETURNING id, name, email, role`,
         [input.name, input.email, passwordHash],
@@ -146,6 +162,7 @@ export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () =
         'SELECT id, name, email, role, password_hash FROM users WHERE email = $1',
         [input.email],
       );
+      // Always run a password comparison, even for an unknown email, and return one generic error for both cases.
       const passwordMatches = await compare(input.password, account?.password_hash ?? dummyPasswordHash);
       if (!account || !passwordMatches) {
         response.status(401).json({
@@ -158,6 +175,7 @@ export function createAuthRouter(getDatabase: () => Pool, getSigningSecret: () =
       if (!secret?.trim()) throw new Error('JWT_SECRET is required');
 
       const { id, name, email: accountEmail, role } = account;
+      // One-hour token that holds only the account id.
       const token = jwt.sign({}, secret, { algorithm: 'HS256', subject: id, expiresIn: 3600 });
       response.status(200).json({ token, user: { id, name, email: accountEmail, role } });
     } catch (error) {

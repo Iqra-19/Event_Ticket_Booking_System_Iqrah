@@ -1,3 +1,5 @@
+// Server entry point: loads environment variables from .env and starts listening on PORT (default 3000).
+
 import 'dotenv/config';
 import { app } from './app.ts';
 

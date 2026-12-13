@@ -1,9 +1,18 @@
+// Cancels a booking and returns its tickets to the event's available seats in one transaction.
+
 import type { Pool } from 'pg';
 import { withTransaction } from '../database/transaction.ts';
 import { BookingError, serializeBooking, type BookingRow } from './book.ts';
 
+/**
+ * Only the booking owner may cancel, only before the event starts, and only once. The event row is locked before
+ * the booking row, the same order used by booking, seat additions and deletion, so these operations cannot
+ * deadlock. Status is read again under the lock, which makes the seat refund happen exactly once even when two
+ * cancel requests race.
+ */
 export function cancelBooking(pool: Pool, bookingId: string, userId: string, now: () => Date) {
   return withTransaction(pool, async (client) => {
+    // An unlocked first read answers "not found" and "not yours" without taking locks for strangers' requests.
     const { rows: [reference] } = await client.query<Pick<BookingRow, 'event_id' | 'user_id'>>(
       'SELECT event_id, user_id FROM bookings WHERE id = $1',
       [bookingId],

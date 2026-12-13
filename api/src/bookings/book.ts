@@ -1,5 +1,9 @@
+// Booking domain logic: the booking row shape, money formatting and the transactional ticket purchase.
+// Money is stored as integer paise (1/100 rupee) and never as a floating point number.
+
 import type { Pool } from 'pg';
 
+/** A business-rule failure that maps directly to an HTTP status and a stable error code. */
 export class BookingError extends Error {
   constructor(readonly status: 403 | 404 | 409, readonly code: string, message: string) {
     super(message);
@@ -23,10 +27,12 @@ export type BookingRow = {
   status: 'confirmed' | 'cancelled';
 };
 
+// Converts integer paise to a decimal rupee string such as "1250.50" without floating point rounding.
 function formatPaise(paise: bigint): string {
   return `${paise / 100n}.${String(paise % 100n).padStart(2, '0')}`;
 }
 
+/** Converts a database row into the public JSON shape. Amounts arrive as text because totals can exceed 32 bits. */
 export function serializeBooking(booking: BookingRow) {
   return {
     id: booking.id,
@@ -40,6 +46,12 @@ export function serializeBooking(booking: BookingRow) {
   };
 }
 
+/**
+ * Books tickets in one transaction. The event row is locked with FOR UPDATE first, so concurrent bookings for
+ * the same event run one after another. The start-time and seat checks therefore see the true current state
+ * and seats can never be oversold. The booking stores the unit price at purchase time, so later price edits
+ * do not change what the customer paid.
+ */
 export async function bookTickets(database: Pool, eventId: string, userId: string, tickets: number, now: () => Date) {
   const client = await database.connect();
   let discardClient = false;
@@ -52,6 +64,7 @@ export async function bookTickets(database: Pool, eventId: string, userId: strin
     if (!event) {
       throw new BookingError(404, 'EVENT_NOT_FOUND', 'The event was not found.');
     }
+    // The clock is injected so tests can pin the exact moment an event starts.
     const bookedAt = now();
     if (event.starts_at <= bookedAt) {
       throw new BookingError(409, 'EVENT_STARTED', 'The event has already started.');
@@ -61,6 +74,7 @@ export async function bookTickets(database: Pool, eventId: string, userId: strin
     }
 
     const availableSeats = event.available_seats - tickets;
+    // BigInt keeps price x tickets exact even when the product exceeds the safe integer range.
     const totalPrice = BigInt(event.ticket_price_paise) * BigInt(tickets);
     await client.query('UPDATE events SET available_seats = $2 WHERE id = $1', [eventId, availableSeats]);
     const { rows: [booking] } = await client.query<BookingRow>(
