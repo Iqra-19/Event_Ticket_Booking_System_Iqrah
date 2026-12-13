@@ -1,9 +1,9 @@
 ---
 feature: submission-deliverables
-status: draft
+status: approved
 created: 2026-12-13
-approved-by: ~
-approved-date: ~
+approved-by: requester
+approved-date: 2026-12-13
 ---
 
 # Assessment submission deliverables tasks
@@ -22,7 +22,7 @@ Install `@vitest/coverage-v8` in `api` and `web` (requester approved). Add a `te
 
 **Verify** — Run `npm run test:coverage` in each package. Expect the existing suites to pass (API 127, web 129 or more) and a coverage table with lines, branches and functions. Confirm `git status` shows no coverage output as untracked.
 
-- [ ] Coverage tooling verified.
+- [x] Coverage tooling verified. [T001 evidence](notes.md#t001--coverage-tooling)
 
 ### T002 — Add the migration runner and production start
 
@@ -126,4 +126,4 @@ List commits without a co-author trailer and record them. Check the working tree
 
 ## Approval
 
-Awaiting requester approval of this task breakdown.
+The requester approved proceeding with this feature after the Tailwind feature, in this conversation on 2026-12-13, and approved installing `@vitest/coverage-v8` in both packages.
