@@ -12,6 +12,10 @@ const migrated: string[] = [
   'components/EventlyWordmark.tsx',
   'pages/Login.tsx',
   'pages/Registration.tsx',
+  'components/CatalogFilters.tsx',
+  'components/CatalogResults.tsx',
+  'components/EventCard.tsx',
+  'pages/Events.tsx',
 ];
 
 const paletteTokens = [

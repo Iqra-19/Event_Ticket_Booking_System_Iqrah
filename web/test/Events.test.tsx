@@ -618,7 +618,7 @@ it('Evently redesign T003 shows a fallback for unfamiliar categories and clears 
   openCatalog();
 
   const card = (await screen.findByRole('heading', { name: event.name })).closest('li')!;
-  expect(card.querySelector('.evently-event-artwork')).toBeTruthy();
+  expect(within(card).getByTestId('event-artwork')).toBeTruthy();
   expect(within(card).getByText(unknown.category)).toBeTruthy();
   expect(within(card).getByText('Sold out')).toBeTruthy();
   expect(within(card).getByRole<HTMLButtonElement>('button', { name: `Book ${event.name}` }).disabled).toBe(true);
