@@ -72,7 +72,7 @@ Add `web/vercel.json` with an SPA rewrite and update `web/.env.example`. Write `
 
 **Verify** — `npm run build` passes in `web/`. A local `vercel.json` check shows the rewrite excludes asset paths. The guide can be followed from a clean checkout without secrets in the repository.
 
-- [ ] Deployment configuration and guide verified.
+- [x] Deployment configuration and guide verified. [T005 evidence](notes.md#t005--deployment-configuration-and-guide)
 
 ### T006 — Deploy and verify (requester setup required)
 

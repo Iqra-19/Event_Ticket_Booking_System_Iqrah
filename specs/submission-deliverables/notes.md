@@ -33,3 +33,11 @@
 - API coverage fell from 91.53% to 89.9% since T001 because the new `migrate-cli.ts` entry point is counted and has no test of its own. The report states this and the other known gaps (seed script run as a child process, type-only file, entry points, no screen reader pass, no CI).
 - The report also lists the live and browser verification already recorded in the feature notes, with links, and the test-first evidence from the history: 117 `test` commits against 101 `feat`, `fix` and `refactor` commits among 320 commits.
 - Every figure in the summary table comes from the JSON results of the same run as the coverage tables.
+
+## T005 — Deployment configuration and guide
+
+- Added `web/vercel.json` (Vite framework, `npm run build`, `dist` output, and a rewrite of every path except `/assets/` to `index.html`), `api/railway.json` (start command `npm start`, pre-deploy command `npm run migrate`, health check `/api/health`) and `docs/deployment.md`. `web/.env.example` now explains `VITE_API_BASE_URL`.
+- Settings were checked against the current Vercel and Railway documentation: Vercel's own SPA example rewrites `/(.*)` to `/index.html` and mine also excludes `/assets/`, and Railway's config file does not follow the root directory, so the guide gives the absolute path `/api/railway.json`.
+- Verification: `vercel.json` and `railway.json` parse as JSON. A check of the rewrite pattern keeps `/assets/*` files and rewrites `/`, `/dashboard`, `/events/manage`, `/bookings` and `/events/new` to the app. The production build passes. The API started with `npm start` and answered the health check on a test port.
+- Correction made during verification: the first draft of the guide said a request from another origin would receive no CORS header. Running the real server showed the `cors` middleware always answers with the single configured origin, even to other origins, and the browser blocks the mismatch. The guide now describes and tests that behavior.
+- Not verified yet: the Railway release (migrate step and health check) and the Vercel build have not run on the providers. That is T006 and needs the requester's accounts. The guide can be followed without any secret in the repository.
