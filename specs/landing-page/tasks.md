@@ -44,7 +44,7 @@ Capture the page at 320, 768 and 1440 CSS pixels in the connected, failed and un
 
 **Verify** — No overflow at any width, a visible focus ring on both links, the status chip causing no layout shift, and reviews with no unresolved defects.
 
-- [ ] Layouts and accessibility verified.
+- [x] Layouts and accessibility verified. [T003 evidence](notes.md#t003--layouts-states-focus-and-review)
 
 ### T004 — Ship and document
 

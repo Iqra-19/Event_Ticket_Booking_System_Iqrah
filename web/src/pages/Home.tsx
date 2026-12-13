@@ -57,9 +57,9 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-lavender text-ink">
       {/* The header and hero sit on the dark sidebar color, so focus rings inside them use the sidebar's light color. */}
-      <header className="bg-plum px-4 pt-5 text-white md:px-8 [&_:focus-visible]:outline-[#e7daff]">
+      <header className="bg-plum px-4 pt-3 text-white md:px-8 [&_:focus-visible]:outline-[#e7daff]">
         <div className="mx-auto max-w-[72rem]">
-          <EventlyWordmark to="/" />
+          <EventlyWordmark to="/" className="py-2 text-inherit" />
         </div>
       </header>
 
@@ -80,8 +80,9 @@ export default function Home() {
                 Sign in
               </Link>
             </div>
-            {/* The space is reserved so the status appearing after the health check does not move the page. */}
-            <div className="mt-6 min-h-8">
+            {/* The area exists from the first render, so assistive technology hears a status added to it. The height is reserved so
+                the status appearing after the health check does not move the page. */}
+            <div aria-live="polite" className="mt-6 min-h-8">
               {connectionStatus === 'connected' && (
                 <p role="status" className="inline-flex items-center gap-2 rounded-full bg-[#41345f] px-3 py-1 text-[0.8125rem]">
                   <span aria-hidden="true" className="size-2 rounded-full bg-[#7ddf9a]" />
