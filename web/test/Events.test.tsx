@@ -1341,7 +1341,80 @@ it.each(['filtered out', 'read failure'])('Evently redesign T011 keeps the named
   fireEvent.change(form.getByLabelText('Seats to add'), { target: { value: '12' } });
   fireEvent.click(form.getByRole('button', { name: 'Add seats' }));
 
-  expect(await screen.findByText(`Seats added to ${event.name}.`)).toBeTruthy();
+  expect(await screen.findByText(`Seats added to ${event.name}. 12 seats now available.`)).toBeTruthy();
   await waitFor(() => expect(catalog).toHaveBeenCalledTimes(2));
-  expect(screen.getByText(`Seats added to ${event.name}.`)).toBeTruthy();
+  expect(screen.getByText(`Seats added to ${event.name}. 12 seats now available.`)).toBeTruthy();
+});
+
+it('Evently redesign T012 review keeps the original event identity visible while editing', async () => {
+  const { fetchApi, catalog } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openManagement();
+  fireEvent.click(await screen.findByRole('button', { name: `Edit ${event.name}` }));
+  const form = within(screen.getByRole('form', { name: 'Edit event' }));
+  expect(form.getByText(`Editing ${event.eventCode} · ${event.name}`)).toBeTruthy();
+  fireEvent.change(form.getByLabelText('Event name'), { target: { value: 'Renamed' } });
+  expect(form.getByText(`Editing ${event.eventCode} · ${event.name}`)).toBeTruthy();
+});
+
+it('Evently redesign T012 review disables row actions while an event write is pending', async () => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  let finish!: (response: Response) => void;
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] })).mockResolvedValue(Response.json({ events: [event] }));
+  write.mockReturnValueOnce(new Promise<Response>((resolve) => { finish = resolve; }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openManagement();
+  fireEvent.click(await screen.findByRole('button', { name: `Add seats to ${event.name}` }));
+  const form = within(screen.getByRole('form', { name: 'Add seats' }));
+  fireEvent.change(form.getByLabelText('Seats to add'), { target: { value: '3' } });
+  fireEvent.click(form.getByRole('button', { name: 'Add seats' }));
+  await waitFor(() => expect(write).toHaveBeenCalledOnce());
+  for (const name of [`Edit ${event.name}`, `Add seats to ${event.name}`, `Delete ${event.name}`]) {
+    expect(screen.getByRole<HTMLButtonElement>('button', { name }).disabled).toBe(true);
+  }
+  await act(async () => { finish(Response.json({ event: { ...event, availableSeats: 3 } })); });
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: `Delete ${event.name}` }).disabled).toBe(false));
+});
+
+it('Evently redesign T012 review restores focus after closing an admin form', async () => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockResolvedValue(Response.json({ events: [event] }));
+  write.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openManagement();
+  const edit = await screen.findByRole('button', { name: `Edit ${event.name}` });
+  fireEvent.click(edit);
+  fireEvent.click(within(screen.getByRole('form', { name: 'Edit event' })).getByRole('button', { name: 'Cancel' }));
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: `Edit ${event.name}` }));
+
+  catalog.mockResolvedValue(Response.json({ events: [] }));
+  fireEvent.click(screen.getByRole('button', { name: `Delete ${event.name}` }));
+  fireEvent.click(within(screen.getByRole('form', { name: 'Delete event' })).getByRole('button', { name: 'Delete event' }));
+  await screen.findByText(`Deleted ${event.name}.`);
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Manage events', level: 1 })));
+});
+
+it('Evently redesign T012 review announces seat validation and shows the API delete protection message', async () => {
+  const { fetchApi, catalog, write } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
+  const message = 'This event has bookings and cannot be deleted.';
+  write.mockResolvedValueOnce(Response.json({ error: { code: 'EVENT_HAS_BOOKINGS', message } }, { status: 409 }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openManagement();
+  fireEvent.click(await screen.findByRole('button', { name: `Add seats to ${event.name}` }));
+  const seats = within(screen.getByRole('form', { name: 'Add seats' }));
+  fireEvent.change(seats.getByLabelText('Seats to add'), { target: { value: 'abc' } });
+  fireEvent.click(seats.getByRole('button', { name: 'Add seats' }));
+  expect((await seats.findByRole('alert')).textContent).toBe('Enter a positive whole seat count.');
+
+  fireEvent.click(screen.getByRole('button', { name: `Delete ${event.name}` }));
+  const form = within(screen.getByRole('form', { name: 'Delete event' }));
+  fireEvent.click(form.getByRole('button', { name: 'Delete event' }));
+  expect((await form.findByRole('alert')).textContent).toBe(message);
+  expect(screen.getByRole('heading', { name: event.name })).toBeTruthy();
 });

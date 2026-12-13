@@ -327,3 +327,22 @@ it('Evently redesign T009 sends no request when the event starts while confirmat
   expect(screen.queryByRole('group', { name: 'Confirm cancellation' })).toBeNull();
   expect(cancel).not.toHaveBeenCalled();
 });
+
+it('Evently redesign T012 review keeps focus on the booking after a rejected or successful cancellation', async () => {
+  window.sessionStorage.setItem(sessionKey, 'current-token');
+  const { fetchApi, history, cancel } = historyFetch();
+  history.mockResolvedValueOnce(Response.json({ bookings: [booking] }));
+  cancel.mockResolvedValueOnce(Response.json({ error: { code: 'X', message: 'Nope.' } }, { status: 409 }))
+    .mockResolvedValueOnce(Response.json({ booking: { id: booking.id, eventId: booking.eventId, status: 'cancelled' } }));
+  openApp('/bookings', fetchApi);
+  const row = within(await screen.findByRole('listitem'));
+  fireEvent.click(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+  fireEvent.click(row.getByRole('button', { name: 'Confirm cancellation' }));
+  await row.findByText('Nope.');
+  expect(document.activeElement).toBe(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+
+  fireEvent.click(row.getByRole('button', { name: `Cancel ${booking.eventName}` }));
+  fireEvent.click(row.getByRole('button', { name: 'Confirm cancellation' }));
+  await row.findByText('Cancelled');
+  expect(document.activeElement).toBe(row.getByText('Cancelled'));
+});
