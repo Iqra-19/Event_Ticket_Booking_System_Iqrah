@@ -19,3 +19,9 @@
 - Review (spec and frontend standards, one read-only agent): **pass with gaps**, no failing requirement. Computed contrast ratios all pass AA: white on the plum about 15.3, the tagline color about 10.8, the status chip about 11.2, the failure alert about 6.9, muted text about 8.7 and 7.8. Every claim in the three capability blocks was traced to a real screen or route.
 - Fixed after the review, test first (Red commit `2e2b23c`): the status area is now a persistent `aria-live="polite"` region so a status added to it is announced; a test guards the reserved `min-h-8` space; and the header wordmark link is at least 48 pixels tall (`py-2`, with the header's top padding reduced so the logo stays where it was). The web suite is at 144 tests.
 - Noted, not changed: a health response with status 200 whose body is not `status: "ok"` leaves the status blank, which is the original behavior and was kept by the plan. "Live availability" and "see the exact total" are loose phrasings of availability that refreshes on booking and a total that is labelled an estimate in the booking form. The spec uses the same phrases, so they stay.
+
+## T004 — Shipped and documented
+
+- Pushed to `main`, and Vercel built it from the repository. The deployed bundle contains the new landing copy and has the API address baked in.
+- Checked on the live site `https://event-ticket-booking-system-iqrah.vercel.app/` with a browser: at 390 and 1440 CSS pixels the `h1` is **Event Ticket Booking**, the status reads **API connected**, there are three capability regions and no horizontal overflow; an unknown path (`/some/unknown/page`) shows the landing page; **Sign in** goes to `/login` and **Create an account** goes to `/register`.
+- The README has the landing page in its screenshot table (`docs/screenshots/00-landing-desktop.png` and `00-landing-mobile.png`), the feature list, the corrected test counts and the feature status table.

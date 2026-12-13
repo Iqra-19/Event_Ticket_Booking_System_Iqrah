@@ -56,7 +56,7 @@ Add a landing page screenshot to `docs/screenshots` and the README, push, and co
 
 **Verify** — The Vercel page shows the new design and **API connected**, a refresh on `/` and on an unknown path both work, and the README image resolves.
 
-- [ ] Deployed and documented.
+- [x] Deployed and documented. [T004 evidence](notes.md#t004--shipped-and-documented)
 
 ## Approval
 

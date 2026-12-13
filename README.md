@@ -2,7 +2,7 @@
 
 Evently is a full-stack event ticket booking application. Customers browse upcoming events, filter them, book a number of tickets and manage their bookings. Admins create, edit and delete events and add seats. It was built test-first (TDD) and specification-first (SDD) with AI assistance, and the process is documented in this repository.
 
-- **Live application:** _added after deployment, see [Deployment](#deployment)._
+- **Live application:** https://event-ticket-booking-system-iqrah.vercel.app/ (frontend on Vercel). The API runs on Railway at https://eventticketbookingsystemiqrah-production.up.railway.app/ (health check: `/api/health`). See [Deployment](#deployment).
 - **Architecture:** [docs/architecture.md](docs/architecture.md)
 - **Test report:** [docs/test-report.md](docs/test-report.md) (API 138 tests, web 142 tests, all passing).
 - **AI history:** [prompts/](prompts/README.md) and the [My AI Usage](#my-ai-usage) section.
