@@ -1,7 +1,7 @@
 import { Field, Form, Formik } from 'formik';
 import { useEffect, useId, useState } from 'react';
 import { object, string } from 'yup';
-import { localDateTime, offsetTimestamp } from './eventDateTime';
+import { localDateTime, offsetTimestamp } from '../lib/eventDateTime';
 
 export type EventDetails = {
   eventCode: string;

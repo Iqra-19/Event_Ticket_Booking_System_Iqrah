@@ -46,3 +46,18 @@ npm test
 npm run typecheck
 npm run build
 ```
+
+## Frontend structure
+
+`web/src` is grouped by role:
+
+| Folder | Contents |
+| --- | --- |
+| `pages/` | Route screens: sign-in, registration, dashboard, events, My Bookings, event management and creation. |
+| `components/` | Reusable UI used by pages: event cards, catalog filters and results, booking panel and rows, event forms, access gates. |
+| `layouts/` | The sign-in shell and the signed-in sidebar shell. |
+| `hooks/` | Data and behavior hooks: catalog, booking history, upcoming-start timer, auth submission. |
+| `context/` | The shared account and event-permission provider. |
+| `lib/` | Pure helpers and API write code: price and date formatting, event writes, navigation state types. |
+
+`App.tsx` holds routing and session state, and `main.tsx` mounts the app. Tests stay beside `App.tsx` in `src/` and in `web/test/`.

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import EventlyWordmark from './EventlyWordmark';
+import EventlyWordmark from '../components/EventlyWordmark';
 
 export default function AuthLayout({ title, switchPrompt, switchTo, switchLabel, children }: {
   title: string;

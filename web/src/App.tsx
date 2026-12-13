@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
-import SignedInLayout from './SignedInLayout';
-import Registration from './Registration';
-import Login from './Login';
-import Dashboard from './Dashboard';
+import SignedInLayout from './layouts/SignedInLayout';
+import Registration from './pages/Registration';
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
 import Events from './pages/Events';
 import EventCreatePage from './pages/EventCreatePage';
 import ManageEvents from './pages/ManageEvents';

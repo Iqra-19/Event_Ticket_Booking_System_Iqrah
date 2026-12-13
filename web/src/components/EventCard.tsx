@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { formatBookingPrice } from './bookingPrice';
-import type { CatalogEvent } from './useCatalog';
+import { formatBookingPrice } from '../lib/bookingPrice';
+import type { CatalogEvent } from '../hooks/useCatalog';
 
 const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 

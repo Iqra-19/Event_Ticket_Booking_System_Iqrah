@@ -2,9 +2,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { Link, MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
-import EventDetailsForm from '../src/pages/EventDetailsForm';
-import { EventPermissionsProvider, useCanManageEvents } from '../src/pages/EventPermissions';
-import { localDateTime } from '../src/pages/eventDateTime';
+import EventDetailsForm from '../src/components/EventDetailsForm';
+import { EventPermissionsProvider, useCanManageEvents } from '../src/context/EventPermissions';
+import { localDateTime } from '../src/lib/eventDateTime';
 
 const apiBase = 'http://api.example.test:4100';
 const user = { id: 'fixture-user', name: 'Catalog Customer', email: 'customer@example.test', role: 'customer' };

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import BookingRow from './BookingRow';
-import type { EventSession } from './eventWrite';
-import { type Booking, useBookingHistory } from './useBookingHistory';
-import { useUpcomingBoundary } from './useUpcomingBoundary';
+import BookingRow from '../components/BookingRow';
+import type { EventSession } from '../lib/eventWrite';
+import { type Booking, useBookingHistory } from '../hooks/useBookingHistory';
+import { useUpcomingBoundary } from '../hooks/useUpcomingBoundary';
 
 const emptyBookings: Booking[] = [];
 

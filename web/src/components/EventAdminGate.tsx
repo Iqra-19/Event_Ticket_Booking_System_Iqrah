@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import EventAccessDenied from './EventAccessDenied';
-import { useAccountProfile, useEventPermission } from './EventPermissions';
-import type { CatalogNavigation } from './EventCreatePage';
+import { useAccountProfile, useEventPermission } from '../context/EventPermissions';
+import type { CatalogNavigation } from '../lib/catalogNavigation';
 
 export default function EventAdminGate({ title, filters, children }: {
   title: string;

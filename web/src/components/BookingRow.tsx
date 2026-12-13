@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { formatBookingPrice } from './bookingPrice';
-import type { Booking } from './useBookingHistory';
+import { formatBookingPrice } from '../lib/bookingPrice';
+import type { Booking } from '../hooks/useBookingHistory';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 

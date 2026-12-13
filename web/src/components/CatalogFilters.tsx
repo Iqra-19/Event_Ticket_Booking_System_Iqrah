@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { offsetTimestamp } from './eventDateTime';
+import { offsetTimestamp } from '../lib/eventDateTime';
 
 const filterFields = [
   { name: 'name', label: 'Event name' },

@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import EventCard from './pages/EventCard';
-import { useAccountProfile, useCanManageEvents } from './pages/EventPermissions';
-import type { EventSession } from './pages/eventWrite';
-import { useBookingHistory } from './pages/useBookingHistory';
-import { type CatalogEvent, type CatalogState, useCatalog } from './pages/useCatalog';
+import EventCard from '../components/EventCard';
+import { useAccountProfile, useCanManageEvents } from '../context/EventPermissions';
+import type { EventSession } from '../lib/eventWrite';
+import { useBookingHistory } from '../hooks/useBookingHistory';
+import { type CatalogEvent, type CatalogState, useCatalog } from '../hooks/useCatalog';
 
 const inventoryDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 

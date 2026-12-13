@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { EventSession } from './eventWrite';
+import type { EventSession } from '../lib/eventWrite';
 
 export type CatalogEvent = {
   id: string;

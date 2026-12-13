@@ -1,10 +1,10 @@
 import { type FormEvent, type RefObject, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BookingRow from './BookingRow';
-import { estimateBookingPrice, formatBookingPrice } from './bookingPrice';
-import type { EventSession } from './eventWrite';
-import { useBookingHistory } from './useBookingHistory';
-import type { CatalogEvent, CatalogState } from './useCatalog';
+import { estimateBookingPrice, formatBookingPrice } from '../lib/bookingPrice';
+import type { EventSession } from '../lib/eventWrite';
+import { useBookingHistory } from '../hooks/useBookingHistory';
+import type { CatalogEvent, CatalogState } from '../hooks/useCatalog';
 
 const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 

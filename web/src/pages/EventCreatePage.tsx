@@ -1,9 +1,8 @@
 import { useLocation } from 'react-router-dom';
-import EventAdminGate from './EventAdminGate';
+import type { CatalogNavigation } from '../lib/catalogNavigation';
+import EventAdminGate from '../components/EventAdminGate';
 import { ManagementCatalog } from './ManageEvents';
-import type { EventSession } from './eventWrite';
-
-export type CatalogNavigation = { filters?: string | null; created?: boolean };
+import type { EventSession } from '../lib/eventWrite';
 
 export default function EventCreatePage(session: EventSession) {
   const { state } = useLocation();

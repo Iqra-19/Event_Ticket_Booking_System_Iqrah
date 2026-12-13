@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { formatBookingPrice } from './bookingPrice';
-import CatalogFilters, { useCatalogFilters } from './CatalogFilters';
-import CatalogResults from './CatalogResults';
-import EventAdminGate from './EventAdminGate';
-import type { CatalogNavigation } from './EventCreatePage';
-import EventDetailsForm, { type EventDetails } from './EventDetailsForm';
-import EventInventoryForm, { type InventoryChange } from './EventInventoryForm';
-import { useAccountProfile } from './EventPermissions';
-import { type EventSession, writeEvent } from './eventWrite';
-import { type CatalogEvent, useCatalog } from './useCatalog';
+import { formatBookingPrice } from '../lib/bookingPrice';
+import CatalogFilters, { useCatalogFilters } from '../components/CatalogFilters';
+import CatalogResults from '../components/CatalogResults';
+import EventAdminGate from '../components/EventAdminGate';
+import type { CatalogNavigation } from '../lib/catalogNavigation';
+import EventDetailsForm, { type EventDetails } from '../components/EventDetailsForm';
+import EventInventoryForm, { type InventoryChange } from '../components/EventInventoryForm';
+import { useAccountProfile } from '../context/EventPermissions';
+import { type EventSession, writeEvent } from '../lib/eventWrite';
+import { type CatalogEvent, useCatalog } from '../hooks/useCatalog';
 
 const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 

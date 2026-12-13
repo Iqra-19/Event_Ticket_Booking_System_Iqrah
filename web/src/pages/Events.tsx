@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import CatalogFilters, { useCatalogFilters } from './CatalogFilters';
-import CatalogResults from './CatalogResults';
-import type { CatalogNavigation } from './EventCreatePage';
-import EventBooking from './EventBooking';
-import EventCard from './EventCard';
-import { type CatalogEvent, useCatalog } from './useCatalog';
-import type { EventSession } from './eventWrite';
-import { useUpcomingBoundary } from './useUpcomingBoundary';
+import CatalogFilters, { useCatalogFilters } from '../components/CatalogFilters';
+import CatalogResults from '../components/CatalogResults';
+import type { CatalogNavigation } from '../lib/catalogNavigation';
+import EventBooking from '../components/EventBooking';
+import EventCard from '../components/EventCard';
+import { type CatalogEvent, useCatalog } from '../hooks/useCatalog';
+import type { EventSession } from '../lib/eventWrite';
+import { useUpcomingBoundary } from '../hooks/useUpcomingBoundary';
 
 const emptyCatalog: CatalogEvent[] = [];
 

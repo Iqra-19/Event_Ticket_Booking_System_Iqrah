@@ -2,8 +2,8 @@ import { Field, Form, Formik } from 'formik';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { object, string } from 'yup';
-import AuthLayout from './AuthLayout';
-import { useAuthSubmission } from './useAuthSubmission';
+import AuthLayout from '../layouts/AuthLayout';
+import { useAuthSubmission } from '../hooks/useAuthSubmission';
 
 const initialValues = { name: '', email: '', password: '' };
 const registrationFailure = 'Unable to create your account. Try again.';

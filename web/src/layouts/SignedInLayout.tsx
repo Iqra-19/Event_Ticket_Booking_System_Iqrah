@@ -1,8 +1,8 @@
 import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
-import EventlyWordmark from './EventlyWordmark';
-import type { CatalogNavigation } from './pages/EventCreatePage';
-import { EventPermissionsProvider, useAccountProfile, useCanManageEvents } from './pages/EventPermissions';
-import type { EventSession } from './pages/eventWrite';
+import EventlyWordmark from '../components/EventlyWordmark';
+import type { CatalogNavigation } from '../lib/catalogNavigation';
+import { EventPermissionsProvider, useAccountProfile, useCanManageEvents } from '../context/EventPermissions';
+import type { EventSession } from '../lib/eventWrite';
 
 type Props = EventSession & { onSignOut: () => void };
 

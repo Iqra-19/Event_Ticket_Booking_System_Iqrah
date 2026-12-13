@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { CatalogState } from './useCatalog';
+import type { CatalogState } from '../hooks/useCatalog';
 
 export default function CatalogResults({ catalog, filtered, refresh, clearFilters, children }: {
   catalog: CatalogState;

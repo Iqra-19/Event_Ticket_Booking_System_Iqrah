@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { CatalogNavigation } from './EventCreatePage';
+import type { CatalogNavigation } from '../lib/catalogNavigation';
 
 export default function EventAccessDenied({ filters }: {
   filters?: string | null;
