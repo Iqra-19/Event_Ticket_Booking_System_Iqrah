@@ -60,7 +60,7 @@ Reuse the existing authenticated history GET and expose status, retry and refres
 
 **Verify** — Run `npm test -- test/Bookings.test.tsx -t "Evently redesign T004"`, then rerun the file without the filter. Expect the latest booking first, both statuses, started events retained, current event fields and stored totals, and distinct loading, empty and retry states. Verify a previous session's results are discarded and long event names wrap without clipping.
 
-- [ ] Full history and shared history read verified.
+- [x] Full history and shared history read verified. [T004 evidence](notes.md#t004--my-bookings-and-shared-history)
 
 ### T005 — Build the customer dashboard
 

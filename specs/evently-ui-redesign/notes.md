@@ -18,3 +18,9 @@
 - Red commit `5e4e18d` recorded the expected failures for search retry, validation feedback and the artwork fallback. All three cases and the full web suite of 100 tests passed after implementation. Typecheck and production build passed.
 - Chrome checks with fixture events at 320, 768 and 1440 CSS pixels confirmed one, two and three columns, mobile filter expansion, visible card details and disabled sold-out booking. An invalid cover image left the fallback and booking control usable. The repository has no approved category images, so the cards use the reference's ticket mark on a neutral field.
 - Existing tests verified all seven query keys, local date boundaries, filter draft behavior, stale responses, booking inventory changes and admin writes. The live API walkthrough is scheduled in T012.
+
+## T004 — My Bookings and shared history
+
+- Red commit `b05d7c1` recorded the expected failure for the missing history retry. The empty-state navigation test passed on the baseline and was retained as coverage.
+- Both focused tests and all 102 web tests passed. Typecheck and production build passed. Existing tests verified live start-time eligibility, a retained cancellation row, the original POST contract and current versus superseded session behavior.
+- Chrome checks with mocked history at 320, 768 and 1440 CSS pixels verified retry, status labels, eligibility, long-name wrapping and the largest supported stored total on one line. The live walkthrough is scheduled in T012.

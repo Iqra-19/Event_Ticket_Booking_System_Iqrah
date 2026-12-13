@@ -150,7 +150,7 @@ it.each(['current', 'superseded'] as const)('Story 5 T013 handles a 401 for the 
     .mockResolvedValueOnce(Response.json({ bookings: [booking] }));
   openApp('/bookings', fetchApi);
   if (session === 'superseded') {
-    fireEvent.click(screen.getByRole('link', { name: 'Back to dashboard' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: user.email } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Synthetic booking password' } });
@@ -222,7 +222,7 @@ it('Story 5 T017 shows the rejection and retains the last server-confirmed row u
   expect(row.queryByText('Cancelled')).toBeNull();
   expect(history).toHaveBeenCalledTimes(1);
 
-  fireEvent.click(screen.getByRole('link', { name: 'Back to dashboard' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
   fireEvent.click(await screen.findByRole('link', { name: 'My Bookings' }));
   expect(await screen.findByText('Cancelled')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
@@ -237,7 +237,7 @@ it.each(['current', 'superseded'] as const)('Story 5 T017 handles a cancellation
   openApp('/bookings', fetchApi);
   fireEvent.click(await screen.findByRole('button', { name: `Cancel ${booking.eventName}` }));
   if (session === 'superseded') {
-    fireEvent.click(screen.getByRole('link', { name: 'Back to dashboard' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: user.email } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Synthetic booking password' } });
