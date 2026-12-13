@@ -34,7 +34,7 @@ Apply the approved auth layout to the existing forms with the wordmark, visible 
 
 **Verify** — Run `npm test -- src/Registration.test.tsx src/Session.test.tsx -t "Evently redesign T002"`, then rerun both files without the filter. Expect the same payloads, generic credential errors, duplicate-email feedback, successful redirects, and a single in-flight submit. Walk the forms by keyboard at 320 and 1440 CSS pixels and verify that errors and required fields are clearly associated with their controls.
 
-- [ ] Sign-in and registration verified.
+- [x] Sign-in and registration verified. [T002 evidence](notes.md#t002--sign-in-and-registration)
 
 ## Catalog and dashboards
 

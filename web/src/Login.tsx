@@ -2,8 +2,11 @@ import { Field, Form, Formik } from 'formik';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { object, string } from 'yup';
+import AuthLayout from './AuthLayout';
+import { useAuthSubmission } from './useAuthSubmission';
 
 const initialValues = { email: '', password: '' };
+const loginFailure = 'Unable to sign in. Try again.';
 const passwordEncoder = new TextEncoder();
 const loginSchema = object({
   email: string().trim().lowercase().required('Enter an email address.')
@@ -19,12 +22,16 @@ const loginFields = [
 export default function Login({ onSignIn }: { onSignIn: (token: string) => void }) {
   const navigate = useNavigate();
   const [submissionError, setSubmissionError] = useState('');
+  const { pending, submit } = useAuthSubmission(submitLogin);
 
   async function submitLogin(details: typeof initialValues) {
-    const baseUrl = import.meta.env.VITE_API_BASE_URL;
-    if (!baseUrl) return;
-
     setSubmissionError('');
+    const baseUrl = import.meta.env.VITE_API_BASE_URL;
+    if (!baseUrl) {
+      setSubmissionError(loginFailure);
+      return;
+    }
+
     const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -34,44 +41,47 @@ export default function Login({ onSignIn }: { onSignIn: (token: string) => void 
       setSubmissionError('Invalid email or password.');
       return;
     }
-    if (response?.status !== 200) return;
+    if (response?.status !== 200) {
+      setSubmissionError(loginFailure);
+      return;
+    }
 
     const data = await response.json().catch(() => undefined);
-    if (typeof data?.token !== 'string' || !data.token) return;
+    if (typeof data?.token !== 'string' || !data.token) {
+      setSubmissionError(loginFailure);
+      return;
+    }
     onSignIn(data.token);
     navigate('/dashboard');
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-8">
-      <h1 className="mb-6 text-2xl font-semibold">Sign in</h1>
-      <Formik initialValues={initialValues} validationSchema={loginSchema} onSubmit={submitLogin}>
+    <AuthLayout title="Sign in" switchPrompt="New to Evently?" switchTo="/register" switchLabel="Create an account">
+      <Formik initialValues={initialValues} validationSchema={loginSchema} onSubmit={submit}>
         {({ isSubmitting, touched, errors }) => (
-          <Form noValidate className="space-y-4">
+          <Form noValidate className="evently-auth-form">
             {loginFields.map(({ name, label, type, autoComplete }) => {
               const message = touched[name] && errors[name];
               const errorId = `login-${name}-error`;
               return (
                 <div key={name}>
-                  <label className="block">
+                  <label>
                     {label}
                     <Field name={name} type={type} autoComplete={autoComplete} required
                       aria-invalid={message ? true : undefined}
-                      aria-describedby={message ? errorId : undefined}
-                      className="w-full rounded border border-slate-500 px-3 py-2" />
+                      aria-describedby={message ? errorId : undefined} />
                   </label>
-                  {message && <p id={errorId} role="alert" className="mt-1 text-sm text-red-700">{message}</p>}
+                  {message && <p id={errorId} role="alert" className="evently-field-error">{message}</p>}
                 </div>
               );
             })}
-            {submissionError && <p role="alert" className="text-sm text-red-700">{submissionError}</p>}
-            <button type="submit" disabled={isSubmitting}
-              className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-60">
-              Sign in
+            {submissionError && <p role="alert" className="evently-auth-error">{submissionError}</p>}
+            <button type="submit" disabled={pending || isSubmitting}>
+              {pending ? 'Signing in…' : 'Sign in'}
             </button>
           </Form>
         )}
       </Formik>
-    </main>
+    </AuthLayout>
   );
 }

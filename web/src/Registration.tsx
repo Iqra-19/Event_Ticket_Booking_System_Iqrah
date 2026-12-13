@@ -2,8 +2,11 @@ import { Field, Form, Formik } from 'formik';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { object, string } from 'yup';
+import AuthLayout from './AuthLayout';
+import { useAuthSubmission } from './useAuthSubmission';
 
 const initialValues = { name: '', email: '', password: '' };
+const registrationFailure = 'Unable to create your account. Try again.';
 const passwordEncoder = new TextEncoder();
 const registrationSchema = object({
   name: string().trim().required('Enter a name.')
@@ -15,7 +18,6 @@ const registrationSchema = object({
       (value) => [...value].length >= 15 && passwordEncoder.encode(value).length <= 72),
 });
 
-const fieldClass = 'w-full rounded border border-slate-500 px-3 py-2';
 const registrationFields = [
   { name: 'name', label: 'Name', type: 'text', autoComplete: 'name' },
   { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
@@ -25,12 +27,16 @@ const registrationFields = [
 export default function Registration() {
   const navigate = useNavigate();
   const [submissionError, setSubmissionError] = useState('');
+  const { pending, submit } = useAuthSubmission(submitRegistration);
 
   async function submitRegistration(details: typeof initialValues) {
-    const baseUrl = import.meta.env.VITE_API_BASE_URL;
-    if (!baseUrl) return;
-
     setSubmissionError('');
+    const baseUrl = import.meta.env.VITE_API_BASE_URL;
+    if (!baseUrl) {
+      setSubmissionError(registrationFailure);
+      return;
+    }
+
     const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -50,25 +56,24 @@ export default function Registration() {
       }
     }
 
-    setSubmissionError('Unable to create your account. Try again.');
+    setSubmissionError(registrationFailure);
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-8">
-      <h1 className="mb-6 text-2xl font-semibold">Create an account</h1>
+    <AuthLayout title="Create an account" switchPrompt="Already have an account?" switchTo="/login" switchLabel="Sign in">
       <Formik
         initialValues={initialValues}
         validationSchema={registrationSchema}
-        onSubmit={submitRegistration}
+        onSubmit={submit}
       >
         {({ isSubmitting, touched, errors }) => (
-          <Form noValidate className="space-y-4">
+          <Form noValidate className="evently-auth-form">
             {registrationFields.map(({ name, label, type, autoComplete }) => {
               const message = touched[name] && errors[name];
               const errorId = `registration-${name}-error`;
               return (
                 <div key={name}>
-                  <label className="block">
+                  <label>
                     {label}
                     <Field
                       name={name}
@@ -77,24 +82,22 @@ export default function Registration() {
                       required
                       aria-invalid={message ? true : undefined}
                       aria-describedby={message ? errorId : undefined}
-                      className={fieldClass}
                     />
                   </label>
-                  {message && <p id={errorId} role="alert" className="mt-1 text-sm text-red-700">{message}</p>}
+                  {message && <p id={errorId} role="alert" className="evently-field-error">{message}</p>}
                 </div>
               );
             })}
-            {submissionError && <p role="alert" className="text-sm text-red-700">{submissionError}</p>}
+            {submissionError && <p role="alert" className="evently-auth-error">{submissionError}</p>}
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="rounded bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-60"
+              disabled={pending || isSubmitting}
             >
-              Create account
+              {pending ? 'Creating account…' : 'Create account'}
             </button>
           </Form>
         )}
       </Formik>
-    </main>
+    </AuthLayout>
   );
 }

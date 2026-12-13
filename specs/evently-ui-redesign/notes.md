@@ -6,3 +6,9 @@
 - Both focused cases passed after implementation. The full frontend suite passed all 94 tests, and typecheck and production build passed. Existing tests covered same-tab refresh, sign-out, current and stale unauthorized responses, direct route guards, and the root health check.
 - Chrome captures at 320 and 1440 CSS pixels confirmed the compact header and desktop sidebar, a selected navigation link, a visible keyboard outline, and no horizontal overflow. The browser check used a mocked profile. The live two-role walkthrough and broader accessibility checks are scheduled in T012.
 - The dashboard and booking history share a profile read. The catalog and creation routes recheck the profile on entry because they currently expose admin actions. A failed permission check on creation announces its error and retry in the page body.
+
+## T002 — Sign-in and registration
+
+- Red commit `bb04f41` recorded three expected failures for cross-links between the forms, duplicate registration submission, and retry feedback after a failed sign-in request.
+- All three focused cases and all 97 web tests passed after implementation. Typecheck and production build passed. Existing tests cover validation, duplicate email, generic credential rejection, payloads and redirects.
+- Chrome checks at 320 and 1440 CSS pixels verified visible keyboard focus, tab order to submit, required labels, linked errors and no horizontal overflow on both forms. Request behavior was tested with mocked API responses. The live walkthrough remains part of T012.

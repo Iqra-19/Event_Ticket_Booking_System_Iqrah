@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
+import EventlyWordmark from './EventlyWordmark';
 import { EventPermissionsProvider, useAccountProfile } from './pages/EventPermissions';
 import type { EventSession } from './pages/eventWrite';
 
@@ -25,10 +26,7 @@ function SignedInShell({ onSignOut, showProfileFeedback }: Pick<Props, 'onSignOu
     <div className="evently-shell">
       <a className="evently-skip-link" href="#evently-content">Skip to content</a>
       <header className="evently-sidebar">
-        <Link className="evently-wordmark" to="/dashboard">
-          <span className="evently-ticket-mark" aria-hidden="true" />
-          Evently
-        </Link>
+        <EventlyWordmark to="/dashboard" />
         <nav aria-label="Main navigation" className="evently-navigation">
           <NavLink to="/dashboard">Dashboard</NavLink>
           <NavLink to="/events">Browse events</NavLink>
