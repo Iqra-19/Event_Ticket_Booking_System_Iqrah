@@ -1271,3 +1271,43 @@ it('T015 hides delete and add-seats controls from customers', async () => {
   expect(screen.queryByRole('button', { name: `Delete ${event.name}` })).toBeNull();
   expect(screen.queryByRole('button', { name: `Add seats to ${event.name}` })).toBeNull();
 });
+
+it('Evently redesign T010 keeps the filtered table beside the creation form and returns to the same filters', async () => {
+  const { fetchApi, catalog } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [event] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openManagement();
+  await screen.findByRole('heading', { name: event.name });
+  submitSearch('Jazz');
+  await screen.findByRole('heading', { name: event.name });
+  await openCreationFromManagement();
+
+  const workspace = within(await screen.findByRole('region', { name: 'Event workspace' }));
+  expect(await workspace.findByRole('table', { name: 'Upcoming events' })).toBeTruthy();
+  expect(workspace.getByRole('form', { name: 'Create event' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Add event', level: 1 })).toBeTruthy();
+  expect(catalog).toHaveBeenLastCalledWith(`${apiBase}/api/events/search?name=Jazz`, expect.anything());
+  expect(screen.getByRole('region', { name: 'Event workspace' }).getAttribute('data-form-open')).toBe('true');
+
+  fireEvent.click(workspace.getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByLabelText('Current route').textContent).toBe('/events/manage');
+  expect(screen.getByLabelText<HTMLInputElement>('Event name').value).toBe('Jazz');
+});
+
+it('Evently redesign T010 shows the edit form in the workspace with the table and returns focus context on cancel', async () => {
+  const { fetchApi, catalog } = eventAdminFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [event] }));
+  openApp('/login', fetchApi);
+  await signIn();
+  openManagement();
+  fireEvent.click(await screen.findByRole('button', { name: `Edit ${event.name}` }));
+  const workspace = within(screen.getByRole('region', { name: 'Event workspace' }));
+  expect(workspace.getByRole('table', { name: 'Upcoming events' })).toBeTruthy();
+  expect(workspace.getByRole('form', { name: 'Edit event' })).toBeTruthy();
+  fireEvent.click(workspace.getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByRole('region', { name: 'Event workspace' }).getAttribute('data-form-open')).toBe('false');
+  expect(screen.queryByRole('form', { name: 'Edit event' })).toBeNull();
+});
