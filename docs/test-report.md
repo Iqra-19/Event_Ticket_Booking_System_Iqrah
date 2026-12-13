@@ -7,7 +7,7 @@ Generated from fresh runs on 2026-12-13 with Node v24.14.1 and npm 11.11.0. Rege
 | Suite | Test files | Tests | Passed | Failed | Skipped | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | API | 25 | 138 | 138 | 0 | 0 | 89.9% | 90.8% | 100% | 89.9% |
-| Web | 9 | 142 | 142 | 0 | 0 | 98.54% | 92.99% | 99.15% | 98.54% |
+| Web | 9 | 144 | 144 | 0 | 0 | 98.54% | 92.98% | 99.15% | 98.54% |
 
 ## API tests (`api/`)
 
@@ -79,7 +79,7 @@ Command: `cd web && npm run test:coverage`.
 | `test/Bookings.test.tsx` | 18 | 18 | 0 | 0 |
 | `test/Dashboard.test.tsx` | 5 | 5 | 0 | 0 |
 | `test/Events.test.tsx` | 70 | 70 | 0 | 0 |
-| `test/Home.test.tsx` | 6 | 6 | 0 | 0 |
+| `test/Home.test.tsx` | 8 | 8 | 0 | 0 |
 | `test/documentation.test.ts` | 2 | 2 | 0 | 0 |
 | `test/styling.test.tsx` | 5 | 5 | 0 | 0 |
 
@@ -89,7 +89,7 @@ Command: `cd web && npm run test:coverage`.
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   98.54 |    92.99 |   99.15 |   98.54 |                   
+All files          |   98.54 |    92.98 |   99.15 |   98.54 |                   
  src               |   94.11 |    88.23 |     100 |   94.11 |                   
   App.tsx          |   94.11 |    88.23 |     100 |   94.11 | 24-25,40          
  src/components    |   99.83 |    94.48 |   96.77 |   99.83 |                   
@@ -122,8 +122,8 @@ All files          |   98.54 |    92.99 |   99.15 |   98.54 |
   ...Navigation.ts |       0 |        0 |       0 |       0 |                   
   eventDateTime.ts |     100 |      100 |     100 |     100 |                   
   eventWrite.ts    |   86.95 |       80 |     100 |   86.95 | 27-29             
- src/pages         |   98.35 |    93.45 |     100 |   98.35 |                   
-  Dashboard.tsx    |     100 |     98.3 |     100 |     100 | 144               
+ src/pages         |   98.35 |    93.43 |     100 |   98.35 |                   
+  Dashboard.tsx    |     100 |    98.27 |     100 |     100 | 144               
   ...reatePage.tsx |     100 |      100 |     100 |     100 |                   
   Events.tsx       |   96.15 |    88.23 |     100 |   96.15 | 45-47             
   Home.tsx         |     100 |      100 |     100 |     100 |                   
@@ -152,10 +152,10 @@ The history shows the Red-Green pattern the assessment asks for. Each feature ta
 
 | Commit type | Count |
 | --- | --- |
-| `test` | 117 |
-| `feat`, `fix`, `refactor` | 101 |
-| `docs`, `chore` | 101 |
-| All commits | 320 |
+| `test` | 119 |
+| `feat`, `fix`, `refactor` | 105 |
+| `docs`, `chore` | 113 |
+| All commits | 338 |
 
 Run `git log --oneline` to see the pairs. Examples: the Tailwind guard tests precede every component migration, and the migration runner's four tests failed against a stub before the implementation existed. A fifth regression test, which catches the pooled-connection `search_path` leak, was committed failing before its fix.
 

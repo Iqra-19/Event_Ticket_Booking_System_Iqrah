@@ -4,7 +4,7 @@ Evently is a full-stack event ticket booking application. Customers browse upcom
 
 - **Live application:** https://event-ticket-booking-system-iqrah.vercel.app/ (frontend on Vercel). The API runs on Railway at https://eventticketbookingsystemiqrah-production.up.railway.app/ (health check: `/api/health`). See [Deployment](#deployment).
 - **Architecture:** [docs/architecture.md](docs/architecture.md)
-- **Test report:** [docs/test-report.md](docs/test-report.md) (API 138 tests, web 142 tests, all passing).
+- **Test report:** [docs/test-report.md](docs/test-report.md) (API 138 tests, web 144 tests, all passing).
 - **AI history:** [prompts/](prompts/README.md) and the [My AI Usage](#my-ai-usage) section.
 
 ## Contents
@@ -12,6 +12,7 @@ Evently is a full-stack event ticket booking application. Customers browse upcom
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
+- [Architecture](docs/architecture.md)
 - [Repository layout](#repository-layout)
 - [Run locally](#run-locally)
 - [API reference](#api-reference)
@@ -69,6 +70,8 @@ Desktop (1440 px) on the left and mobile (390 px) on the right.
 | Deployment | Vercel (frontend) and Railway (API). See [docs/deployment.md](docs/deployment.md). |
 
 ## Repository layout
+
+A longer explanation of how the pieces fit together is in [docs/architecture.md](docs/architecture.md).
 
 ```text
 api/            Express API
@@ -188,11 +191,11 @@ Protected routes take `Authorization: Bearer <token>`.
 | Suite | Tests | Statements | Branches |
 | --- | --- | --- | --- |
 | API (`api/`) | 138 passing in 25 files | 89.9% | 90.8% |
-| Web (`web/`) | 142 passing in 9 files | 98.54% | 92.99% |
+| Web (`web/`) | 144 passing in 9 files | 98.54% | 92.98% |
 
 Run `npm run test:coverage` in either package. The [test report](docs/test-report.md) lists every test file, the full coverage tables, the live verification that was done by hand, and the known gaps.
 
-The git history follows Red-Green-Refactor: a failing `test` commit comes before the `feat`, `fix` or `refactor` commit that makes it pass (117 test commits and 101 implementation commits as of the report).
+The git history follows Red-Green-Refactor: a failing `test` commit comes before the `feat`, `fix` or `refactor` commit that makes it pass (119 `test` commits and 105 `feat`, `fix` and `refactor` commits among 338).
 
 ## Spec-driven development
 
@@ -228,8 +231,8 @@ The frontend deploys to Vercel and the API to Railway, against a hosted PostgreS
 
 | Tool | Where it was used |
 | --- | --- |
-| **OpenAI Codex** (VS Code extension) | The first five stories (server setup, client setup, auth, events, bookings) and the first part of the Evently redesign. It co-authored 259 commits. |
-| **Claude Code** (CLI in VS Code) | The rest of the redesign, the Tailwind migration, code documentation, coverage, the migration runner, the test report, deployment configuration, screenshots and this README. It co-authored 46 commits. |
+| **OpenAI Codex** (VS Code extension) | The first five stories (server setup, client setup, auth, events, bookings) and the first part of the Evently redesign. It co-authored 259 commits, plus 17 more of the redesign commits that were committed without the trailer (see below). |
+| **Claude Code** (CLI in VS Code) | The rest of the redesign, the Tailwind migration, code documentation, coverage, the migration runner, the test report, deployment configuration, screenshots and this README. It co-authored more than 60 commits. |
 | Codex skills and the project's own agent roles | A product manager, architect, planner, developer and reviewers, defined in [AGENTS.md](AGENTS.md), took a feature from brief to reviewed code. The Impeccable design skill shaped the redesign from a reference image. |
 | Claude Code subagents | Independent read-only reviewers: a spec reviewer and a frontend standards reviewer, run at the end of each feature. |
 | Playwright (browser automation) | Checked every screen in a real browser at three widths, compared screenshots pixel by pixel after each styling change, and walked the keyboard flows. |
@@ -265,4 +268,5 @@ It also needed boundaries. I kept decisions about scope, approvals, deferrals an
 ### Chat history and commit attribution
 
 - [prompts/](prompts/README.md) holds the exported chat history, indexed by tool and feature.
-- Commits made with AI help carry a `Co-authored-by` trailer naming the tool. A small number of early setup commits were made without AI help and have none.
+- Commits made with AI help carry a `Co-authored-by` trailer naming the tool: `Co-authored-by: Codex <AI@users.noreply.github.com>` or `Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- **Eighteen of the 338 commits have no trailer, and they are not all hand-written.** The first commit, `b680a05` ("Initial project setup"), was made by hand. The other 17 are the Evently redesign commits `512a529` through `6243fb7` (December 13, 12:01 to 12:45): the spec, plan and tasks, and the test-first commits for tasks T001 to T008. Codex made them in the redesign session recorded in [prompts/codex/evently-redesign/](prompts/codex/evently-redesign/), and the trailer was omitted by mistake. They are left as committed, because rewriting published history would change every commit identifier that the specs and notes refer to.

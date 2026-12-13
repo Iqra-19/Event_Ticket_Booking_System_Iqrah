@@ -84,7 +84,7 @@ The requester creates the Railway API service (root `api`) and the Vercel projec
 
 **Verify** — The Railway health endpoint reports ok. The Vercel app loads and a direct link and a refresh stay on the page. CORS allows only the Vercel origin. Demo admin and customer sign in, one booking and cancellation complete, and the live URLs are recorded in the notes.
 
-- [ ] Live deployment verified. API on Railway is live and verified; the Vercel frontend and the CORS origin are still to do. [T006 progress](notes.md#t006--deployment-in-progress)
+- [x] Live deployment verified. [T006 evidence](notes.md#t006--deployment-in-progress)
 
 ## Documentation and submission
 
@@ -110,7 +110,7 @@ Rewrite `README.md` per the plan, including **My AI Usage** drafted from the pro
 
 **Verify** — Every README link and image resolves. A reviewer following the setup steps from a clean clone reaches a running app. The AI Usage section names each tool, how it was used and the reflection.
 
-- [ ] README verified. Written and checked; the live URLs and the earlier prompt histories are added when T006 and T003 finish. [T008 progress](notes.md#t008--readme-in-progress)
+- [x] README verified. [T008 evidence](notes.md#t008--readme-in-progress)
 
 ### T009 — Audit attribution and prepare the submission
 
@@ -122,7 +122,7 @@ List commits without a co-author trailer and record them. Check the working tree
 
 **Verify** — `git bundle verify` reports the bundle is okay. The audit result and the bundle path are recorded in the notes, and no secrets appear in a repository-wide scan.
 
-- [ ] Attribution audited and bundle verified.
+- [x] Attribution audited and bundle verified. [T009 evidence](notes.md#t009--attribution-audit-and-submission)
 
 ## Approval
 
