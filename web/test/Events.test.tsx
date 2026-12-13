@@ -229,11 +229,12 @@ it('Story 5 T009 confirms a booking with the API total and updates event availab
   const card = within(await screen.findByRole('listitem'));
   expect(card.getByText('5 available')).toBeTruthy();
   fireEvent.click(card.getByRole('button', { name: `Book ${event.name}` }));
-  fireEvent.change(card.getByLabelText('Tickets'), { target: { value: '2' } });
-  fireEvent.click(card.getByRole('button', { name: 'Confirm booking' }));
+  const panel = within(screen.getByRole('region', { name: 'Book tickets' }));
+  fireEvent.change(panel.getByLabelText('Tickets'), { target: { value: '2' } });
+  fireEvent.click(panel.getByRole('button', { name: 'Confirm booking' }));
 
   const formattedTotal = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR' }).format(263.5);
-  expect(await card.findByText(`Booking confirmed. Total: ${formattedTotal}`)).toBeTruthy();
+  expect(await panel.findByText(`Booking confirmed. Total: ${formattedTotal}`)).toBeTruthy();
   expect(card.getByText('3 available')).toBeTruthy();
   expect(write).toHaveBeenCalledExactlyOnceWith(`${apiBase}/api/events/${event.id}/book`, expect.objectContaining({
     method: 'POST',
@@ -271,8 +272,9 @@ it('Story 5 T010 validates quantity and estimates the total from the catalog pri
   openCatalog();
   const card = within(await screen.findByRole('listitem'));
   fireEvent.click(card.getByRole('button', { name: `Book ${event.name}` }));
-  const quantity = card.getByLabelText('Tickets');
-  const confirm = card.getByRole<HTMLButtonElement>('button', { name: 'Confirm booking' });
+  const panel = within(screen.getByRole('region', { name: 'Book tickets' }));
+  const quantity = panel.getByLabelText('Tickets');
+  const confirm = panel.getByRole<HTMLButtonElement>('button', { name: 'Confirm booking' });
   for (const value of ['', '0', '-1', '1.5', '6']) {
     fireEvent.change(quantity, { target: { value } });
     expect(confirm.disabled, value).toBe(true);
@@ -282,7 +284,7 @@ it('Story 5 T010 validates quantity and estimates the total from the catalog pri
   fireEvent.change(quantity, { target: { value: '2' } });
   expect(confirm.disabled).toBe(false);
   const estimate = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR' }).format(251);
-  expect(card.getByText(`Estimated total: ${estimate}`)).toBeTruthy();
+  expect(panel.getByText(`Estimated total: ${estimate}`)).toBeTruthy();
 });
 
 it('Story 5 T010 prevents repeat submissions while a booking is pending', async () => {
@@ -332,11 +334,16 @@ it('Story 5 T010 shows the seat conflict and refreshes the applied search', asyn
   submitSearch('Jazz');
   const card = within((await screen.findByRole('heading', { name: event.name })).closest('li')!);
   fireEvent.click(card.getByRole('button', { name: `Book ${event.name}` }));
-  fireEvent.change(card.getByLabelText('Tickets'), { target: { value: '2' } });
-  fireEvent.click(card.getByRole('button', { name: 'Confirm booking' }));
+  const panel = within(screen.getByRole('region', { name: 'Book tickets' }));
+  fireEvent.change(panel.getByLabelText('Tickets'), { target: { value: '2' } });
+  fireEvent.click(panel.getByRole('button', { name: 'Confirm booking' }));
 
   expect((await screen.findByRole('alert')).textContent).toBe(message);
   expect(await screen.findByText('1 available')).toBeTruthy();
+  expect(panel.getByRole('button', { name: 'Confirm booking' })).toHaveProperty('disabled', true);
+  expect(panel.getByLabelText('Tickets')).toHaveProperty('value', '2');
+  fireEvent.change(panel.getByLabelText('Tickets'), { target: { value: '1' } });
+  expect(panel.getByRole('button', { name: 'Confirm booking' })).toHaveProperty('disabled', false);
   expect(catalog).toHaveBeenCalledTimes(3);
   expect(catalog.mock.calls[2][0]).toBe(catalog.mock.calls[1][0]);
   expect(catalog.mock.calls[2][0]).toBe(`${apiBase}/api/events/search?name=Jazz`);

@@ -110,7 +110,7 @@ Use the focused book-ticket layout, editable quantity with step controls, exact 
 
 **Verify** — Run `npm test -- test/Events.test.tsx -t "Evently redesign T008"`, then rerun the file without the filter. Verify minimum and maximum quantities, big INR totals, double-submission prevention, exact event start, insufficient seats and late catalog responses. Expect the API total and seats after success, retained context when a filter hides the event, and a refreshed three-row preview. Force a history read failure and confirm booking remains usable.
 
-- [ ] Booking panel and preview verified.
+- [x] Booking panel and preview verified. [T008 evidence](notes.md#t008--booking-panel-and-history-preview)
 
 ### T009 — Confirm cancellation from My Bookings
 

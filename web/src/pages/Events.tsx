@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import CatalogFilters, { useCatalogFilters } from './CatalogFilters';
 import CatalogResults from './CatalogResults';
@@ -17,60 +17,72 @@ export default function Events({ token, onUnauthorized }: EventSession) {
   const { catalog, query, load, refresh, updateAvailability } = useCatalog({ token, onUnauthorized }, initialFilters);
   const filters = useCatalogFilters(query, load);
   const now = useUpcomingBoundary(catalog.status === 'ready' ? catalog.events : emptyCatalog);
-  const pendingBookings = useRef(new Set<string>());
-  const [pendingBookingIds, setPendingBookingIds] = useState<string[]>([]);
-  const [bookingConflict, setBookingConflict] = useState('');
-  const [bookingTotals, setBookingTotals] = useState<Record<string, string>>({});
-  const [lastBookedEvent, setLastBookedEvent] = useState<string>();
-  const hiddenBookingTotal = lastBookedEvent
-    && !(catalog.status === 'ready' && catalog.events.some((event) => event.id === lastBookedEvent))
-    && bookingTotals[lastBookedEvent];
+  const [selection, setSelection] = useState<CatalogEvent | null>(null);
+  const inFlight = useRef(false);
+  const [pending, setPending] = useState(false);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const bookingHeading = useRef<HTMLHeadingElement>(null);
+  const catalogHeading = useRef<HTMLHeadingElement>(null);
+  const latestEvent = catalog.status === 'ready' ? catalog.events.find((event) => event.id === selection?.id) : undefined;
 
-  function beginBooking(eventId: string) {
-    if (pendingBookings.current.has(eventId)) return false;
-    pendingBookings.current.add(eventId);
-    setPendingBookingIds([...pendingBookings.current]);
-    setBookingConflict('');
-    setBookingTotals((current) => ({ ...current, [eventId]: '' }));
+  useLayoutEffect(() => {
+    if (selection || !trigger.current) return;
+    const returnTarget = trigger.current.isConnected && !trigger.current.disabled ? trigger.current : catalogHeading.current;
+    trigger.current = null;
+    returnTarget?.focus();
+  }, [selection]);
+
+  function openBooking(event: CatalogEvent, button: HTMLButtonElement) {
+    if (inFlight.current) return;
+    if (selection?.id === event.id) {
+      bookingHeading.current?.focus();
+      return;
+    }
+    trigger.current = button;
+    setSelection(event);
+  }
+
+  function beginBooking() {
+    if (inFlight.current) return false;
+    inFlight.current = true;
+    setPending(true);
     return true;
   }
 
-  function finishBooking(eventId: string) {
-    pendingBookings.current.delete(eventId);
-    setPendingBookingIds([...pendingBookings.current]);
-  }
-
-  function refreshAfterBookingConflict(message: string) {
-    setBookingConflict(message);
-    refresh();
-  }
-
-  function confirmBooking(eventId: string, availableSeats: number, total: string) {
-    setBookingTotals((current) => ({ ...current, [eventId]: total }));
-    setLastBookedEvent(eventId);
-    updateAvailability(eventId, availableSeats);
+  function finishBooking() {
+    inFlight.current = false;
+    setPending(false);
   }
 
   return (
     <main className="evently-catalog">
-      <div className="evently-catalog-heading"><h1>Upcoming events</h1></div>
-      {hiddenBookingTotal && <p role="status" className="mb-4">Booking confirmed. Total: {hiddenBookingTotal}</p>}
-      {bookingConflict && <p role="alert" className="mb-4 text-red-800">{bookingConflict}</p>}
+      <div className="evently-catalog-heading"><h1 ref={catalogHeading} tabIndex={-1}>Upcoming events</h1></div>
       <CatalogFilters filters={filters} query={query} />
+      {selection && (
+        <EventBooking key={selection.id} selectedEvent={selection} latestEvent={latestEvent} catalogStatus={catalog.status}
+          now={now} heading={bookingHeading} pending={pending} beginBooking={beginBooking} finishBooking={finishBooking}
+          token={token} onUnauthorized={onUnauthorized} onBooked={updateAvailability} refreshCatalog={refresh}
+          onClose={() => setSelection(null)} />
+      )}
       <CatalogResults catalog={catalog} filtered={Boolean(query?.size)} refresh={refresh}
         clearFilters={() => filters.clear()}>
         {catalog.status === 'ready' && (
           <ul className="evently-event-grid">
-            {catalog.events.map((event) => (
-              <EventCard key={event.id} event={event}>
-                <EventBooking event={event} upcoming={Date.parse(event.startsAt) > now} token={token} onUnauthorized={onUnauthorized}
-                  pending={pendingBookingIds.includes(event.id)} beginBooking={beginBooking} finishBooking={finishBooking}
-                  total={bookingTotals[event.id]}
-                  onInventoryConflict={refreshAfterBookingConflict}
-                  onBooked={(availableSeats, total) => confirmBooking(event.id, availableSeats, total)}
-                />
-              </EventCard>
-            ))}
+            {catalog.events.map((event) => {
+              const upcoming = Date.parse(event.startsAt) > now;
+              return (
+                <EventCard key={event.id} event={event}>
+                  <div className="evently-card-booking">
+                    {!upcoming && event.availableSeats > 0 && <p>This event has started.</p>}
+                    <button type="button" aria-label={`Book ${event.name}`}
+                      disabled={!upcoming || event.availableSeats === 0 || pending}
+                      className="evently-catalog-primary" onClick={(click) => openBooking(event, click.currentTarget)}>
+                      Book
+                    </button>
+                  </div>
+                </EventCard>
+              );
+            })}
           </ul>
         )}
       </CatalogResults>

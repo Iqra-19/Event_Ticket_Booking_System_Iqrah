@@ -42,3 +42,9 @@
 - Red commit `cb33500` recorded the expected failures for missing admin shortcuts and inventory recovery. Both focused tests and all 112 web tests passed after implementation. Typecheck and production build passed.
 - The verified admin dashboard shows the next three events using the existing catalog, with start times and available seats. Customer dashboard and session regressions passed with the new admin catalog read.
 - Chrome checked the layout at 320 and 1440 CSS pixels with fixture data. The shortcuts precede the preview and remain available during a simulated catalog failure. The live walkthrough is scheduled in T012.
+
+## T008 — Booking panel and history preview
+
+- Red commit `6243fb7` recorded four expected failures for the missing panel, quantity controls, recent history, and start-time handling in the open panel. All four focused cases and all 116 web tests passed after implementation. Typecheck and production build passed.
+- Existing booking tests verified one POST while pending, the unchanged payload, exact INR amounts, stale response handling, the applied search after a seat conflict, and current versus superseded session behavior. An insufficient-seat rejection keeps the selection and quantity, refreshes availability, and blocks confirmation until the quantity fits.
+- Chrome checks with fixtures at 320, 768 and 1440 CSS pixels verified the editable quantity, history link, side-by-side preview at wide width, refreshed history after confirmation, and focus restoration on dismissal. The live API walkthrough is scheduled in T012.
