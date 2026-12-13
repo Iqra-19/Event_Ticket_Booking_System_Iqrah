@@ -1178,7 +1178,7 @@ it('T015 confirms delete, accepts an empty 204, and reloads the applied search',
   fireEvent.click(confirmation.getByRole('button', { name: 'Delete event' }));
 
   expect(await screen.findByText('No events match your filters.')).toBeTruthy();
-  expect(screen.getByText('Event deleted.')).toBeTruthy();
+  expect(screen.getByText(`Deleted ${event.name}.`)).toBeTruthy();
   expect(screen.queryByRole('heading', { name: event.name })).toBeNull();
   expect(write).toHaveBeenCalledExactlyOnceWith(`${apiBase}/api/events/${event.id}`, expect.objectContaining({
     method: 'DELETE', headers: { Authorization: 'Bearer first-token' },
@@ -1256,7 +1256,7 @@ it('T015 reports a failed refresh while keeping the completed delete outcome', a
   fireEvent.click(form.getByRole('button', { name: 'Delete event' }));
 
   expect((await screen.findByRole('alert')).textContent).toBe('Unable to load events.');
-  expect(screen.getByText('Event deleted.')).toBeTruthy();
+  expect(screen.getByText(`Deleted ${event.name}.`)).toBeTruthy();
   expect(screen.queryByRole('form', { name: 'Delete event' })).toBeNull();
   expect(write).toHaveBeenCalledOnce();
 });

@@ -86,9 +86,9 @@ export function ManagementCatalog({ session, initialFilters, created, creating =
   function changeInventory(editor: InventoryEditor, change: InventoryChange) {
     const path = `/${encodeURIComponent(editor.event.id)}`;
     if (change.mode === 'delete') {
-      return applyEventWrite(editor, 'Event deleted.', { path, method: 'DELETE', fallback: 'Unable to delete the event.' });
+      return applyEventWrite(editor, `Deleted ${editor.event.name}.`, { path, method: 'DELETE', fallback: 'Unable to delete the event.' });
     }
-    return applyEventWrite(editor, 'Seats added.', {
+    return applyEventWrite(editor, `Seats added to ${editor.event.name}.`, {
       path: `${path}/add-seats`, method: 'POST', body: { seats: change.seats }, fallback: 'Unable to add seats.',
     });
   }
@@ -97,7 +97,7 @@ export function ManagementCatalog({ session, initialFilters, created, creating =
     <EventDetailsForm key={action.event.id} event={action.event}
       onSave={(details) => saveEvent(action, details)} onCancel={() => setAction(null)} />
   ) : (
-    <EventInventoryForm key={`${action.mode}-${action.event.id}`} mode={action.mode} eventName={action.event.name}
+    <EventInventoryForm key={`${action.mode}-${action.event.id}`} mode={action.mode} eventName={action.event.name} currentSeats={action.event.availableSeats}
       onConfirm={(change) => changeInventory(action, change)} onCancel={() => setAction(null)} />
   )) : creating ? (
     <EventDetailsForm key="create" onSave={createEvent} onCancel={() => returnToManagement()} />

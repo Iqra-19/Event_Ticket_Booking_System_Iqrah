@@ -146,7 +146,7 @@ Use the existing inventory form in the management layout. Show current seats bes
 
 **Verify** — Run `npm test -- test/Events.test.tsx -t "Evently redesign T011"`, then rerun the file without the filter. Check positive whole seat validation, the API's combined seat-limit rejection and updated seats on success. Check delete dismiss, empty `204` success, `EVENT_HAS_BOOKINGS`, missing event and permission loss. Prevent repeat writes, and preserve the success message when the row leaves the filter or a follow-up read fails.
 
-- [ ] Admin seat additions and deletion verified.
+- [x] Admin seat additions and deletion verified. [T011 evidence](notes.md#t011--seat-additions-and-deletion)
 
 ## Workflow review
 

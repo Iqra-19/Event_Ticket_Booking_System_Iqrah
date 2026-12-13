@@ -62,3 +62,10 @@
 - `/events/new` now renders the management catalog in a creation mode, so the creation form sits beside the applied-filter table on wide layouts. Below 64rem an open form hides the table and shows the form alone. Create and edit use the same workspace, and cancel or save returns to `/events/manage` with the applied filters.
 - Ruling: the creation route now reads the catalog to show table context, so two existing creation tests changed. One expected an absent table heading and the other asserted a single catalog request. They now allow the table and two reads. Their request payload, validation, duplicate-code and filter-restoration assertions are unchanged.
 - Verification gap: the wide side-by-side and narrow focused layouts are CSS behavior that jsdom cannot assert. Chrome captures at 320, 768 and 1440 CSS pixels and the live walkthrough are scheduled in T012.
+
+## T011 — Seat additions and deletion
+
+- Red commit `7c411f8` recorded three expected failures for the missing current-seat context and named seat result. All focused cases and all 124 web tests passed after implementation. Typecheck and production build passed.
+- The inventory form already lived in the management workspace from T010. It now shows the event name with **Current seats**. Success notices name the event (`Seats added to …`, `Deleted …`), and they stay after the row leaves the applied filter or the follow-up catalog read fails.
+- Existing tests continue to verify positive whole-seat validation, request payloads, delete dismissal, write rejection, permission loss and one-write guards. Two assertions changed from `Event deleted.` to the named notice.
+- Verification gap: the combined seat-limit rejection, `EVENT_HAS_BOOKINGS` and missing-event responses rely on the API's error message passing through the existing write path. The live API walkthrough is scheduled in T012.

@@ -2,8 +2,9 @@ import { type FormEvent, useId, useState } from 'react';
 
 export type InventoryChange = { mode: 'delete' } | { mode: 'add-seats'; seats: number };
 
-export default function EventInventoryForm({ eventName, mode, onConfirm, onCancel }: {
+export default function EventInventoryForm({ eventName, currentSeats, mode, onConfirm, onCancel }: {
   eventName: string;
+  currentSeats: number;
   mode: InventoryChange['mode'];
   onConfirm: (change: InventoryChange) => Promise<void>;
   onCancel: () => void;
@@ -42,7 +43,8 @@ export default function EventInventoryForm({ eventName, mode, onConfirm, onCance
       <h2 id={id} className="mb-3 text-lg font-semibold">{title}</h2>
       {deleting ? <p>Delete {eventName} from the catalog?</p> : (
         <>
-          <p className="mb-3 font-medium">{eventName}</p>
+          <p className="font-medium">{eventName}</p>
+          <p className="mb-3 text-sm">Current seats: {currentSeats}</p>
           <label htmlFor={`${id}-quantity`} className="block text-sm font-medium">Seats to add</label>
           <input
             autoFocus
