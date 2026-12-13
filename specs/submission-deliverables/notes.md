@@ -17,3 +17,12 @@
 - Added `npm run migrate` (`src/migrate-cli.ts`) and `npm start` (`tsx src/server.ts`), and moved `tsx` to runtime dependencies so a production install can run it. `api/.env.example` now explains `PORT`, `CLIENT_ORIGIN` and the migrate step with placeholders only.
 - Not done on purpose: no advisory lock, because one API instance runs migrations once per deploy. If several instances migrate concurrently, the transaction and primary key on `schema_migrations` make a second instance fail cleanly instead of double-applying.
 - The development database was not touched. The runner has not yet run against any database other than the test one.
+
+## T003 — AI history export (in progress)
+
+- Sources found on this machine: this Claude Code session with four review-agent transcripts, and five Codex rollouts whose working directory is this repository, all from December 13. The Codex store also holds about 30 sessions from unrelated projects. Those were deliberately not copied.
+- Exported byte for byte into `prompts/claude-code/` and `prompts/codex/evently-redesign/`, then redacted in place with visible `[REDACTED: kind]` markers: demo account passwords and emails, personal emails, and database hosts, users and endpoint names. Line counts are identical before and after, every line is still valid JSON, and a fresh scan of raw and decoded text finds none of the redacted values.
+- `prompts/README.md` indexes every folder, lists the redaction markers and says what is missing. The hand-written `client-setup.md` summary moved to `docs/session-notes/`, since the assessment does not accept summaries in `prompts/`.
+- `api/test/prompts.test.ts` (4 tests) now checks every session for valid JSON lines, tokens and connection strings with passwords, leftover endpoint names and personal emails in the redacted exports, and an index entry for each folder.
+- Ruling: `prompts/auth/` stays exactly as first committed. A scan found only placeholder connection strings with no passwords, but also Neon endpoint names that are in git history already. Redacting them would edit already-published evidence, so that is left to the requester. The guard applies the strict endpoint check only to the folders exported here.
+- Open: the Codex sessions for the earliest stories (server setup, client setup, events, bookings) were run from a different Codex account. The requester exports them with the prepared prompt, and they are added, redacted and indexed the same way. The Claude Code main session keeps growing and is exported again at the end (T009).

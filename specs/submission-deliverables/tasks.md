@@ -46,7 +46,7 @@ Copy the Claude Code transcript and subagent files and the Codex rollouts byte-f
 
 **Verify** — A parse check passes on every `.jsonl` file. A scan for the known secrets, connection string patterns and account emails returns nothing. Compare file sizes and line counts before and after redaction and expect equal line counts. Confirm every index entry resolves and that sessions from every tool and feature are present.
 
-- [ ] History exported and scanned.
+- [ ] History exported and scanned. Partly done: the sessions available on this machine are exported ([T003 progress](notes.md#t003--ai-history-export-in-progress)). The earlier Codex sessions come from another account and are added when exported.
 
 ### T004 — Generate the test report
 
