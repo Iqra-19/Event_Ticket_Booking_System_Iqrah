@@ -48,7 +48,7 @@ Convert `CatalogFilters`, `CatalogResults`, `EventCard` and the `Events` page. R
 
 **Verify** — Guard Red then Green for the four files. Run `npm test -- test/Events.test.tsx` and the full suite with all assertions unchanged except the artwork query. Compare discovery at 320, 768 and 1440 CSS pixels for the one, two and three column grids, the collapsed filters, the sold-out card and the fallback artwork.
 
-- [ ] Catalog and discovery migrated.
+- [x] Catalog and discovery migrated. [T003 evidence](notes.md#t003--catalog-components-and-discovery)
 
 ### T004 — Migrate the dashboard
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CatalogState } from '../hooks/useCatalog';
+import { catalogFeedback, catalogResults, catalogSecondary } from '../lib/catalogClasses';
 
 export default function CatalogResults({ catalog, filtered, refresh, clearFilters, children }: {
   catalog: CatalogState;
@@ -9,27 +10,27 @@ export default function CatalogResults({ catalog, filtered, refresh, clearFilter
   children: ReactNode;
 }) {
   if (catalog.status === 'loading') {
-    return <p role="status" className="evently-catalog-feedback">Loading events…</p>;
+    return <p role="status" className={catalogFeedback}>Loading events…</p>;
   }
   if (catalog.status === 'error') {
     return (
-      <div className="evently-catalog-feedback">
+      <div className={catalogFeedback}>
         <p role="alert">{catalog.message}</p>
-        <button className="evently-catalog-secondary" type="button" onClick={refresh}>Retry</button>
+        <button className={catalogSecondary} type="button" onClick={refresh}>Retry</button>
       </div>
     );
   }
   return (
     <>
-      <div className="evently-catalog-results">
+      <div className={catalogResults}>
         <p role="status">{catalog.events.length} {catalog.events.length === 1 ? 'event' : 'events'} found</p>
         <p>Soonest first</p>
       </div>
       {catalog.events.length === 0 ? (
-        <div className="evently-catalog-feedback">
+        <div className={catalogFeedback}>
           <p role="status">{filtered ? 'No events match your filters.' : 'No upcoming events.'}</p>
           {filtered && (
-            <button className="evently-catalog-secondary" type="button" onClick={clearFilters}>Clear all filters</button>
+            <button className={catalogSecondary} type="button" onClick={clearFilters}>Clear all filters</button>
           )}
         </div>
       ) : children}

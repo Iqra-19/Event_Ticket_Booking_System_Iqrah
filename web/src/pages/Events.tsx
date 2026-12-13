@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import CatalogFilters, { useCatalogFilters } from '../components/CatalogFilters';
 import CatalogResults from '../components/CatalogResults';
 import type { CatalogNavigation } from '../lib/catalogNavigation';
+import { catalogHeading as headingRow, catalogPage, catalogPrimary, catalogTitle } from '../lib/catalogClasses';
 import EventBooking from '../components/EventBooking';
 import EventCard from '../components/EventCard';
 import { type CatalogEvent, useCatalog } from '../hooks/useCatalog';
@@ -55,8 +56,8 @@ export default function Events({ token, onUnauthorized }: EventSession) {
   }
 
   return (
-    <main className="evently-catalog">
-      <div className="evently-catalog-heading"><h1 ref={catalogHeading} tabIndex={-1}>Upcoming events</h1></div>
+    <main className={catalogPage}>
+      <div className={headingRow}><h1 ref={catalogHeading} tabIndex={-1} className={catalogTitle}>Upcoming events</h1></div>
       <CatalogFilters filters={filters} query={query} />
       {selection && (
         <EventBooking key={selection.id} selectedEvent={selection} latestEvent={latestEvent} catalogStatus={catalog.status}
@@ -67,16 +68,16 @@ export default function Events({ token, onUnauthorized }: EventSession) {
       <CatalogResults catalog={catalog} filtered={Boolean(query?.size)} refresh={refresh}
         clearFilters={() => filters.clear()}>
         {catalog.status === 'ready' && (
-          <ul className="evently-event-grid">
+          <ul className="grid gap-[0.875rem] @[30rem]:grid-cols-2 @[59rem]:grid-cols-3">
             {catalog.events.map((event) => {
               const upcoming = Date.parse(event.startsAt) > now;
               return (
                 <EventCard key={event.id} event={event}>
-                  <div className="evently-card-booking">
-                    {!upcoming && event.availableSeats > 0 && <p>This event has started.</p>}
+                  <div className="mt-[0.875rem] flex flex-wrap items-center gap-2">
+                    {!upcoming && event.availableSeats > 0 && <p className="text-[0.875rem] text-muted">This event has started.</p>}
                     <button type="button" aria-label={`Book ${event.name}`}
                       disabled={!upcoming || event.availableSeats === 0 || pending}
-                      className="evently-catalog-primary" onClick={(click) => openBooking(event, click.currentTarget)}>
+                      className={catalogPrimary} onClick={(click) => openBooking(event, click.currentTarget)}>
                       Book
                     </button>
                   </div>

@@ -1,4 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
+import { catalogActions, catalogPrimary, catalogSecondary, chip, panel } from '../lib/catalogClasses';
 import { offsetTimestamp } from '../lib/eventDateTime';
 
 const filterFields = [
@@ -64,24 +65,25 @@ export default function CatalogFilters({ query, filters }: {
   });
 
   return (
-    <section className="evently-filter-panel" data-expanded={expanded}>
-      <button className="evently-filter-toggle" type="button" aria-expanded={expanded} aria-controls={formId}
+    <section className={`group ${panel} mb-4 p-4`} data-expanded={expanded}>
+      <button className={`hidden max-md:inline-flex max-md:items-center ${catalogSecondary}`} type="button" aria-expanded={expanded} aria-controls={formId}
         onClick={() => setExpanded((current) => !current)}>
         {expanded ? 'Hide filters' : 'Show filters'}
       </button>
       {appliedFields.length > 0 && (
-        <ul className="evently-applied-filters" aria-label="Applied filters">
-          {appliedFields.map(({ name, label, value }) => <li key={name}>{label}: {value}</li>)}
+        <ul className="mb-[0.875rem] flex flex-wrap gap-1.5 max-md:mb-0 max-md:mt-[0.875rem]" aria-label="Applied filters">
+          {appliedFields.map(({ name, label, value }) => <li key={name} className={chip}>{label}: {value}</li>)}
         </ul>
       )}
-      <form id={formId} onSubmit={filters.apply} onReset={filters.clear}>
+      <form id={formId} onSubmit={filters.apply} onReset={filters.clear}
+        className="max-md:mt-[0.875rem] max-md:group-data-[expanded=false]:hidden">
         <fieldset>
-          <legend>Filter events</legend>
-          <div className="evently-filter-fields">
+          <legend className="mb-[0.65rem] font-bold">Filter events</legend>
+          <div className="grid gap-[0.875rem] @[30rem]:grid-cols-2 @[59rem]:grid-cols-4">
             {filterFields.map((field) => (
-              <label key={field.name}>
+              <label key={field.name} className="grid min-w-0 gap-1 text-[0.875rem] font-semibold">
                 {field.label}
-                <input name={field.name} type={'type' in field ? field.type : 'text'}
+                <input name={field.name} className="min-h-11 w-full min-w-0 rounded-control border border-line-strong px-[0.65rem] py-[0.4rem] font-normal" type={'type' in field ? field.type : 'text'}
                   inputMode={'inputMode' in field ? field.inputMode : undefined}
                   value={filters.draft[field.name] ?? ''}
                   onChange={(event) => filters.change(field.name, event.target.value)} />
@@ -89,9 +91,9 @@ export default function CatalogFilters({ query, filters }: {
             ))}
           </div>
         </fieldset>
-        <div className="evently-catalog-actions">
-          <button type="submit" className="evently-catalog-primary">Apply filters</button>
-          <button type="reset" className="evently-catalog-secondary">Clear filters</button>
+        <div className={catalogActions}>
+          <button type="submit" className={catalogPrimary}>Apply filters</button>
+          <button type="reset" className={catalogSecondary}>Clear filters</button>
         </div>
       </form>
     </section>
