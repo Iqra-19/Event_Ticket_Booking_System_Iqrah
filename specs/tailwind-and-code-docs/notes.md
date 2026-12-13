@@ -50,6 +50,6 @@
 ## T007 — Residual CSS and final guard
 
 - Red commit `0e6ba6d` recorded the expected failure for the stylesheet guard, which found the temporary `--evently-*` compatibility variables. The source-tree guard (no `evently-` string in any non-test file under `src`) passed on first run and is retained as added coverage. After removing the variables, the full web suite (133 tests), typecheck and build pass.
-- `web/src/index.css` is now 33 lines: the Tailwind import, the `@theme` block (14 colors and three radii) and one `@layer base` rule for the keyboard focus outline. It was 1,345 lines before the migration. The production CSS bundle is 28.3 kB, down from the 29.2 kB baseline.
+- `web/src/index.css` is now 30 lines: the Tailwind import, the `@theme` block (14 colors and three radii) and one `@layer base` rule for the keyboard focus outline. It was 1,345 lines before the migration. The production CSS bundle is 28.3 kB, down from the 29.2 kB baseline.
 - Retained rules and their reasons: `@theme` supplies the palette and radii as utilities, and the base `:focus-visible` outline gives every focusable control the brand ring, which components override only in the sidebar. No `prefers-reduced-motion` rule exists because the application defines no transitions or animations.
 - The visual set still matches the T001 baseline, apart from the sub-pixel ticket-mark noise recorded in T003. Nothing in the migration added colors beyond the 14 tokens, so one-off lilac and tint values remain as arbitrary values in the components that use them.
