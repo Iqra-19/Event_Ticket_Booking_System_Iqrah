@@ -883,6 +883,7 @@ it('T014 T018 T021 creates an event at minute precision and refreshes the applie
   const { fetchApi, catalog, write } = eventAdminFetch();
   catalog.mockResolvedValueOnce(Response.json({ events: [event] }))
     .mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [event] }))
     .mockResolvedValueOnce(Response.json({ events: [created] }));
   write.mockResolvedValueOnce(Response.json({ event: created }, { status: 201 }));
   openApp('/login', fetchApi);
@@ -894,7 +895,6 @@ it('T014 T018 T021 creates an event at minute precision and refreshes the applie
   await openCreationFromManagement();
   expect(screen.getByLabelText('Current route').textContent).toBe('/events/new');
   expect(await screen.findByRole('heading', { name: 'Add event' })).toBeTruthy();
-  expect(screen.queryByRole('heading', { name: 'Upcoming events' })).toBeNull();
   const form = within(screen.getByRole('form', { name: 'Create event' }));
   fillNewEvent(form);
   fireEvent.click(form.getByRole('button', { name: 'Save event' }));
@@ -968,7 +968,7 @@ it('T014 T018 validates the form and retains inputs on the creation page after a
   expect((await form.findByRole('alert')).textContent).toBe('That event code is already in use.');
   expect(form.getByLabelText<HTMLInputElement>('Event name').value).toBe(eventDraft.name);
   expect(form.getByLabelText<HTMLInputElement>('Ticket price (INR)').value).toBe(eventDraft.ticketPrice);
-  expect(catalog).toHaveBeenCalledOnce();
+  expect(catalog).toHaveBeenCalledTimes(2);
   expect(screen.getByLabelText('Current route').textContent).toBe('/events/new');
 });
 
@@ -1276,6 +1276,7 @@ it('Evently redesign T010 keeps the filtered table beside the creation form and 
   const { fetchApi, catalog } = eventAdminFetch();
   catalog.mockResolvedValueOnce(Response.json({ events: [event] }))
     .mockResolvedValueOnce(Response.json({ events: [event] }))
+    .mockResolvedValueOnce(Response.json({ events: [event] }))
     .mockResolvedValueOnce(Response.json({ events: [event] }));
   openApp('/login', fetchApi);
   await signIn();
@@ -1294,7 +1295,7 @@ it('Evently redesign T010 keeps the filtered table beside the creation form and 
 
   fireEvent.click(workspace.getByRole('button', { name: 'Cancel' }));
   expect(screen.getByLabelText('Current route').textContent).toBe('/events/manage');
-  expect(screen.getByLabelText<HTMLInputElement>('Event name').value).toBe('Jazz');
+  expect((await screen.findByLabelText<HTMLInputElement>('Event name')).value).toBe('Jazz');
 });
 
 it('Evently redesign T010 shows the edit form in the workspace with the table and returns focus context on cancel', async () => {

@@ -55,3 +55,10 @@
 - The confirmation is inline in the affected row (a labeled group naming the event and ticket count) with **Confirm cancellation** and **Keep booking**. Escape and **Keep booking** dismiss without a request and return focus to **Cancel**. Confirmation hides when the event starts, so no request is sent at or after the boundary.
 - The existing cancellation tests now go through the confirmation and keep their request, success, rejection and 401 assertions. Row-level errors and status stay beside the reservation.
 - Verification gap: keyboard dismissal and focus restoration are asserted in jsdom only. The browser check at 320 and 1440 CSS pixels and the live walkthrough are scheduled in T012.
+
+## T010 — Admin create and edit layout
+
+- Red commit `89d7c3f` recorded two expected failures for the missing shared event workspace on creation and edit. Both focused cases and all 121 web tests passed after implementation. Typecheck and production build passed.
+- `/events/new` now renders the management catalog in a creation mode, so the creation form sits beside the applied-filter table on wide layouts. Below 64rem an open form hides the table and shows the form alone. Create and edit use the same workspace, and cancel or save returns to `/events/manage` with the applied filters.
+- Ruling: the creation route now reads the catalog to show table context, so two existing creation tests changed. One expected an absent table heading and the other asserted a single catalog request. They now allow the table and two reads. Their request payload, validation, duplicate-code and filter-restoration assertions are unchanged.
+- Verification gap: the wide side-by-side and narrow focused layouts are CSS behavior that jsdom cannot assert. Chrome captures at 320, 768 and 1440 CSS pixels and the live walkthrough are scheduled in T012.

@@ -28,10 +28,11 @@ export default function ManageEvents(session: EventSession) {
   );
 }
 
-function ManagementCatalog({ session, initialFilters, created }: {
+export function ManagementCatalog({ session, initialFilters, created, creating = false }: {
   session: EventSession;
   initialFilters?: string | null;
   created?: boolean;
+  creating?: boolean;
 }) {
   const navigate = useNavigate();
   const { revokeAdminAccess } = useAccountProfile();
@@ -61,6 +62,18 @@ function ManagementCatalog({ session, initialFilters, created }: {
     refresh();
   }
 
+  function returnToManagement(createdEvent = false) {
+    navigate('/events/manage', { replace: true, state: { filters: appliedFilters, created: createdEvent } satisfies CatalogNavigation });
+  }
+
+  async function createEvent(details: EventDetails & { availableSeats?: number }) {
+    const result = await writeEvent(session, {
+      path: '', method: 'POST', body: details, fallback: 'Unable to save the event.',
+    });
+    if (result === 'saved') returnToManagement(true);
+    if (result === 'forbidden') revokeAdminAccess();
+  }
+
   function saveEvent(editor: EventEditor, details: EventDetails & { availableSeats?: number }) {
     return applyEventWrite(editor, 'Event updated.', {
       path: `/${encodeURIComponent(editor.event.id)}`,
@@ -80,26 +93,36 @@ function ManagementCatalog({ session, initialFilters, created }: {
     });
   }
 
+  const form = action ? (action.mode === 'edit' ? (
+    <EventDetailsForm key={action.event.id} event={action.event}
+      onSave={(details) => saveEvent(action, details)} onCancel={() => setAction(null)} />
+  ) : (
+    <EventInventoryForm key={`${action.mode}-${action.event.id}`} mode={action.mode} eventName={action.event.name}
+      onConfirm={(change) => changeInventory(action, change)} onCancel={() => setAction(null)} />
+  )) : creating ? (
+    <EventDetailsForm key="create" onSave={createEvent} onCancel={() => returnToManagement()} />
+  ) : null;
+
   return (
     <main className="evently-catalog">
       <div className="evently-catalog-heading">
-        <h1>Manage events</h1>
-        <Link to="/events/new" state={{ filters: appliedFilters } satisfies CatalogNavigation}
-          className="evently-catalog-primary">Add event</Link>
+        <h1>{creating ? 'Add event' : 'Manage events'}</h1>
+        {!creating && (
+          <Link to="/events/new" state={{ filters: appliedFilters } satisfies CatalogNavigation}
+            className="evently-catalog-primary">Add event</Link>
+        )}
       </div>
-      {action && (action.mode === 'edit' ? (
-        <EventDetailsForm key={action.event.id} event={action.event}
-          onSave={(details) => saveEvent(action, details)} onCancel={() => setAction(null)} />
-      ) : (
-        <EventInventoryForm key={`${action.mode}-${action.event.id}`} mode={action.mode} eventName={action.event.name}
-          onConfirm={(change) => changeInventory(action, change)} onCancel={() => setAction(null)} />
-      ))}
       {notice && <p role="status" className="evently-management-notice">{notice}</p>}
-      <CatalogFilters filters={filters} query={query} />
-      <CatalogResults catalog={catalog} filtered={Boolean(query?.size)} refresh={refresh}
-        clearFilters={() => filters.clear()}>
-        {catalog.status === 'ready' && <ManagementTable events={catalog.events} onAction={openAction} />}
-      </CatalogResults>
+      <section aria-label="Event workspace" className="evently-management-workspace" data-form-open={Boolean(form)}>
+        <div className="evently-management-context">
+          {!creating && <CatalogFilters filters={filters} query={query} />}
+          <CatalogResults catalog={catalog} filtered={Boolean(query?.size)} refresh={refresh}
+            clearFilters={() => filters.clear()}>
+            {catalog.status === 'ready' && <ManagementTable events={catalog.events} onAction={openAction} />}
+          </CatalogResults>
+        </div>
+        {form && <div className="evently-management-form">{form}</div>}
+      </section>
     </main>
   );
 }

@@ -134,7 +134,7 @@ Present the existing form beside the management table on wide layouts and in a f
 
 **Verify** — Run `npm test -- test/Events.test.tsx -t "Evently redesign T010"`, then rerun the file without the filter. Verify create-only initial seats and next-minute availability, existing seconds and milliseconds in edits, successful create and edit payloads, and an edit with no seat count. Check duplicate-code and missing-event feedback, retained form values on rejection, pending guard and filter restoration on save and cancel. A wide layout retains table context beside the form.
 
-- [ ] Admin create and edit verified.
+- [x] Admin create and edit verified. [T010 evidence](notes.md#t010--admin-create-and-edit-layout)
 
 ### T011 — Redesign seat additions and deletion
 

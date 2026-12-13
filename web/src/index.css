@@ -1303,3 +1303,39 @@
     text-align: right;
   }
 }
+
+.evently-management-workspace {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.evently-management-context,
+.evently-management-form {
+  min-width: 0;
+}
+
+.evently-management-form form {
+  margin-bottom: 0;
+}
+
+@media (max-width: 63.99rem) {
+  .evently-management-workspace[data-form-open='true'] .evently-management-context {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .evently-management-workspace[data-form-open='true'] {
+    grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr);
+    align-items: start;
+  }
+
+  .evently-management-form {
+    position: sticky;
+    top: 1rem;
+  }
+
+  .evently-management-form fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
