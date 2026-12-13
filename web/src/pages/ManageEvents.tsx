@@ -234,7 +234,7 @@ function ManagementTable({ events, onAction, disabled }: {
                 <button type="button" className={`${rowAction} text-violet`} aria-label={`Add seats to ${event.name}`}
                   disabled={disabled}
                   onClick={(click) => onAction({ mode: 'add-seats', event }, click.currentTarget)}>Add seats</button>
-                <button type="button" className={`${rowAction} text-[#922346]`} aria-label={`Delete ${event.name}`}
+                <button type="button" className={`${rowAction} text-danger`} aria-label={`Delete ${event.name}`}
                   disabled={disabled}
                   onClick={(click) => onAction({ mode: 'delete', event }, click.currentTarget)}>Delete</button>
               </div>

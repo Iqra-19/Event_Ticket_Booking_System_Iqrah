@@ -12,7 +12,8 @@ import EventCreatePage from './pages/EventCreatePage';
 import ManageEvents from './pages/ManageEvents';
 import MyBookings from './pages/MyBookings';
 
-// Landing page. It also checks the API health endpoint so a misconfigured API address is visible straight away.
+// Landing page. When an API address is configured it also checks the health endpoint and reports whether the API
+// is reachable.
 function Home() {
   const [connectionStatus, setConnectionStatus] = useState<'pending' | 'connected' | 'failed'>('pending');
 

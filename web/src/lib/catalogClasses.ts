@@ -11,7 +11,7 @@ export const catalogFeedback = `${panel} p-4 [&_button]:mt-[0.875rem] [&_[role=a
 const buttonBase =
   'min-h-11 rounded-control border border-violet px-[0.875rem] py-[0.625rem] text-[0.875rem] font-[650]';
 export const catalogPrimary =
-  `${buttonBase} bg-violet text-white enabled:hover:bg-violet-dark disabled:border-[#e0d9ec] disabled:bg-[#e0d9ec] disabled:text-muted`;
+  `${buttonBase} bg-violet text-white not-disabled:hover:bg-violet-dark disabled:border-[#e0d9ec] disabled:bg-[#e0d9ec] disabled:text-muted`;
 export const catalogSecondary = `${buttonBase} text-violet hover:bg-lavender`;
 
 // Small rounded label used for applied filters and event categories.

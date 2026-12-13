@@ -26,6 +26,8 @@ export default function MyBookings({ token, onUnauthorized }: EventSession) {
   const [pendingBookings, setPendingBookings] = useState<string[]>([]);
   const [cancellationErrors, setCancellationErrors] = useState<Record<string, string>>({});
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  // After a cancel request settles, focus returns to the booking: to its status chip when the cancel succeeded,
+  // otherwise to its Cancel button. `focusTick` re-runs the effect below even when no other state changed.
   const [focusTick, setFocusTick] = useState(0);
   const triggers = useRef(new Map<string, HTMLButtonElement>());
   const restoreFocusTo = useRef<string | null>(null);

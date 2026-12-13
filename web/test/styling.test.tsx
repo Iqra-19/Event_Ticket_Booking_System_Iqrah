@@ -77,3 +77,10 @@ it('Evently styling T007 limits index.css to the Tailwind import, theme tokens a
     expect(statement, 'allowed top-level rule').toMatch(/^(@import 'tailwindcss';|@theme \{|@layer base \{)/);
   }
 });
+
+it('Evently styling T007 keeps the base layer to the keyboard focus outline', () => {
+  const css = source('index.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const base = /@layer base\s*\{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? '';
+  const selectors = [...base.matchAll(/([^{}]+)\{/g)].map((match) => match[1].trim());
+  expect(selectors).toEqual([':focus-visible']);
+});

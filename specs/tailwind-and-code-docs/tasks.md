@@ -136,7 +136,7 @@ Run all checks in both packages. Capture the full screen set again for both role
 
 **Verify** — Both suites, typecheck and build pass. The guards pass. Every screen matches the baseline or has an approved recorded difference, with no overflow in the browser. Reviews report no unresolved defects.
 
-- [ ] Migration and documentation verified.
+- [x] Migration and documentation verified, with recorded deferrals. [T010 evidence](notes.md#t010--parity-reviews-and-closeout)
 
 ## Approval
 

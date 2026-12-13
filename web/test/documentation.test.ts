@@ -19,3 +19,12 @@ it('Evently documentation T009 gives every web source file a header comment stat
   });
   expect(missing).toEqual([]);
 });
+
+it('Evently documentation comments never mention task or requirement IDs', () => {
+  const offenders = sourceFiles().filter((file) => {
+    const comments = readFileSync(resolve(process.cwd(), 'src', file), 'utf8')
+      .split('\n').filter((line) => /^\s*(\/\/|\/\*|\*|--)/.test(line)).join('\n');
+    return /\bT\d{3}\b|\bFR-\d+\b|\bTODO\b|\bFIXME\b/.test(comments);
+  });
+  expect(offenders).toEqual([]);
+});

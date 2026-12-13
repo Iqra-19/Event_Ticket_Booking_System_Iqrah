@@ -14,14 +14,14 @@ export type Booking = {
   status: 'confirmed' | 'cancelled';
 };
 
-// Results are stored with the token and request number that produced them, so history from another session or an
-// older request is never shown.
 type History = { status: 'loading' | 'error' } | { status: 'ready'; bookings: Booking[] };
 const loading: History = { status: 'loading' };
 
 /** Loads GET /api/bookings/me. `refresh` reloads, and `markCancelled` updates one row without refetching. */
 export function useBookingHistory({ token, onUnauthorized }: EventSession) {
   const [request, setRequest] = useState(0);
+  // Results are stored with the token and request number that produced them, so history from another session or an
+  // older request is never shown.
   const [result, setResult] = useState<{ token: string; request: number; history: History }>();
   const activeLoad = useRef<AbortController | null>(null);
   const history = result?.token === token && result.request === request ? result.history : loading;

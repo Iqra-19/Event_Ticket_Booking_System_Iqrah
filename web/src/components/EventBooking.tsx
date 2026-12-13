@@ -79,7 +79,7 @@ export default function EventBooking({
         const payload = await response.json().catch(() => null) as { error?: { code?: string; message?: string } } | null;
         const code = payload?.error?.code;
         setError(payload?.error?.message ?? 'Unable to book tickets.');
-        // The server is the authority: close the form for a started or removed event and reload fresh availability.
+        // The server is the authority: disable booking for a started or removed event and reload fresh availability.
         if (code === 'EVENT_STARTED' || code === 'EVENT_NOT_FOUND') setClosedByServer(true);
         if (code === 'INSUFFICIENT_SEATS' || code === 'EVENT_STARTED' || code === 'EVENT_NOT_FOUND') refreshCatalog();
         return;
@@ -168,7 +168,7 @@ export default function EventBooking({
         <h2 id={`${id}-history`} className="mb-[0.875rem] text-[1.25rem] font-[750]">My Bookings</h2>
         {history.status === 'loading' && <p role="status">Loading recent bookings…</p>}
         {history.status === 'error' && (
-          <div className="grid justify-items-start gap-[0.625rem] text-[#922346]">
+          <div className="grid justify-items-start gap-[0.625rem] text-danger">
             <p role="status">Unable to load recent bookings.</p>
             <button type="button" className={bookingButton} onClick={refreshHistory}>Retry history</button>
           </div>

@@ -3,10 +3,10 @@
 import { Link } from 'react-router-dom';
 import TicketMark from './TicketMark';
 
-export default function EventlyWordmark({ to, className = '' }: { to: string; className?: string }) {
+export default function EventlyWordmark({ to, className = 'text-inherit' }: { to: string; className?: string }) {
   return (
     <Link
-      className={`inline-flex items-center gap-[0.65rem] self-start text-[1.35rem] font-[750] tracking-tight text-inherit ${className}`}
+      className={`inline-flex items-center gap-[0.65rem] self-start text-[1.35rem] font-[750] tracking-tight ${className}`}
       to={to}
     >
       <TicketMark />

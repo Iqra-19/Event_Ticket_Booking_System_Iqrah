@@ -23,7 +23,7 @@ export function formatBookingPrice(price: string): string {
   return formatPaise(parsePaise(price));
 }
 
-/** The exact total for a quantity of tickets. This is only an estimate: the API confirms the final amount. */
+/** The total for a quantity of tickets, computed exactly. It is shown before booking; the API's amount is final. */
 export function estimateBookingPrice(unitPrice: string, tickets: number): string {
   return formatPaise(parsePaise(unitPrice) * BigInt(tickets));
 }
