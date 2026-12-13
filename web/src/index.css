@@ -1,1 +1,205 @@
 @import 'tailwindcss';
+
+.evently-shell {
+  --evently-plum: #272044;
+  --evently-violet: #5b35af;
+  --evently-lavender: #f3f1fa;
+  --evently-ink: #20173d;
+  --evently-border: #ddd5f2;
+  min-height: 100vh;
+  background: var(--evently-lavender);
+  color: var(--evently-ink);
+}
+
+.evently-shell :focus-visible {
+  outline: 2px solid var(--evently-violet);
+  outline-offset: 3px;
+}
+
+.evently-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--evently-plum);
+  color: #fff;
+}
+
+.evently-sidebar :focus-visible {
+  outline-color: #e7daff;
+}
+
+.evently-wordmark {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.65rem;
+  color: inherit;
+  font-size: 1.35rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.evently-ticket-mark {
+  position: relative;
+  display: grid;
+  width: 1.8rem;
+  height: 1.24rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.25rem;
+  background: #bb9aff;
+  mask: radial-gradient(circle at left, transparent 0.2rem, #000 0.22rem) left / 51% 100% no-repeat,
+    radial-gradient(circle at right, transparent 0.2rem, #000 0.22rem) right / 51% 100% no-repeat;
+  transform: rotate(-12deg);
+}
+
+.evently-ticket-mark::after {
+  width: 0.85rem;
+  height: 0.85rem;
+  background: var(--evently-plum);
+  clip-path: polygon(50% 0%, 64% 33%, 100% 38%, 73% 62%, 81% 100%, 50% 81%, 19% 100%, 27% 62%, 0% 38%, 36% 33%);
+  content: '';
+}
+
+.evently-navigation {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.evently-navigation a,
+.evently-account button {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.5rem;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.evently-navigation a {
+  justify-content: center;
+  padding-inline: 0.125rem;
+  font-size: 0.825rem;
+  text-align: center;
+}
+
+.evently-navigation a:hover,
+.evently-account button:hover {
+  background: #41345f;
+}
+
+.evently-navigation a[aria-current='page'] {
+  background: var(--evently-violet);
+}
+
+.evently-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #5e5077;
+  font-size: 0.875rem;
+}
+
+.evently-account-info {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.evently-account-role,
+.evently-account-email {
+  color: #e0d4f4;
+  font-size: 0.8125rem;
+}
+
+.evently-account-role {
+  text-transform: capitalize;
+}
+
+.evently-workspace {
+  min-width: 0;
+}
+
+.evently-skip-link {
+  position: fixed;
+  z-index: 2;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.65rem 1rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--evently-ink);
+  transform: translateY(-150%);
+}
+
+.evently-skip-link:focus {
+  transform: translateY(0);
+}
+
+.evently-dashboard {
+  max-width: 84rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem;
+}
+
+.evently-dashboard h1 {
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.evently-welcome {
+  padding: 1.25rem;
+  border: 1px solid var(--evently-border);
+  border-radius: 0.875rem;
+  background: #e8e0f9;
+  font-size: 1.2rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 48rem) {
+  .evently-shell {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+
+  .evently-sidebar {
+    position: sticky;
+    top: 0;
+    min-height: 100vh;
+    align-self: start;
+    gap: 1.5rem;
+  }
+
+  .evently-navigation {
+    grid-template-columns: 1fr;
+  }
+
+  .evently-navigation a {
+    justify-content: flex-start;
+    padding-inline: 0.65rem;
+    font-size: 0.875rem;
+    text-align: left;
+  }
+
+  .evently-account {
+    display: grid;
+    justify-content: stretch;
+    margin-top: auto;
+  }
+
+  .evently-dashboard {
+    padding: 2rem;
+  }
+}

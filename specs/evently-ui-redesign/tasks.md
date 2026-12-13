@@ -1,9 +1,9 @@
 ---
 feature: evently-ui-redesign
-status: draft
+status: approved
 created: 2026-12-13
-approved-by: ~
-approved-date: ~
+approved-by: requester
+approved-date: 2026-12-13
 ---
 
 # Evently UI redesign tasks
@@ -22,7 +22,7 @@ Use the existing route and token guards. Share the profile state across signed-i
 
 **Verify** — Run `npm test -- src/App.test.tsx src/Session.test.tsx -t "Evently redesign T001"` for focused cases, then rerun both files without the filter. Expect a valid same-tab refresh to stay on its page, current and stale `401` responses to affect only the matching session, sign-out to return to sign-in, and common navigation to remain usable after profile read failure. Check labeled navigation, current-page indication and visible keyboard focus at 320 and 1440 CSS pixels.
 
-- [ ] Shell and session behavior verified.
+- [x] Shell and session behavior verified. [T001 evidence](notes.md#t001--signed-in-shell-and-profile)
 
 ### T002 — Redesign sign-in and registration
 
@@ -164,4 +164,4 @@ Run the full frontend checks and record customer and admin browser evidence with
 
 ## Approval
 
-The task breakdown is pending requester or designated reviewer approval. The first implementation task is T001.
+The requester approved starting implementation from this task breakdown in this conversation on 2026-12-13.

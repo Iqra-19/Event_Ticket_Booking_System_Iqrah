@@ -2,21 +2,14 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import EventAccessDenied from './EventAccessDenied';
 import EventDetailsForm, { type EventDetails } from './EventDetailsForm';
-import { EventPermissionsProvider, useEventPermission } from './EventPermissions';
+import { useAccountProfile, useEventPermission } from './EventPermissions';
 import { type EventSession, writeEvent } from './eventWrite';
 
 export type CatalogNavigation = { filters?: string | null; created?: boolean };
 
 export default function EventCreatePage(session: EventSession) {
-  return (
-    <EventPermissionsProvider {...session}>
-      <EventCreateContent {...session} />
-    </EventPermissionsProvider>
-  );
-}
-
-function EventCreateContent(session: EventSession) {
   const permission = useEventPermission();
+  const { retry } = useAccountProfile();
   const navigate = useNavigate();
   const location = useLocation();
   const { filters } = (location.state ?? {}) as CatalogNavigation;
@@ -45,9 +38,12 @@ function EventCreateContent(session: EventSession) {
       {permission === 'error' && (
         <>
           <p role="alert">Unable to verify event permissions.</p>
-          <Link className="underline" to="/events" state={{ filters } satisfies CatalogNavigation}>
-            Back to events
-          </Link>
+          <div className="mt-2 flex flex-wrap gap-4">
+            <button className="underline" type="button" onClick={retry}>Retry profile</button>
+            <Link className="underline" to="/events" state={{ filters } satisfies CatalogNavigation}>
+              Back to events
+            </Link>
+          </div>
         </>
       )}
       {permission === 'admin' && (

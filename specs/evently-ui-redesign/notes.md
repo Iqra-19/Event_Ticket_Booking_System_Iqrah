@@ -1,0 +1,8 @@
+# Evently UI redesign verification
+
+## T001 — Signed-in shell and profile
+
+- Red commit `3085f80` added two tests. The targeted run failed because the shared main navigation and profile recovery were missing.
+- Both focused cases passed after implementation. The full frontend suite passed all 94 tests, and typecheck and production build passed. Existing tests covered same-tab refresh, sign-out, current and stale unauthorized responses, direct route guards, and the root health check.
+- Chrome captures at 320 and 1440 CSS pixels confirmed the compact header and desktop sidebar, a selected navigation link, a visible keyboard outline, and no horizontal overflow. The browser check used a mocked profile. The live two-role walkthrough and broader accessibility checks are scheduled in T012.
+- The dashboard and booking history share a profile read. The catalog and creation routes recheck the profile on entry because they currently expose admin actions. A failed permission check on creation announces its error and retry in the page body.

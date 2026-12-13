@@ -1,27 +1,43 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 
 type Permission = 'loading' | 'admin' | 'customer' | 'error';
-const EventPermissionsContext = createContext<Permission>('loading');
+type PublicUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
+type Profile = { status: 'ready'; user: PublicUser } | { status: 'loading' | 'error' };
+const loadingProfile: Profile = { status: 'loading' };
+const EventPermissionsContext = createContext<{ profile: Profile; retry: () => void } | null>(null);
 
-export function useEventPermission() {
-  return useContext(EventPermissionsContext);
+export function useAccountProfile() {
+  const account = useContext(EventPermissionsContext);
+  if (!account) throw new Error('Account profile requires an EventPermissionsProvider.');
+  return account;
+}
+
+export function useEventPermission(): Permission {
+  const { profile } = useAccountProfile();
+  return profile.status === 'ready' ? profile.user.role : profile.status;
 }
 
 export function useCanManageEvents() {
   return useEventPermission() === 'admin';
 }
 
-export function EventPermissionsProvider({ token, onUnauthorized, children }: {
+export function EventPermissionsProvider({ token, scope = '', onUnauthorized, children }: {
   token: string;
+  scope?: string;
   onUnauthorized: (token: string) => void;
   children: ReactNode;
 }) {
-  const [profile, setProfile] = useState<{ token: string; permission: Permission }>();
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ token: string; scope: string; attempt: number; profile: Profile }>();
 
   useEffect(() => {
     const baseUrl = import.meta.env.VITE_API_BASE_URL;
     const controller = new AbortController();
     const { signal } = controller;
+
+    function finish(profile: Profile) {
+      if (!signal.aborted) setResult({ token, scope, attempt, profile });
+    }
 
     async function resolveProfile() {
       if (!baseUrl) throw new Error('Missing API base URL');
@@ -36,20 +52,24 @@ export function EventPermissionsProvider({ token, onUnauthorized, children }: {
         return;
       }
       if (!response.ok) throw new Error('Unable to load profile');
-      const result: { user?: { role?: unknown } } | null = await response.json();
-      const role = result?.user?.role;
-      if (role !== 'admin' && role !== 'customer') throw new Error('Invalid profile role');
-      if (!signal.aborted) setProfile({ token, permission: role });
+      const body: { user?: PublicUser } | null = await response.json();
+      const user = body?.user;
+      if (!user || (user.role !== 'admin' && user.role !== 'customer')
+        || typeof user.name !== 'string' || typeof user.email !== 'string') {
+        throw new Error('Invalid profile');
+      }
+      finish({ status: 'ready', user });
     }
 
-    void resolveProfile().catch(() => {
-      if (!signal.aborted) setProfile({ token, permission: 'error' });
-    });
+    void resolveProfile().catch(() => finish({ status: 'error' }));
     return () => controller.abort();
-  }, [token, onUnauthorized]);
+  }, [token, scope, attempt, onUnauthorized]);
 
+  const profile = result?.token === token && result.scope === scope && result.attempt === attempt
+    ? result.profile
+    : loadingProfile;
   return (
-    <EventPermissionsContext value={profile?.token === token ? profile.permission : 'loading'}>
+    <EventPermissionsContext value={{ profile, retry: () => setAttempt((current) => current + 1) }}>
       {children}
     </EventPermissionsContext>
   );

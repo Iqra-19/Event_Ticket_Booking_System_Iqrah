@@ -5,7 +5,7 @@ import EventAccessDenied from './EventAccessDenied';
 import EventBooking from './EventBooking';
 import EventDetailsForm, { type EventDetails } from './EventDetailsForm';
 import EventInventoryForm, { type InventoryChange } from './EventInventoryForm';
-import { EventPermissionsProvider, useCanManageEvents } from './EventPermissions';
+import { useCanManageEvents } from './EventPermissions';
 import { offsetTimestamp } from './eventDateTime';
 import { type EventSession, writeEvent } from './eventWrite';
 import { useUpcomingBoundary } from './useUpcomingBoundary';
@@ -49,15 +49,7 @@ type EventEditor = { mode: 'edit'; event: CatalogEvent };
 type InventoryEditor = { mode: InventoryChange['mode']; event: CatalogEvent };
 type EventAction = EventEditor | InventoryEditor;
 
-export default function Events(props: EventSession) {
-  return (
-    <EventPermissionsProvider {...props}>
-      <EventsCatalog {...props} />
-    </EventPermissionsProvider>
-  );
-}
-
-function EventsCatalog({ token, onUnauthorized }: EventSession) {
+export default function Events({ token, onUnauthorized }: EventSession) {
   const { state } = useLocation();
   const { filters, created } = (state ?? {}) as CatalogNavigation;
   const [adminAccess, setAdminAccess] = useState<'denied' | 'acknowledged' | null>(null);

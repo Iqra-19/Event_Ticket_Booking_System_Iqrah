@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import SignedInLayout from './SignedInLayout';
 import Registration from './Registration';
 import Login from './Login';
 import Dashboard from './Dashboard';
@@ -74,18 +75,15 @@ export default function App() {
       <Route path="*" element={<Home />} />
       <Route path="/register" element={<Registration />} />
       <Route path="/login" element={<Login onSignIn={updateSession} />} />
-      <Route path="/dashboard" element={token
-        ? <Dashboard token={token} onSignOut={() => updateSession(null)} onUnauthorized={clearUnauthorizedSession} />
-        : <Navigate to="/login" replace />} />
-      <Route path="/events" element={token
-        ? <Events key={token} token={token} onUnauthorized={clearUnauthorizedSession} />
-        : <Navigate to="/login" replace />} />
-      <Route path="/events/new" element={token
-        ? <EventCreatePage key={token} token={token} onUnauthorized={clearUnauthorizedSession} />
-        : <Navigate to="/login" replace />} />
-      <Route path="/bookings" element={token
-        ? <MyBookings key={token} token={token} onUnauthorized={clearUnauthorizedSession} />
-        : <Navigate to="/login" replace />} />
+      <Route element={token
+        ? <SignedInLayout key={token} token={token} onSignOut={() => updateSession(null)} onUnauthorized={clearUnauthorizedSession} />
+        : <Navigate to="/login" replace />}
+      >
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/events" element={token && <Events token={token} onUnauthorized={clearUnauthorizedSession} />} />
+        <Route path="/events/new" element={token && <EventCreatePage token={token} onUnauthorized={clearUnauthorizedSession} />} />
+        <Route path="/bookings" element={token && <MyBookings token={token} onUnauthorized={clearUnauthorizedSession} />} />
+      </Route>
     </Routes>
   );
 }
