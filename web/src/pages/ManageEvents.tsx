@@ -157,7 +157,7 @@ function ManagementTable({ events, onAction }: { events: CatalogEvent[]; onActio
             </td>
             <td role="cell">
               <span className="evently-management-label" aria-hidden="true">Price</span>
-              <span>{formatBookingPrice(event.ticketPrice)}</span>
+              <span className="evently-management-price">{formatBookingPrice(event.ticketPrice)}</span>
             </td>
             <td role="cell">
               <span className="evently-management-label" aria-hidden="true">Seats</span>
