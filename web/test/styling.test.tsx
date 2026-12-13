@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 
@@ -42,4 +42,38 @@ it('Evently styling T001 defines the Evently palette and radii as Tailwind theme
 
 it('Evently styling T001 keeps migrated files free of custom evently- classes', () => {
   for (const file of migrated) expect(source(file), file).not.toMatch(/evently-/);
+});
+
+// Every non-test source file under src, found recursively.
+function sourceFiles(directory = ''): string[] {
+  return readdirSync(resolve(process.cwd(), 'src', directory), { withFileTypes: true }).flatMap((entry) => {
+    const path = directory ? `${directory}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.(ts|tsx)$/.test(entry.name) && !/\.test\./.test(entry.name) ? [path] : [];
+  });
+}
+
+it('Evently styling T007 leaves no custom evently- class names in any source file', () => {
+  for (const file of sourceFiles()) expect(source(file), file).not.toMatch(/evently-/);
+});
+
+it('Evently styling T007 limits index.css to the Tailwind import, theme tokens and base rules', () => {
+  const css = source('index.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  expect(css).not.toMatch(/evently-/);
+  // Walk top-level statements: at-rules and rule blocks, tracking brace depth.
+  const statements: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const character of css) {
+    current += character;
+    if (character === '{') depth += 1;
+    if (character === '}') depth -= 1;
+    if ((character === ';' && depth === 0) || (character === '}' && depth === 0)) {
+      statements.push(current.trim());
+      current = '';
+    }
+  }
+  for (const statement of statements.filter(Boolean)) {
+    expect(statement, 'allowed top-level rule').toMatch(/^(@import 'tailwindcss';|@theme \{|@layer base \{)/);
+  }
 });
