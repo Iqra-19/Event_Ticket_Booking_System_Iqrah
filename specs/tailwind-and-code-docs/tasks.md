@@ -72,7 +72,7 @@ Convert `EventBooking`, `BookingRow` and `MyBookings`, including the quantity st
 
 **Verify** — Guard Red then Green. Run `npm test -- test/Bookings.test.tsx test/Events.test.tsx` and the full suite. Compare the booking panel (with and without the wide preview) and My Bookings at 320, 768 and 1440 CSS pixels, the confirmation open, a long event name and the largest supported total on one line.
 
-- [ ] Booking components migrated.
+- [x] Booking components migrated. [T005 evidence](notes.md#t005--booking-and-booking-history-components)
 
 ### T006 — Migrate admin management and access screens
 

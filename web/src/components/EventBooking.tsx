@@ -1,10 +1,16 @@
 import { type FormEvent, type RefObject, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BookingRow from './BookingRow';
+import TicketMark from './TicketMark';
+import { bookingButton, bookingError, stepperEdge } from '../lib/bookingClasses';
+import { catalogPrimary, panel } from '../lib/catalogClasses';
 import { estimateBookingPrice, formatBookingPrice } from '../lib/bookingPrice';
 import type { EventSession } from '../lib/eventWrite';
 import { useBookingHistory } from '../hooks/useBookingHistory';
 import type { CatalogEvent, CatalogState } from '../hooks/useCatalog';
+
+// Quantity step buttons: lavender fill, violet sign, muted when a limit is reached.
+const stepperButton = 'bg-[#f0eafa] text-[1.125rem] font-bold text-violet disabled:text-[#655776]';
 
 const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -83,85 +89,85 @@ export default function EventBooking({
   }
 
   return (
-    <div className="evently-booking-workspace" onKeyDown={(keyboard) => {
+    <div className="mb-6 grid gap-4 @[52rem]:grid-cols-2 @[52rem]:items-start" onKeyDown={(keyboard) => {
       if (keyboard.key === 'Escape' && !pending) {
         keyboard.preventDefault();
         onClose();
       }
     }}>
-      <section className="evently-ticket-panel" aria-labelledby={`${id}-title`}>
-        <h2 id={`${id}-title`} tabIndex={-1} ref={heading}>Book tickets</h2>
-        <div className="evently-ticket-event">
-          <div aria-hidden="true" className="evently-ticket-event-art"><span className="evently-ticket-mark" /></div>
+      <section className={`${panel} min-w-0 p-4 [overflow-wrap:anywhere]`} aria-labelledby={`${id}-title`}>
+        <h2 id={`${id}-title`} tabIndex={-1} ref={heading} className="mb-[0.875rem] text-[1.25rem] font-[750]">Book tickets</h2>
+        <div className="mb-[0.875rem] flex items-center gap-3 border-b border-line pb-[0.875rem] text-[0.875rem] text-muted">
+          <div aria-hidden="true" className="grid size-[3.25rem] flex-none place-items-center rounded-[0.625rem] bg-tint"><TicketMark /></div>
           <div>
-            <p className="evently-event-code">{event.eventCode}</p>
-            <p className="evently-ticket-event-name">{event.name}</p>
+            <p className="text-[0.75rem] font-bold text-muted">{event.eventCode}</p>
+            <p className="text-[1.0625rem] font-[750] text-ink">{event.name}</p>
             <p>{event.venue}</p>
             <time dateTime={event.startsAt}>{startFormat.format(new Date(event.startsAt))}</time>
           </div>
         </div>
         {receipt ? (
           <>
-            <div role="status" className="evently-ticket-confirmed">
+            <div role="status" className="mb-3 rounded-[0.625rem] bg-success-tint p-3 text-success [&_p:first-child]:font-[750]">
               <p>Booking confirmed. Total: {receipt.total}</p>
               <p>{seatCount(receipt.availableSeats)} available after booking.</p>
             </div>
-            <button type="button" className="evently-booking-button" onClick={onClose}>Back to events</button>
+            <button type="button" className={bookingButton} onClick={onClose}>Back to events</button>
           </>
         ) : (
-          <form className="evently-ticket-form" onSubmit={book}>
-            <p className="evently-ticket-unit"><strong>{formatBookingPrice(event.ticketPrice)}</strong> per ticket</p>
-            <div className="evently-ticket-quantity">
-              <label htmlFor={`${id}-quantity`}>Tickets</label>
-              <p className="evently-ticket-availability" aria-live="polite">
+          <form className="grid gap-3" onSubmit={book}>
+            <p className="[&_strong]:font-[750] [&_strong]:tabular-nums [&_strong]:text-violet"><strong>{formatBookingPrice(event.ticketPrice)}</strong> per ticket</p>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-1.5">
+              <label htmlFor={`${id}-quantity`} className="font-bold">Tickets</label>
+              <p className="max-w-[18ch] text-end text-[0.8125rem] text-muted" aria-live="polite">
                 {closedByServer ? 'Booking unavailable.' : availability}
               </p>
-              <div className="evently-ticket-stepper">
-                <button type="button" aria-label="Decrease tickets"
+              <div className="col-span-full grid w-fit max-w-full grid-cols-[2.75rem_minmax(0,8rem)_2.75rem]">
+                <button type="button" aria-label="Decrease tickets" className={`${stepperEdge} ${stepperButton} rounded-l-control`}
                   disabled={!canBook || pending || !validQuantity || tickets === 1}
                   onClick={() => setQuantity(String(tickets - 1))}>−</button>
-                <input id={`${id}-quantity`} type="number" min={1} max={event.availableSeats} step={1} required
+                <input id={`${id}-quantity`} className={`${stepperEdge} w-full min-w-0 border-x-0 px-[0.2rem] tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none aria-[invalid=true]:border-y-[#a3274c]`} type="number" min={1} max={event.availableSeats} step={1} required
                   value={quantity} disabled={!canBook || pending}
                   aria-invalid={invalidQuantity || undefined}
                   aria-describedby={invalidQuantity ? `${id}-quantity-error` : undefined}
                   onChange={(change) => setQuantity(change.target.value)} />
-                <button type="button" aria-label="Increase tickets"
+                <button type="button" aria-label="Increase tickets" className={`${stepperEdge} ${stepperButton} rounded-r-control`}
                   disabled={!canBook || pending || !validQuantity || tickets === event.availableSeats}
                   onClick={() => setQuantity(String(tickets + 1))}>+</button>
               </div>
             </div>
             {invalidQuantity && (
-              <p id={`${id}-quantity-error`} className="evently-booking-error">
+              <p id={`${id}-quantity-error`} className={bookingError}>
                 Enter a whole number from 1 to {event.availableSeats}.
               </p>
             )}
             {canBook && validQuantity && (
-              <p className="evently-ticket-estimate">Estimated total: {estimateBookingPrice(event.ticketPrice, tickets)}</p>
+              <p className="rounded-[0.625rem] bg-tint p-3 font-[750] tabular-nums text-violet">Estimated total: {estimateBookingPrice(event.ticketPrice, tickets)}</p>
             )}
-            {error && <p role="alert" className="evently-booking-error">{error}</p>}
-            <div className="evently-ticket-actions">
-              <button type="submit" disabled={!canBook || !validQuantity || pending} className="evently-catalog-primary">
+            {error && <p role="alert" className={bookingError}>{error}</p>}
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" disabled={!canBook || !validQuantity || pending} className={catalogPrimary}>
                 {pending ? 'Confirming…' : 'Confirm booking'}
               </button>
-              <button type="button" disabled={pending} className="evently-booking-button" onClick={onClose}>Cancel</button>
+              <button type="button" disabled={pending} className={bookingButton} onClick={onClose}>Cancel</button>
             </div>
           </form>
         )}
-        <Link to="/bookings" className="evently-ticket-history-link">View My Bookings</Link>
+        <Link to="/bookings" className="mt-[0.875rem] block w-fit text-[0.875rem] font-[650] text-violet underline underline-offset-[0.2em]">View My Bookings</Link>
       </section>
-      <section className="evently-ticket-preview" aria-labelledby={`${id}-history`}>
-        <h2 id={`${id}-history`}>My Bookings</h2>
+      <section className={`${panel} hidden min-w-0 p-4 [overflow-wrap:anywhere] @[52rem]:block`} aria-labelledby={`${id}-history`}>
+        <h2 id={`${id}-history`} className="mb-[0.875rem] text-[1.25rem] font-[750]">My Bookings</h2>
         {history.status === 'loading' && <p role="status">Loading recent bookings…</p>}
         {history.status === 'error' && (
-          <div className="evently-ticket-preview-error">
+          <div className="grid justify-items-start gap-[0.625rem] text-[#922346]">
             <p role="status">Unable to load recent bookings.</p>
-            <button type="button" className="evently-booking-button" onClick={refreshHistory}>Retry history</button>
+            <button type="button" className={bookingButton} onClick={refreshHistory}>Retry history</button>
           </div>
         )}
         {history.status === 'ready' && (history.bookings.length === 0 ? (
           <p>You have no bookings yet.</p>
         ) : (
-          <ul className="evently-booking-list" aria-label="Recent bookings">
+          <ul className="grid gap-3 @[52rem]:gap-0" aria-label="Recent bookings">
             {history.bookings.slice(0, 3).map((booking) => <BookingRow key={booking.id} booking={booking} compact />)}
           </ul>
         ))}

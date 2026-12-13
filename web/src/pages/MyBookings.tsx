@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BookingRow from '../components/BookingRow';
+import { bookingButton, bookingDanger, bookingError, bookingFeedback } from '../lib/bookingClasses';
 import type { EventSession } from '../lib/eventWrite';
 import { type Booking, useBookingHistory } from '../hooks/useBookingHistory';
 import { useUpcomingBoundary } from '../hooks/useUpcomingBoundary';
@@ -78,47 +79,47 @@ export default function MyBookings({ token, onUnauthorized }: EventSession) {
   }
 
   return (
-    <main className="evently-bookings">
-      <h1>My Bookings</h1>
-      {history.status === 'loading' && <p role="status" className="evently-booking-feedback">Loading bookings…</p>}
+    <main className="@container mx-auto max-w-[72rem] p-[clamp(1rem,3vw,2rem)]">
+      <h1 className="mb-4 text-[1.75rem] font-[750] tracking-tight">My Bookings</h1>
+      {history.status === 'loading' && <p role="status" className={bookingFeedback}>Loading bookings…</p>}
       {history.status === 'error' && (
-        <div className="evently-booking-feedback">
+        <div className={bookingFeedback}>
           <p role="alert">Unable to load bookings.</p>
-          <button type="button" className="evently-booking-button" onClick={refresh}>Retry</button>
+          <button type="button" className={`mt-3 ${bookingButton}`} onClick={refresh}>Retry</button>
         </div>
       )}
       {history.status === 'ready' && (history.bookings.length === 0 ? (
-        <div className="evently-booking-feedback">
+        <div className={bookingFeedback}>
           <p role="status">You have no bookings yet.</p>
-          <Link to="/events" className="evently-booking-button">Browse events</Link>
+          <Link to="/events" className={`mt-3 ${bookingButton}`}>Browse events</Link>
         </div>
       ) : (
-        <ul className="evently-booking-list" aria-label="Booking history">
+        <ul className="grid gap-3" aria-label="Booking history">
           {history.bookings.map((booking) => (
             <BookingRow key={booking.id} booking={booking}>
               {canCancel(booking, now) && confirmingId !== booking.id && (
                 <button type="button" aria-label={`Cancel ${booking.eventName}`}
                   ref={(node) => { if (node) triggers.current.set(booking.id, node); else triggers.current.delete(booking.id); }}
                   disabled={pendingBookings.includes(booking.id)} onClick={() => setConfirmingId(booking.id)}
-                  className="evently-booking-button">
+                  className={bookingButton}>
                   Cancel
                 </button>
               )}
               {canCancel(booking, now) && confirmingId === booking.id && (
-                <div role="group" aria-label="Confirm cancellation" className="evently-booking-confirm"
+                <div role="group" aria-label="Confirm cancellation" className="flex basis-full flex-wrap gap-2 rounded-control border border-[#e5b3c1] bg-[#fdf3f6] p-3"
                   onKeyDown={(event) => { if (event.key === 'Escape') dismiss(booking.id); }}>
-                  <p>Cancel {booking.eventName} ({booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'})?</p>
-                  <button type="button" autoFocus className="evently-booking-button evently-booking-danger"
+                  <p className="basis-full text-[0.875rem] font-semibold [overflow-wrap:anywhere]">Cancel {booking.eventName} ({booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'})?</p>
+                  <button type="button" autoFocus className={bookingDanger}
                     onClick={() => void cancel(booking)}>
                     Confirm cancellation
                   </button>
-                  <button type="button" className="evently-booking-button" onClick={() => dismiss(booking.id)}>
+                  <button type="button" className={bookingButton} onClick={() => dismiss(booking.id)}>
                     Keep booking
                   </button>
                 </div>
               )}
               {cancellationErrors[booking.id] && (
-                <p role="alert" className="evently-booking-error">{cancellationErrors[booking.id]}</p>
+                <p role="alert" className={`${bookingError} @[38rem]:max-w-48 @[38rem]:text-right`}>{cancellationErrors[booking.id]}</p>
               )}
             </BookingRow>
           ))}
