@@ -7,7 +7,7 @@ Generated from fresh runs on 2026-12-13 with Node v24.14.1 and npm 11.11.0. Rege
 | Suite | Test files | Tests | Passed | Failed | Skipped | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | API | 25 | 138 | 138 | 0 | 0 | 89.9% | 90.8% | 100% | 89.9% |
-| Web | 8 | 136 | 136 | 0 | 0 | 98.49% | 92.83% | 99.15% | 98.49% |
+| Web | 9 | 142 | 142 | 0 | 0 | 98.54% | 92.99% | 99.15% | 98.54% |
 
 ## API tests (`api/`)
 
@@ -79,6 +79,7 @@ Command: `cd web && npm run test:coverage`.
 | `test/Bookings.test.tsx` | 18 | 18 | 0 | 0 |
 | `test/Dashboard.test.tsx` | 5 | 5 | 0 | 0 |
 | `test/Events.test.tsx` | 70 | 70 | 0 | 0 |
+| `test/Home.test.tsx` | 6 | 6 | 0 | 0 |
 | `test/documentation.test.ts` | 2 | 2 | 0 | 0 |
 | `test/styling.test.tsx` | 5 | 5 | 0 | 0 |
 
@@ -88,9 +89,9 @@ Command: `cd web && npm run test:coverage`.
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   98.49 |    92.83 |   99.15 |   98.49 |                   
- src               |   96.15 |    88.88 |     100 |   96.15 |                   
-  App.tsx          |   96.15 |    88.88 |     100 |   96.15 | 60-61,76          
+All files          |   98.54 |    92.99 |   99.15 |   98.54 |                   
+ src               |   94.11 |    88.23 |     100 |   94.11 |                   
+  App.tsx          |   94.11 |    88.23 |     100 |   94.11 | 24-25,40          
  src/components    |   99.83 |    94.48 |   96.77 |   99.83 |                   
   BookingRow.tsx   |     100 |      100 |     100 |     100 |                   
   ...ogFilters.tsx |     100 |    97.43 |    87.5 |     100 | 80                
@@ -105,10 +106,10 @@ All files          |   98.49 |    92.83 |   99.15 |   98.49 |
   TicketMark.tsx   |     100 |      100 |     100 |     100 |                   
  src/context       |   97.01 |    91.89 |     100 |   97.01 |                   
   ...rmissions.tsx |   97.01 |    91.89 |     100 |   97.01 | 80-81             
- src/hooks         |   97.14 |    87.95 |     100 |   97.14 |                   
+ src/hooks         |   97.14 |     87.8 |     100 |   97.14 |                   
   ...Submission.ts |     100 |      100 |     100 |     100 |                   
   ...ingHistory.ts |   92.18 |    81.25 |     100 |   92.18 | 36-38,41-42       
-  useCatalog.ts    |     100 |       90 |     100 |     100 | 55,68,90          
+  useCatalog.ts    |     100 |    89.74 |     100 |     100 | 55,68,90          
   ...ngBoundary.ts |     100 |      100 |     100 |     100 |                   
  src/layouts       |     100 |      100 |     100 |     100 |                   
   AuthLayout.tsx   |     100 |      100 |     100 |     100 |                   
@@ -121,17 +122,17 @@ All files          |   98.49 |    92.83 |   99.15 |   98.49 |
   ...Navigation.ts |       0 |        0 |       0 |       0 |                   
   eventDateTime.ts |     100 |      100 |     100 |     100 |                   
   eventWrite.ts    |   86.95 |       80 |     100 |   86.95 | 27-29             
- src/pages         |   98.14 |    93.12 |     100 |   98.14 |                   
-  Dashboard.tsx    |     100 |    98.27 |     100 |     100 | 144               
+ src/pages         |   98.35 |    93.45 |     100 |   98.35 |                   
+  Dashboard.tsx    |     100 |     98.3 |     100 |     100 | 144               
   ...reatePage.tsx |     100 |      100 |     100 |     100 |                   
   Events.tsx       |   96.15 |    88.23 |     100 |   96.15 | 45-47             
+  Home.tsx         |     100 |      100 |     100 |     100 |                   
   Login.tsx        |    92.4 |     87.5 |     100 |    92.4 | 35-37,56-58       
   ManageEvents.tsx |     100 |    95.83 |     100 |     100 | 29,109,145        
   MyBookings.tsx   |   99.09 |    87.23 |     100 |   99.09 | 81                
   Registration.tsx |   96.73 |       96 |     100 |   96.73 | 39-41             
 -------------------|---------|----------|---------|---------|-------------------
 ```
-
 
 ## Live and browser verification
 

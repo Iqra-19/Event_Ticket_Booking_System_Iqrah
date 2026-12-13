@@ -3,7 +3,8 @@
 Evently is a full-stack event ticket booking application. Customers browse upcoming events, filter them, book a number of tickets and manage their bookings. Admins create, edit and delete events and add seats. It was built test-first (TDD) and specification-first (SDD) with AI assistance, and the process is documented in this repository.
 
 - **Live application:** _added after deployment, see [Deployment](#deployment)._
-- **Test report:** [docs/test-report.md](docs/test-report.md) (API 138 tests, web 136 tests, all passing).
+- **Architecture:** [docs/architecture.md](docs/architecture.md)
+- **Test report:** [docs/test-report.md](docs/test-report.md) (API 138 tests, web 142 tests, all passing).
 - **AI history:** [prompts/](prompts/README.md) and the [My AI Usage](#my-ai-usage) section.
 
 ## Contents
@@ -24,6 +25,7 @@ Evently is a full-stack event ticket booking application. Customers browse upcom
 
 **Customers**
 
+- A public landing page at `/` that explains the product, shows the API connection status, and links to registration and sign-in.
 - Register and sign in. Sessions use a signed token that lasts one hour.
 - A dashboard with booking counts and the next three upcoming events.
 - Browse upcoming events, soonest first, and filter by name, venue, category, date range and price range.
@@ -46,6 +48,7 @@ Desktop (1440 px) on the left and mobile (390 px) on the right.
 
 | Screen | Desktop | Mobile |
 | --- | --- | --- |
+| Landing page | <img src="docs/screenshots/00-landing-desktop.png" width="420" alt="Landing page on desktop"> | <img src="docs/screenshots/00-landing-mobile.png" width="150" alt="Landing page on mobile"> |
 | Sign in | <img src="docs/screenshots/01-sign-in-desktop.png" width="420" alt="Sign-in screen on desktop"> | <img src="docs/screenshots/01-sign-in-mobile.png" width="150" alt="Sign-in screen on mobile"> |
 | Customer dashboard | <img src="docs/screenshots/02-customer-dashboard-desktop.png" width="420" alt="Customer dashboard on desktop"> | <img src="docs/screenshots/02-customer-dashboard-mobile.png" width="150" alt="Customer dashboard on mobile"> |
 | Discover events | <img src="docs/screenshots/03-discover-events-desktop.png" width="420" alt="Event discovery on desktop"> | <img src="docs/screenshots/03-discover-events-mobile.png" width="150" alt="Event discovery on mobile"> |
@@ -185,7 +188,7 @@ Protected routes take `Authorization: Bearer <token>`.
 | Suite | Tests | Statements | Branches |
 | --- | --- | --- | --- |
 | API (`api/`) | 138 passing in 25 files | 89.9% | 90.8% |
-| Web (`web/`) | 136 passing in 8 files | 98.49% | 92.83% |
+| Web (`web/`) | 142 passing in 9 files | 98.54% | 92.99% |
 
 Run `npm run test:coverage` in either package. The [test report](docs/test-report.md) lists every test file, the full coverage tables, the live verification that was done by hand, and the known gaps.
 
@@ -212,6 +215,7 @@ Each feature lives in [specs/](specs/) with its `spec.md`, `plan.md`, `tasks.md`
 | [bookings](specs/bookings/spec.md) | Done |
 | [evently-ui-redesign](specs/evently-ui-redesign/spec.md) | In review |
 | [tailwind-and-code-docs](specs/tailwind-and-code-docs/spec.md) | In review |
+| [landing-page](specs/landing-page/spec.md) | In progress |
 | [submission-deliverables](specs/submission-deliverables/spec.md) | In progress |
 
 ## Deployment
