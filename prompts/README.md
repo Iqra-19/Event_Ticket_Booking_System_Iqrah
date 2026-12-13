@@ -7,6 +7,11 @@ This folder holds the AI chat history for this project. Each `.jsonl` file is on
 | Tool | Feature | Files |
 | --- | --- | --- |
 | Codex | auth | [auth/](auth/): one main session and five delegated agent sessions |
+| Codex | setup-and-planning (server and client setup, before Story 3) | [codex/setup-and-planning/](codex/setup-and-planning/): 12 sessions |
+| Codex | auth (approval-review sessions beside the main Story 3 sessions in `auth/`) | [codex/auth/](codex/auth/): 4 sessions |
+| Codex | events (Story 4) | [codex/events/](codex/events/): 7 sessions |
+| Codex | frontend-and-fixes (login persistence and admin UI work on December 12) | [codex/frontend-and-fixes/](codex/frontend-and-fixes/): 3 sessions |
+| Codex | bookings (Story 5) | [codex/bookings/](codex/bookings/): 11 sessions |
 | Codex | evently-ui-redesign (spec, plan, tasks and T001 to T008) | [codex/evently-redesign/](codex/evently-redesign/) |
 | Claude Code | evently-ui-redesign (T008 to T012), tailwind-and-code-docs, submission-deliverables | [claude-code/](claude-code/) |
 
@@ -27,9 +32,11 @@ This folder holds the AI chat history for this project. Each `.jsonl` file is on
 | `session-3e73a77f-main.jsonl` | Main session: redesign tasks T008 to T012, the Tailwind and documentation feature, and the submission deliverables |
 | `subagents/agent-*.jsonl` and `.meta.json` | Review agents launched from the main session. Each `.meta.json` names the agent type and the request. |
 
-## Not yet included
+## Earlier Codex sessions
 
-The Codex sessions for the earliest stories (server setup, client setup, events and bookings) were run from a different Codex account and are added separately. A hand-written summary of one earlier story is kept in [docs/session-notes/](../docs/session-notes/client-setup.md). It is a summary, not chat history, so it lives outside this folder.
+The Codex sessions for the earliest stories came from a different Codex account and were added from a raw export (December 11 and 12, 2026). Files keep the names Codex gave them (`rollout-<start time>-<session id>.jsonl`). The date and time in each name is the session's local start time. A session folder groups them by the work they were doing when they started. Many short sessions in these folders are automated approval-review runs that Codex started beside a main session, not conversations typed by hand.
+
+Six of the exported sessions are the Story 3 sessions already kept in [auth/](auth/). They are not copied again. `auth/` holds an earlier export of the same sessions, which has a few records replaced by `Internal runtime or control record` placeholders. A hand-written summary of one earlier story is kept in [docs/session-notes/](../docs/session-notes/client-setup.md). It is a summary, not chat history, so it lives outside this folder.
 
 The Claude Code main session was still in progress when this folder was last exported. It is exported again before submission.
 
