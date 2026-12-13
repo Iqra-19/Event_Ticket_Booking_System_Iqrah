@@ -32,7 +32,7 @@ Write the tests first: one `h1`, the wordmark, the **Create an account** link to
 
 **Verify** — Run `npm test -- test/Home.test.tsx` for Red then Green, then the full suite, `npm run typecheck` and `npm run build`. The styling and documentation guards pass. The existing home tests pass unmodified.
 
-- [ ] Landing page built.
+- [x] Landing page built. [T002 evidence](notes.md#t002--landing-page-built)
 
 ### T003 — Verify layouts, status states and focus
 
