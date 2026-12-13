@@ -58,7 +58,7 @@ export default function EventInventoryForm({ eventName, currentSeats, mode, onCo
             aria-describedby={quantityError ? `${id}-error` : undefined}
             className="mt-1 w-full max-w-xs rounded border border-slate-500 px-3 py-2"
           />
-          {quantityError && <p id={`${id}-error`} className="mt-1 text-sm text-red-700">{quantityError}</p>}
+          {quantityError && <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-red-700">{quantityError}</p>}
         </>
       )}
       {actionError && <p role="alert" className="mt-3 text-sm text-red-700">{actionError}</p>}

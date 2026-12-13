@@ -131,6 +131,7 @@ export default function EventDetailsForm({ event, onSave, onCancel }: {
       {({ errors, touched, isSubmitting, status }) => (
         <Form noValidate aria-labelledby={headingId} className="mb-6 rounded-lg border border-slate-300 p-4">
           <h2 id={headingId} className="mb-3 text-lg font-semibold">{event ? 'Edit event' : 'Create event'}</h2>
+          {event && <p className="mb-3 text-sm font-medium">Editing {event.eventCode} · {event.name}</p>}
           <fieldset disabled={isSubmitting} className="grid gap-3 sm:grid-cols-2">
             {fields.filter(({ name }) => !event || name !== 'availableSeats').map((field) => {
               const message = touched[field.name] && errors[field.name];

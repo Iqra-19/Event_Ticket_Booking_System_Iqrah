@@ -32,7 +32,8 @@ export default function BookingRow({ booking, children, compact = false }: {
         )}
       </dl>
       <div className="evently-booking-actions">
-        <p className="evently-booking-status" data-status={booking.status} aria-live="polite">
+        <p id={`booking-status-${booking.id}`} tabIndex={-1} className="evently-booking-status"
+          data-status={booking.status} aria-live="polite">
           {booking.status === 'confirmed' ? 'Confirmed' : 'Cancelled'}
         </p>
         {children}

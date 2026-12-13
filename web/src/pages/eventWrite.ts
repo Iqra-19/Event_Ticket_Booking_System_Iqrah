@@ -1,12 +1,13 @@
 export type EventSession = { token: string; onUnauthorized: (token: string) => void };
 
 export async function writeEvent({ token, onUnauthorized }: EventSession, {
-  path, method, body, fallback,
+  path, method, body, fallback, onSaved,
 }: {
   path: string;
   method: 'POST' | 'PUT' | 'DELETE';
   body?: object;
   fallback: string;
+  onSaved?: (body: unknown) => void;
 }) {
   const baseUrl = import.meta.env.VITE_API_BASE_URL;
   if (!baseUrl) throw new Error(fallback);
@@ -24,5 +25,6 @@ export async function writeEvent({ token, onUnauthorized }: EventSession, {
     const result = await response?.json().catch(() => undefined);
     throw new Error(typeof result?.error?.message === 'string' && result.error.message ? result.error.message : fallback);
   }
+  if (onSaved) onSaved(await response.json().catch(() => undefined));
   return 'saved';
 }

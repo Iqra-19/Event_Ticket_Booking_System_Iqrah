@@ -1298,7 +1298,7 @@
     align-items: flex-end;
   }
 
-  .evently-booking-error {
+  .evently-booking-row .evently-booking-error {
     max-width: 12rem;
     text-align: right;
   }

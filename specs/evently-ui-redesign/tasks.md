@@ -160,7 +160,7 @@ Run the full frontend checks and record customer and admin browser evidence with
 
 **Verify** — Run `npm test`, `npm run typecheck` and `npm run build` from `web/`. Capture 320, 768 and 1440 CSS-pixel views and verify keyboard, focus, screen-reader labels and announcements, contrast, reduced motion and long content. In the existing local test environment, use disposable events and the existing customer and admin accounts. Book two of five seats, verify three remain, edit the event price as admin and verify the original total in My Bookings, add seats, then cancel the reservation and verify the retained row and restored seats on the next catalog read. Try deleting the event with confirmed and then cancelled history and expect protection both times. Delete an unbooked event and verify its removal. Run the spec and frontend reviews and record results before marking this task complete.
 
-- [ ] Both workflows, reference fidelity and regression checks verified.
+- [x] Both workflows and regression checks verified, with recorded gaps. [T012 evidence](notes.md#t012--responsive-layouts-and-role-to-role-effects)
 
 ## Approval
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { formatBookingPrice } from './bookingPrice';
 import CatalogFilters, { useCatalogFilters } from './CatalogFilters';
@@ -47,19 +47,51 @@ export function ManagementCatalog({ session, initialFilters, created, creating =
   });
   const [action, setAction] = useState<EventAction | null>(null);
   const [notice, setNotice] = useState(created ? 'Event created.' : '');
+  const [writing, setWriting] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const trigger = useRef<HTMLElement | null>(null);
+  const returnFocus = useRef(false);
 
-  function openAction(nextAction: EventAction) {
+  useEffect(() => {
+    if (created) heading.current?.focus();
+  }, [created]);
+
+  useEffect(() => {
+    if (action || !returnFocus.current) return;
+    returnFocus.current = false;
+    if (trigger.current?.isConnected) trigger.current.focus();
+    else heading.current?.focus();
+  }, [action]);
+
+  function openAction(nextAction: EventAction, opener: HTMLElement) {
+    trigger.current = opener;
     setNotice('');
     setAction(nextAction);
   }
 
-  async function applyEventWrite(currentAction: EventAction, notice: string, options: Parameters<typeof writeEvent>[1]) {
-    const result = await writeEvent(session, options);
-    if (result === 'forbidden') revokeAdminAccess();
-    if (result !== 'saved') return;
-    setAction((current) => current === currentAction ? null : current);
-    setNotice(notice);
-    refresh();
+  function closeAction() {
+    returnFocus.current = true;
+    setAction(null);
+  }
+
+  async function applyEventWrite(
+    currentAction: EventAction,
+    message: (body: unknown) => string,
+    options: Omit<Parameters<typeof writeEvent>[1], 'onSaved'>,
+  ) {
+    let saved: unknown;
+    setWriting(true);
+    try {
+      const result = await writeEvent(session, { ...options, onSaved: (body) => { saved = body; } });
+      if (result === 'forbidden') revokeAdminAccess();
+      if (result !== 'saved') return;
+      returnFocus.current = true;
+      setAction((current) => current === currentAction ? null : current);
+      setNotice(message(saved));
+      refresh();
+    } finally {
+      setWriting(false);
+    }
   }
 
   function returnToManagement(createdEvent = false) {
@@ -75,7 +107,7 @@ export function ManagementCatalog({ session, initialFilters, created, creating =
   }
 
   function saveEvent(editor: EventEditor, details: EventDetails & { availableSeats?: number }) {
-    return applyEventWrite(editor, 'Event updated.', {
+    return applyEventWrite(editor, () => 'Event updated.', {
       path: `/${encodeURIComponent(editor.event.id)}`,
       method: 'PUT',
       body: details,
@@ -86,19 +118,22 @@ export function ManagementCatalog({ session, initialFilters, created, creating =
   function changeInventory(editor: InventoryEditor, change: InventoryChange) {
     const path = `/${encodeURIComponent(editor.event.id)}`;
     if (change.mode === 'delete') {
-      return applyEventWrite(editor, `Deleted ${editor.event.name}.`, { path, method: 'DELETE', fallback: 'Unable to delete the event.' });
+      return applyEventWrite(editor, () => `Deleted ${editor.event.name}.`, { path, method: 'DELETE', fallback: 'Unable to delete the event.' });
     }
-    return applyEventWrite(editor, `Seats added to ${editor.event.name}.`, {
+    return applyEventWrite(editor, (body) => {
+      const seats = (body as { event?: { availableSeats?: unknown } } | undefined)?.event?.availableSeats;
+      return `Seats added to ${editor.event.name}.${typeof seats === 'number' ? ` ${seats} seats now available.` : ''}`;
+    }, {
       path: `${path}/add-seats`, method: 'POST', body: { seats: change.seats }, fallback: 'Unable to add seats.',
     });
   }
 
   const form = action ? (action.mode === 'edit' ? (
     <EventDetailsForm key={action.event.id} event={action.event}
-      onSave={(details) => saveEvent(action, details)} onCancel={() => setAction(null)} />
+      onSave={(details) => saveEvent(action, details)} onCancel={closeAction} />
   ) : (
     <EventInventoryForm key={`${action.mode}-${action.event.id}`} mode={action.mode} eventName={action.event.name} currentSeats={action.event.availableSeats}
-      onConfirm={(change) => changeInventory(action, change)} onCancel={() => setAction(null)} />
+      onConfirm={(change) => changeInventory(action, change)} onCancel={closeAction} />
   )) : creating ? (
     <EventDetailsForm key="create" onSave={createEvent} onCancel={() => returnToManagement()} />
   ) : null;
@@ -106,7 +141,7 @@ export function ManagementCatalog({ session, initialFilters, created, creating =
   return (
     <main className="evently-catalog">
       <div className="evently-catalog-heading">
-        <h1>{creating ? 'Add event' : 'Manage events'}</h1>
+        <h1 ref={heading} tabIndex={-1}>{creating ? 'Add event' : 'Manage events'}</h1>
         {!creating && (
           <Link to="/events/new" state={{ filters: appliedFilters } satisfies CatalogNavigation}
             className="evently-catalog-primary">Add event</Link>
@@ -118,7 +153,7 @@ export function ManagementCatalog({ session, initialFilters, created, creating =
           {!creating && <CatalogFilters filters={filters} query={query} />}
           <CatalogResults catalog={catalog} filtered={Boolean(query?.size)} refresh={refresh}
             clearFilters={() => filters.clear()}>
-            {catalog.status === 'ready' && <ManagementTable events={catalog.events} onAction={openAction} />}
+            {catalog.status === 'ready' && <ManagementTable events={catalog.events} onAction={openAction} disabled={writing} />}
           </CatalogResults>
         </div>
         {form && <div className="evently-management-form">{form}</div>}
@@ -127,7 +162,11 @@ export function ManagementCatalog({ session, initialFilters, created, creating =
   );
 }
 
-function ManagementTable({ events, onAction }: { events: CatalogEvent[]; onAction: (action: EventAction) => void }) {
+function ManagementTable({ events, onAction, disabled }: {
+  events: CatalogEvent[];
+  onAction: (action: EventAction, opener: HTMLElement) => void;
+  disabled: boolean;
+}) {
   return (
     <table className="evently-management-table" aria-label="Upcoming events" role="table">
       <thead role="rowgroup">
@@ -168,11 +207,14 @@ function ManagementTable({ events, onAction }: { events: CatalogEvent[]; onActio
             <td role="cell">
               <div className="evently-management-actions">
                 <button type="button" aria-label={`Edit ${event.name}`}
-                  onClick={() => onAction({ mode: 'edit', event })}>Edit</button>
+                  disabled={disabled}
+                  onClick={(click) => onAction({ mode: 'edit', event }, click.currentTarget)}>Edit</button>
                 <button type="button" aria-label={`Add seats to ${event.name}`}
-                  onClick={() => onAction({ mode: 'add-seats', event })}>Add seats</button>
+                  disabled={disabled}
+                  onClick={(click) => onAction({ mode: 'add-seats', event }, click.currentTarget)}>Add seats</button>
                 <button type="button" aria-label={`Delete ${event.name}`}
-                  onClick={() => onAction({ mode: 'delete', event })}>Delete</button>
+                  disabled={disabled}
+                  onClick={(click) => onAction({ mode: 'delete', event }, click.currentTarget)}>Delete</button>
               </div>
             </td>
           </tr>

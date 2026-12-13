@@ -18,15 +18,20 @@ export default function MyBookings({ token, onUnauthorized }: EventSession) {
   const [pendingBookings, setPendingBookings] = useState<string[]>([]);
   const [cancellationErrors, setCancellationErrors] = useState<Record<string, string>>({});
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [focusTick, setFocusTick] = useState(0);
   const triggers = useRef(new Map<string, HTMLButtonElement>());
   const restoreFocusTo = useRef<string | null>(null);
 
   useEffect(() => {
-    if (restoreFocusTo.current && confirmingId === null) {
-      triggers.current.get(restoreFocusTo.current)?.focus();
-      restoreFocusTo.current = null;
+    const target = restoreFocusTo.current;
+    if (!target || confirmingId !== null) return;
+    restoreFocusTo.current = null;
+    if (target.startsWith('status:')) {
+      document.getElementById(`booking-status-${target.slice(7)}`)?.focus();
+    } else {
+      triggers.current.get(target)?.focus();
     }
-  }, [confirmingId]);
+  }, [confirmingId, focusTick]);
 
   function dismiss(id: string) {
     restoreFocusTo.current = id;
@@ -61,11 +66,14 @@ export default function MyBookings({ token, onUnauthorized }: EventSession) {
       const { booking: updated } = await response.json() as { booking: Pick<Booking, 'id' | 'status'> };
       if (updated.id !== id || updated.status !== 'cancelled') throw new Error('Invalid cancellation response');
       markCancelled(id);
+      restoreFocusTo.current = `status:${id}`;
     } catch {
       setCancellationErrors((current) => ({ ...current, [id]: 'Unable to cancel booking.' }));
     } finally {
       requests.current.delete(id);
       setPendingBookings([...requests.current]);
+      if (!restoreFocusTo.current) restoreFocusTo.current = id;
+      setFocusTick((tick) => tick + 1);
     }
   }
 
