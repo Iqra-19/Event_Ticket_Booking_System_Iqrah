@@ -140,7 +140,7 @@ Rotate both demo passwords after the screenshots and the final verification, and
 | Railway deploy fails after the build with `Migration failed:` | Read the message in the deploy log. It never includes connection details. Check that `DATABASE_URL` is set on the service and reachable from Railway. |
 | Health check fails and the previous deployment keeps serving | The service must listen on the `PORT` Railway provides (the API already does) and `/api/health` must return 200. Check the deploy log for a startup error. |
 | Browser shows a CORS error on the Vercel site | `CLIENT_ORIGIN` on Railway must equal the Vercel origin exactly, with `https://` and no trailing slash or path. Redeploy the API after changing it. |
-| Vercel site loads but every request fails or shows **Unable to connect to the API** | `VITE_API_BASE_URL` was missing or wrong at build time. Fix it in Vercel and redeploy, because the value is built into the bundle. |
+| Vercel site loads but every request fails or shows **Unable to connect to the API** | `VITE_API_BASE_URL` was missing or wrong at build time. Set it for the **Production** environment in Vercel (Settings, Environment Variables) and redeploy, because the value is built into the bundle. To confirm the cause, download the site's JavaScript file and search it for your API address. If the address is missing and the text `Missing API base URL` is present, the variable was not available during the build. |
 | A page such as `/events/manage` returns 404 on refresh | `web/vercel.json` was not picked up. Confirm the Vercel project's **Root Directory** is `web`. |
 
 ## Notes
