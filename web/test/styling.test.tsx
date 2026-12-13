@@ -20,6 +20,12 @@ const migrated: string[] = [
   'components/EventBooking.tsx',
   'components/BookingRow.tsx',
   'pages/MyBookings.tsx',
+  'pages/ManageEvents.tsx',
+  'pages/EventCreatePage.tsx',
+  'components/EventDetailsForm.tsx',
+  'components/EventInventoryForm.tsx',
+  'components/EventAdminGate.tsx',
+  'components/EventAccessDenied.tsx',
 ];
 
 const paletteTokens = [
