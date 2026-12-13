@@ -58,7 +58,7 @@ Run both suites with coverage and write `docs/test-report.md` from the real outp
 
 **Verify** — Every number in the report matches a fresh run of the same commands. The report states how to regenerate it.
 
-- [ ] Test report verified.
+- [x] Test report verified. [T004 evidence](notes.md#t004--test-report)
 
 ## Deployment
 

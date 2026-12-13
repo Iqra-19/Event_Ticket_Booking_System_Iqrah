@@ -26,3 +26,10 @@
 - `api/test/prompts.test.ts` (4 tests) now checks every session for valid JSON lines, tokens and connection strings with passwords, leftover endpoint names and personal emails in the redacted exports, and an index entry for each folder.
 - Ruling: `prompts/auth/` stays exactly as first committed. A scan found only placeholder connection strings with no passwords, but also Neon endpoint names that are in git history already. Redacting them would edit already-published evidence, so that is left to the requester. The guard applies the strict endpoint check only to the folders exported here.
 - Open: the Codex sessions for the earliest stories (server setup, client setup, events, bookings) were run from a different Codex account. The requester exports them with the prepared prompt, and they are added, redacted and indexed the same way. The Claude Code main session keeps growing and is exported again at the end (T009).
+
+## T004 — Test report
+
+- `docs/test-report.md` was generated from fresh runs of `npm run test:coverage` in both packages, with Vitest's JSON reporter for the per-file counts and the text coverage tables copied unchanged. API: 25 files and 138 tests, all passing, 89.9% statements, 90.8% branches, 100% functions. Web: 8 files and 136 tests, all passing, 98.49% statements, 92.83% branches, 99.15% functions.
+- API coverage fell from 91.53% to 89.9% since T001 because the new `migrate-cli.ts` entry point is counted and has no test of its own. The report states this and the other known gaps (seed script run as a child process, type-only file, entry points, no screen reader pass, no CI).
+- The report also lists the live and browser verification already recorded in the feature notes, with links, and the test-first evidence from the history: 117 `test` commits against 101 `feat`, `fix` and `refactor` commits among 320 commits.
+- Every figure in the summary table comes from the JSON results of the same run as the coverage tables.
