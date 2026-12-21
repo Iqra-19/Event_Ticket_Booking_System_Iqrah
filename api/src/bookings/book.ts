@@ -69,6 +69,9 @@ export async function bookTickets(database: Pool, eventId: string, userId: strin
     if (event.starts_at <= bookedAt) {
       throw new BookingError(409, 'EVENT_STARTED', 'The event has already started.');
     }
+    if (tickets > 5) {
+      throw new BookingError(409, 'TICKET_LIMIT_EXCEEDED', 'You can book up to 5 tickets per event, including previous bookings.');
+    }
     if (event.available_seats < tickets) {
       throw new BookingError(409, 'INSUFFICIENT_SEATS', 'The event does not have enough available seats.');
     }
