@@ -1,13 +1,14 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parse } from 'dotenv';
 import type { Pool } from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import { createDatabasePool } from '../src/database.ts';
 import { runMigrations } from '../src/migrate.ts';
 
-const migrationsDirectory = new URL('../migrations', import.meta.url).pathname;
+const migrationsDirectory = fileURLToPath(new URL('../migrations', import.meta.url));
 let pool: Pool;
 let schema: string;
 
