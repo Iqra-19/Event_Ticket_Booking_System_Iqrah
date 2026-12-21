@@ -71,7 +71,17 @@ export async function bookTickets(database: Pool, eventId: string, userId: strin
     if (event.starts_at <= bookedAt) {
       throw new BookingError(409, 'EVENT_STARTED', 'The event has already started.');
     }
-    if (tickets > MAX_TICKETS_PER_USER_PER_EVENT) {
+    // A separate statement after locking sees purchases committed while this request waited.
+    // Cancelled purchases still count toward the lifetime allowance for this event.
+    let booked = 0n;
+    if (tickets <= MAX_TICKETS_PER_USER_PER_EVENT) {
+      const { rows: [total] } = await client.query<{ booked: string }>(
+        'SELECT COALESCE(SUM(tickets), 0) AS booked FROM bookings WHERE user_id = $1 AND event_id = $2',
+        [userId, eventId],
+      );
+      booked = BigInt(total.booked);
+    }
+    if (booked + BigInt(tickets) > MAX_TICKETS_PER_USER_PER_EVENT) {
       throw new BookingError(
         409,
         'TICKET_LIMIT_EXCEEDED',
