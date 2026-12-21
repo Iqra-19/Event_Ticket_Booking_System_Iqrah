@@ -2,18 +2,28 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { expect, test, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
+import { serializeBooking } from '../src/bookings/book.ts';
 import { bookingFixtures, createAccount, createEvent, waitForBlockedTransaction } from './support/booking-fixtures.ts';
 
 async function signIn(fixtures: ReturnType<typeof bookingFixtures>) {
   return (await createAccount(fixtures)).token;
 }
 
+test('T001 preserves exact totals for historical bookings above the purchase limit', () => {
+  const booking = serializeBooking({
+    id: randomUUID(), user_id: randomUUID(), event_id: randomUUID(), status: 'confirmed',
+    booked_at: new Date(), tickets: 2_147_483_647, unit_price_paise: 2_147_483_647,
+    total_price_paise: '4611686014132420609',
+  });
+  expect(booking.totalPrice).toBe('46116860141324206.09');
+});
+
 test.each([
   { scenario: 'two remaining seats', tickets: 2, priceInPaise: 50000, total: '1000.00', totalInPaise: '100000' },
   {
-    scenario: 'the PostgreSQL integer maximum',
-    tickets: 2_147_483_647, priceInPaise: 2_147_483_647,
-    total: '46116860141324206.09', totalInPaise: '4611686014132420609',
+    scenario: 'five tickets at the maximum unit price',
+    tickets: 5, priceInPaise: 2_147_483_647,
+    total: '107374182.35', totalInPaise: '10737418235',
   },
 ])('Story 5 T003 books $scenario with an exact total and leaves zero seats', async ({ tickets, priceInPaise, total, totalInPaise }) => {
   const fixtures = bookingFixtures();
