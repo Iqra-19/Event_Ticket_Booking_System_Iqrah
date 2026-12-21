@@ -19,7 +19,7 @@ Prefix test names with the indicated TL-Txxx label. For each scenario run its fo
 - Satisfies: [FR-003](spec.md#functional-requirements), [FR-011](spec.md#functional-requirements)
 - Verify: In api run `npm test -- test/bookings-create.integration.test.ts -t "TL-T001"` and confirm the outcomes above.
 
-## [ ] T002 — Book five and one in separate fresh events. Expect 201, correct quantities and seat deductions.
+## [x] T002 — Book five and one in separate fresh events. Expect 201, correct quantities and seat deductions.
 
 - Depends on T001.
 - Satisfies: [FR-002](spec.md#functional-requirements), [FR-001](spec.md#functional-requirements)

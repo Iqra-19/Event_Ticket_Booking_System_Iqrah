@@ -6,6 +6,32 @@ import { expect, test } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { bookingFixtures, createAccount, createBookingFixtures, createEvent } from './support/booking-fixtures.ts';
 
+test.each([5, 1])('TL-T002 accepts a first purchase of %i', async (tickets) => {
+  const fixtures = bookingFixtures();
+  try {
+    const { id: userId, token } = await createAccount(fixtures);
+    const eventId = await createEvent(fixtures, 10);
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ tickets });
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({
+      booking: { userId, eventId, tickets, status: 'confirmed' },
+      availableSeats: 10 - tickets,
+    });
+    const { rows } = await fixtures.pool.query(
+      `SELECT bookings.tickets, events.available_seats
+       FROM bookings JOIN events ON bookings.event_id = events.id
+       WHERE bookings.user_id = $1 AND events.id = $2`,
+      [userId, eventId],
+    );
+    expect(rows).toEqual([{ tickets, available_seats: 10 - tickets }]);
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
 test('TL-T001 rejects six tickets with ten seats available', async () => {
   const fixtures = bookingFixtures();
   try {
