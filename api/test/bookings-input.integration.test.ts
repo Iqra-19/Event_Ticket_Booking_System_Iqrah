@@ -11,9 +11,9 @@ async function signIn(fixtures: ReturnType<typeof bookingFixtures>) {
 test.each([
   { scenario: 'two remaining seats', tickets: 2, priceInPaise: 50000, total: '1000.00', totalInPaise: '100000' },
   {
-    scenario: 'five tickets at the PostgreSQL integer maximum price',
-    tickets: 5, priceInPaise: 2_147_483_647,
-    total: '107374182.35', totalInPaise: '10737418235',
+    scenario: 'the PostgreSQL integer maximum',
+    tickets: 2_147_483_647, priceInPaise: 2_147_483_647,
+    total: '46116860141324206.09', totalInPaise: '4611686014132420609',
   },
 ])('Story 5 T003 books $scenario with an exact total and leaves zero seats', async ({ tickets, priceInPaise, total, totalInPaise }) => {
   const fixtures = bookingFixtures();
@@ -95,21 +95,17 @@ test('Story 5 T003 rejects a malformed booking event ID without writing', async 
   }
 }, 60_000);
 
-test('Story 5 T003 reports booking conflicts without changing inventory', async () => {
+test('Story 5 T003 reports insufficient seats without changing inventory', async () => {
   const fixtures = bookingFixtures();
   try {
     const token = await signIn(fixtures);
     const client = request(createApp(fixtures.pool, fixtures.signingSecret));
-    for (const [availableSeats, tickets, code] of [
-      [1, 2, 'INSUFFICIENT_SEATS'],
-      [0, 1, 'INSUFFICIENT_SEATS'],
-      [5, 2_147_483_648, 'TICKET_LIMIT_EXCEEDED'],
-    ] as const) {
+    for (const [availableSeats, tickets] of [[1, 2], [0, 1], [5, 2_147_483_648]]) {
       const eventId = await createEvent(fixtures, availableSeats);
       const response = await client.post(`/api/events/${eventId}/book`)
         .set('Authorization', `Bearer ${token}`).send({ tickets });
       expect(response.status, `request ${tickets} of ${availableSeats}`).toBe(409);
-      expect(response.body).toMatchObject({ error: { code } });
+      expect(response.body).toMatchObject({ error: { code: 'INSUFFICIENT_SEATS' } });
       const { rows } = await fixtures.pool.query(
         `SELECT available_seats, EXISTS (SELECT 1 FROM bookings WHERE event_id = events.id) AS booked
          FROM events WHERE id = $1`,
