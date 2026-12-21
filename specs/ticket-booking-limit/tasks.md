@@ -25,7 +25,7 @@ Prefix test names with the indicated TL-Txxx label. For each scenario run its fo
 - Satisfies: [FR-002](spec.md#functional-requirements), [FR-001](spec.md#functional-requirements)
 - Verify: In api run `npm test -- test/bookings-create.integration.test.ts -t "TL-T002"` and confirm the outcomes above.
 
-## [ ] T003 — Sum prior purchases after locking. Reject 3+3, (1+2)+3 and 5+1 with the limit conflict.
+## [x] T003 — Sum prior purchases after locking. Reject 3+3, (1+2)+3 and 5+1 with the limit conflict.
 
 - Depends on T002.
 - Satisfies: [FR-005](spec.md#functional-requirements), [FR-013](spec.md#functional-requirements), [FR-006](spec.md#functional-requirements)

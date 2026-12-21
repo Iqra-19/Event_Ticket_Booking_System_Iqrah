@@ -8,6 +8,8 @@ import { bookingFixtures, createAccount, createBookingFixtures, createEvent } fr
 
 test.each([
   { previous: [3], requested: 3, scenario: 'three held' },
+  { previous: [1, 2], requested: 3, scenario: 'two prior bookings' },
+  { previous: [5], requested: 1, scenario: 'five held' },
 ])('TL-T003 rejects excess with $scenario', async ({ previous, requested }) => {
   const fixtures = bookingFixtures();
   try {
@@ -18,6 +20,23 @@ test.each([
       .set('Authorization', `Bearer ${token}`).send({ tickets });
     for (const tickets of previous) await book(tickets).expect(201);
     const response = await book(requested).expect(409);
+    expect(response.body.error.code).toBe('TICKET_LIMIT_EXCEEDED');
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
+test('TL-T003 counts five cancelled tickets toward the allowance', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const { token } = await createAccount(fixtures);
+    const eventId = await createEvent(fixtures, 10);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const post = (path: string) => client.post(path).set('Authorization', `Bearer ${token}`);
+    const path = `/api/events/${eventId}/book`;
+    const purchase = await post(path).send({ tickets: 5 }).expect(201);
+    await post(`/api/bookings/${purchase.body.booking.id}/cancel`).expect(200);
+    const response = await post(path).send({ tickets: 1 }).expect(409);
     expect(response.body.error.code).toBe('TICKET_LIMIT_EXCEEDED');
   } finally {
     await fixtures.close();
