@@ -4,7 +4,26 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { expect, test } from 'vitest';
 import { createApp } from '../src/app.ts';
-import { createBookingFixtures } from './support/booking-fixtures.ts';
+import { bookingFixtures, createAccount, createBookingFixtures, createEvent } from './support/booking-fixtures.ts';
+
+test('TL-T001 rejects six tickets with ten seats available', async () => {
+  const fixtures = bookingFixtures();
+  try {
+    const { token } = await createAccount(fixtures);
+    const eventId = await createEvent(fixtures, 10);
+    const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
+      .post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ tickets: 6 });
+    expect(response.status).toBe(409);
+    expect(response.body.error).toEqual({
+      code: 'TICKET_LIMIT_EXCEEDED',
+      message: 'You can book up to 5 tickets per event, including previous bookings.',
+    });
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
 
 test('Story 5 T002 BOOK-01 confirms two tickets and persists three remaining seats', async () => {
   const { TEST_DATABASE_URL } = parse(readFileSync(new URL('../.env', import.meta.url)));
