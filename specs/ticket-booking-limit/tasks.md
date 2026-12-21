@@ -13,7 +13,7 @@ Dependency order is T001 → T002 → T003 → T004 → T005 → T006 → T007 �
 
 Prefix test names with the indicated TL-Txxx label. For each scenario run its focused command with the full case name first. Commit the expected assertion failure before changing production code. Record immediate passes as coverage. After minimal changes rerun the focused test, npm test and npm run typecheck in the affected package. Commit Green and verified refactors separately. Push verified milestones, update task and tracker counts and record evidence in notes.md.
 
-## [ ] T001 — Reject six with ten seats available. Expect 409, TICKET_LIMIT_EXCEEDED and the five-ticket explanation.
+## [x] T001 — Reject six with ten seats available. Expect 409, TICKET_LIMIT_EXCEEDED and the five-ticket explanation.
 
 - Depends on no prior task.
 - Satisfies: [FR-003](spec.md#functional-requirements), [FR-011](spec.md#functional-requirements)

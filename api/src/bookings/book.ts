@@ -3,6 +3,8 @@
 
 import type { Pool } from 'pg';
 
+const MAX_TICKETS_PER_USER_PER_EVENT = 5;
+
 /** A business-rule failure that maps directly to an HTTP status and a stable error code. */
 export class BookingError extends Error {
   constructor(readonly status: 403 | 404 | 409, readonly code: string, message: string) {
@@ -69,8 +71,12 @@ export async function bookTickets(database: Pool, eventId: string, userId: strin
     if (event.starts_at <= bookedAt) {
       throw new BookingError(409, 'EVENT_STARTED', 'The event has already started.');
     }
-    if (tickets > 5) {
-      throw new BookingError(409, 'TICKET_LIMIT_EXCEEDED', 'You can book up to 5 tickets per event, including previous bookings.');
+    if (tickets > MAX_TICKETS_PER_USER_PER_EVENT) {
+      throw new BookingError(
+        409,
+        'TICKET_LIMIT_EXCEEDED',
+        `You can book up to ${MAX_TICKETS_PER_USER_PER_EVENT} tickets per event, including previous bookings.`,
+      );
     }
     if (event.available_seats < tickets) {
       throw new BookingError(409, 'INSUFFICIENT_SEATS', 'The event does not have enough available seats.');
