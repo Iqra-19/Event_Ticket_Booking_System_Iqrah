@@ -6,6 +6,24 @@ import { expect, test } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { bookingFixtures, createAccount, createBookingFixtures, createEvent } from './support/booking-fixtures.ts';
 
+test.each([
+  { previous: [3], requested: 3, scenario: 'three held' },
+])('TL-T003 rejects excess with $scenario', async ({ previous, requested }) => {
+  const fixtures = bookingFixtures();
+  try {
+    const { token } = await createAccount(fixtures);
+    const eventId = await createEvent(fixtures, 10);
+    const client = request(createApp(fixtures.pool, fixtures.signingSecret));
+    const book = (tickets: number) => client.post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${token}`).send({ tickets });
+    for (const tickets of previous) await book(tickets).expect(201);
+    const response = await book(requested).expect(409);
+    expect(response.body.error.code).toBe('TICKET_LIMIT_EXCEEDED');
+  } finally {
+    await fixtures.close();
+  }
+}, 60_000);
+
 test.each([5, 1])('TL-T002 accepts a first purchase of %i', async (tickets) => {
   const fixtures = bookingFixtures();
   try {
