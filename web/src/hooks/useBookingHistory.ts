@@ -5,6 +5,7 @@ import type { EventSession } from '../lib/eventWrite';
 
 export type Booking = {
   id: string;
+  eventId: string;
   eventName: string;
   venue: string;
   startsAt: string;

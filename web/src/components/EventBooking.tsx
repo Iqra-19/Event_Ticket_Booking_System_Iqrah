@@ -15,6 +15,7 @@ import type { CatalogEvent, CatalogState } from '../hooks/useCatalog';
 const stepperButton = 'bg-[#f0eafa] text-[1.125rem] font-bold text-violet disabled:text-[#655776]';
 
 const startFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const MAX_TICKETS_PER_EVENT = 5;
 
 // The catalog and the in-flight guard live in the parent page, so only one booking can run at a time across all cards.
 type Props = EventSession & {
@@ -51,7 +52,13 @@ export default function EventBooking({
   const canBook = Boolean(latestEvent) && !hasStarted && !closedByServer && event.availableSeats > 0;
   const validQuantity = Number.isInteger(tickets) && tickets >= 1 && tickets <= event.availableSeats;
   const availability = getAvailability(catalogStatus, latestEvent, hasStarted);
-  const invalidQuantity = canBook && !validQuantity;
+  const confirmed = history.status === 'ready'
+    ? history.bookings.reduce((sum, booking) =>
+      booking.eventId === event.id && booking.status === 'confirmed' ? sum + booking.tickets : sum, 0)
+    : 0;
+  const remaining = Math.max(0, MAX_TICKETS_PER_EVENT - confirmed);
+  const exceedsLimit = canBook && validQuantity && tickets > remaining;
+  const invalidQuantity = canBook && (!validQuantity || exceedsLimit);
 
   useEffect(() => {
     heading.current?.focus();
@@ -60,7 +67,7 @@ export default function EventBooking({
   async function book(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
     // The start time is checked against the real clock again at submit, in case the event began while the panel was open.
-    if (!canBook || Date.parse(event.startsAt) <= Date.now() || !validQuantity || !beginBooking()) return;
+    if (!canBook || Date.parse(event.startsAt) <= Date.now() || invalidQuantity || !beginBooking()) return;
     setError('');
 
     try {
@@ -145,7 +152,12 @@ export default function EventBooking({
                   onClick={() => setQuantity(String(tickets + 1))}>+</button>
               </div>
             </div>
-            {invalidQuantity && (
+            {exceedsLimit ? (
+              <p id={`${id}-quantity-error`} role="alert" className={bookingError}>
+                You can book a maximum of {MAX_TICKETS_PER_EVENT} tickets per event.{' '}
+                {history.status === 'ready' && (remaining === 0 ? 'You have reached this limit.' : `You can book ${remaining} more.`)}
+              </p>
+            ) : invalidQuantity && (
               <p id={`${id}-quantity-error`} className={bookingError}>
                 Enter a whole number from 1 to {event.availableSeats}.
               </p>
@@ -153,9 +165,9 @@ export default function EventBooking({
             {canBook && validQuantity && (
               <p className="rounded-[0.625rem] bg-tint p-3 font-[750] tabular-nums text-violet">Estimated total: {estimateBookingPrice(event.ticketPrice, tickets)}</p>
             )}
-            {error && <p role="alert" className={bookingError}>{error}</p>}
+            {error && !exceedsLimit && <p role="alert" className={bookingError}>{error}</p>}
             <div className="flex flex-wrap gap-2">
-              <button type="submit" disabled={!canBook || !validQuantity || pending} className={catalogPrimary}>
+              <button type="submit" disabled={!canBook || invalidQuantity || pending} className={catalogPrimary}>
                 {pending ? 'Confirming…' : 'Confirm booking'}
               </button>
               <button type="button" disabled={pending} className={bookingButton} onClick={onClose}>Cancel</button>

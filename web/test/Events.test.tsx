@@ -318,6 +318,65 @@ it('Story 5 T010 prevents repeat submissions while a booking is pending', async 
   expect(bookButton().disabled).toBe(false);
 });
 
+it.each([[4, 2], [1, 5], [0, 6], [5, 1]])('T008 blocks %i + %i before submitting', async (held, requested) => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  const { fetchApi, catalog, history, write } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 20 }] }));
+  const booking = {
+    eventId: event.id, eventName: event.name, venue: event.venue, startsAt: event.startsAt,
+    bookedAt: '2026-12-12T10:00:00Z', tickets: 1, totalPrice: '125.50', status: 'confirmed',
+  };
+  history.mockResolvedValueOnce(Response.json({ bookings: [
+    { ...booking, id: 'other', eventId: 'another' },
+    { ...booking, id: 'cancelled', status: 'cancelled' },
+    ...Array.from({ length: held }, (_, i) => ({ ...booking, id: String(i) })),
+  ] }));
+  openApp('/events', fetchApi);
+  fireEvent.click(await screen.findByRole('button', { name: `Book ${event.name}` }));
+  await screen.findByRole('list', { name: 'Recent bookings' });
+  const panel = within(screen.getByRole('region', { name: 'Book tickets' }));
+  const quantity = panel.getByLabelText('Tickets');
+  const confirm = panel.getByRole('button', { name: 'Confirm booking' });
+  fireEvent.change(quantity, { target: { value: String(requested) } });
+  expect(confirm).toHaveProperty('disabled', true);
+  expect(panel.getByRole('alert').textContent).toContain('5 tickets per event');
+  expect(panel.getByRole('alert').textContent).toContain(
+    held === 5 ? 'You have reached this limit.' : `You can book ${5 - held} more.`,
+  );
+  fireEvent.submit(confirm.closest('form')!);
+  expect(write).not.toHaveBeenCalled();
+  if (held < 5) {
+    fireEvent.change(quantity, { target: { value: String(5 - held) } });
+    expect(panel.queryByRole('alert')).toBeNull();
+    expect(confirm).toHaveProperty('disabled', false);
+  }
+});
+
+it('T006 announces the booking limit without a receipt and accepts a corrected quantity', async () => {
+  window.sessionStorage.setItem('event-ticket-booking.access-token', 'first-token');
+  const { fetchApi, catalog, write } = sessionFetch();
+  catalog.mockResolvedValueOnce(Response.json({ events: [{ ...event, availableSeats: 20 }] }));
+  const message = 'You can book a maximum of 5 tickets per event.';
+  write.mockResolvedValueOnce(Response.json({ error: { code: 'BOOKING_LIMIT_EXCEEDED', message } }, { status: 409 }))
+    .mockResolvedValueOnce(Response.json({ booking: { totalPrice: '251.00' }, availableSeats: 18 }, { status: 201 }));
+
+  openApp('/events', fetchApi);
+  fireEvent.click(await screen.findByRole('button', { name: `Book ${event.name}` }));
+  const panel = within(screen.getByRole('region', { name: 'Book tickets' }));
+  const quantity = panel.getByLabelText('Tickets');
+  const confirm = panel.getByRole('button', { name: 'Confirm booking' });
+  fireEvent.change(quantity, { target: { value: '3' } });
+  fireEvent.click(confirm);
+  expect((await panel.findByRole('alert')).textContent).toBe(message);
+  expect(panel.queryByText(/Booking confirmed/)).toBeNull();
+
+  fireEvent.change(quantity, { target: { value: '2' } });
+  fireEvent.click(confirm);
+  expect(await panel.findByText(/Booking confirmed/)).toBeTruthy();
+  expect(write.mock.calls[1][1]).toMatchObject({ body: JSON.stringify({ tickets: 2 }) });
+  expect(panel.queryByRole('alert')).toBeNull();
+});
+
 it('Story 5 T010 shows the seat conflict and refreshes the applied search', async () => {
   const { fetchApi, catalog, write } = sessionFetch();
   catalog

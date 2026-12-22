@@ -110,7 +110,7 @@ test('Story 5 T003 reports insufficient seats without changing inventory', async
   try {
     const token = await signIn(fixtures);
     const client = request(createApp(fixtures.pool, fixtures.signingSecret));
-    for (const [availableSeats, tickets] of [[1, 2], [0, 1], [5, 2_147_483_648]]) {
+    for (const [availableSeats, tickets] of [[1, 2], [0, 1], [2, 6], [5, 2_147_483_648]]) {
       const eventId = await createEvent(fixtures, availableSeats);
       const response = await client.post(`/api/events/${eventId}/book`)
         .set('Authorization', `Bearer ${token}`).send({ tickets });
@@ -128,14 +128,14 @@ test('Story 5 T003 reports insufficient seats without changing inventory', async
   }
 }, 60_000);
 
-test('Story 5 T003 reports a well-formed event ID with no matching event', async () => {
+test.each([2, 6])('Story 5 T003 reports a missing event when requesting %i tickets', async (tickets) => {
   const fixtures = bookingFixtures();
   try {
     const eventId = randomUUID();
     const token = await signIn(fixtures);
     const response = await request(createApp(fixtures.pool, fixtures.signingSecret))
       .post(`/api/events/${eventId}/book`)
-      .set('Authorization', `Bearer ${token}`).send({ tickets: 2 });
+      .set('Authorization', `Bearer ${token}`).send({ tickets });
     expect(response.status).toBe(404);
     expect(response.body).toMatchObject({ error: { code: 'EVENT_NOT_FOUND' } });
     const { rows } = await fixtures.pool.query('SELECT id FROM bookings WHERE event_id = $1', [eventId]);
@@ -183,7 +183,7 @@ test('Story 5 T005 closes booking exactly at the event start', async () => {
     vi.setSystemTime(startsAt.getTime() - 1);
     expect((await book(1)).status).toBe(201);
 
-    for (const [offset, tickets] of [[0, 1], [0, 5], [1, 1]]) {
+    for (const [offset, tickets] of [[0, 1], [0, 5], [0, 6], [1, 1]]) {
       vi.setSystemTime(startsAt.getTime() + offset);
       const response = await book(tickets);
       expect(response.status).toBe(409);

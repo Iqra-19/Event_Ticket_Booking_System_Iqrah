@@ -3,6 +3,8 @@
 
 import type { Pool } from 'pg';
 
+const MAX_TICKETS_PER_EVENT = 5;
+
 /** A business-rule failure that maps directly to an HTTP status and a stable error code. */
 export class BookingError extends Error {
   constructor(readonly status: 403 | 404 | 409, readonly code: string, message: string) {
@@ -71,6 +73,17 @@ export async function bookTickets(database: Pool, eventId: string, userId: strin
     }
     if (event.available_seats < tickets) {
       throw new BookingError(409, 'INSUFFICIENT_SEATS', 'The event does not have enough available seats.');
+    }
+
+    // Read after locking the event so bookings committed while waiting are included.
+    const { rows: [{ reserved }] } = await client.query<{ reserved: string }>(
+      `SELECT COALESCE(SUM(tickets), 0)::text AS reserved FROM bookings
+       WHERE event_id = $1 AND user_id = $2 AND status = 'confirmed'`,
+      [eventId, userId],
+    );
+    if (BigInt(reserved) + BigInt(tickets) > BigInt(MAX_TICKETS_PER_EVENT)) {
+      throw new BookingError(409, 'BOOKING_LIMIT_EXCEEDED',
+        `You can book a maximum of ${MAX_TICKETS_PER_EVENT} tickets per event.`);
     }
 
     const availableSeats = event.available_seats - tickets;

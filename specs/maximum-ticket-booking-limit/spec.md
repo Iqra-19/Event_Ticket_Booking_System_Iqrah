@@ -11,7 +11,7 @@ approved-date: 2026-12-22
 
 As an event manager, I want each customer to book at most five tickets per event so that more customers have a fair chance to attend.
 
-The requester approved Q1–Q8 on 2026-12-22. The limit is fixed. Admin configuration, partial fulfilment and personalized frontend allowance calculations are out of scope.
+The requester approved Q1–Q8 on 2026-12-22. The limit is fixed. Admin configuration and partial fulfilment are out of scope.
 
 ## Functional requirements
 
@@ -23,6 +23,7 @@ The requester approved Q1–Q8 on 2026-12-22. The limit is fixed. Admin configur
 - FR-006. Concurrent purchases and cancellations must produce a result consistent with processing them one at a time.
 - FR-007. Preserve authentication, input validation, missing and started event errors, then insufficient seats, before evaluating the cap. Preserve successful pricing, inventory and receipt behavior.
 - FR-008. Display the server message in the booking panel and allow correction. Keep existing seat-based quantity controls.
+- FR-009. Block known excess quantities before submission and show the remaining allowance when history is available.
 
 ## Acceptance criteria
 
@@ -45,3 +46,4 @@ Unless specified, the account is signed in and the event is upcoming with suffic
 | AC-13 | Missing, zero, negative, fractional or nonnumeric quantity | Submit | Return existing 400 validation error |
 | AC-14 | Missing event, started event or only 2 available seats | Request 6 | Return existing event-not-found, started or insufficient-seats error respectively |
 | AC-15 | Server rejects an excess request | Panel receives the response | Announce the exact message, show no receipt and allow retry |
+| AC-16 | Customer holds 4 or 1 confirmed tickets | Enter 2 or 5 respectively | Show remaining allowance, block submission and allow correction to exactly five total |
